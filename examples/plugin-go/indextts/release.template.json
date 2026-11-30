@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-examples/indextts",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "license": "Apache-2.0",
   "runtime": "process",
   "hostProtocol": 1,
@@ -54,7 +54,7 @@
     "apiVersion": 2,
     "id": "indextts",
     "name": "本地 IndexTTS",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -74,6 +74,7 @@
         "id": "IndexTTS-2.5",
         "label": "IndexTTS 2.5",
         "capability": "speech.generate",
+        "voiceCloneInput": "speaker",
         "inputKinds": [
           "audio"
         ],

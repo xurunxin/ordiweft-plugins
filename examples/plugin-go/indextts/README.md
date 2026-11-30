@@ -20,3 +20,5 @@ ordiweft-plugin pack -root <输出目录>/bundle -out <仓外新ZIP>
 这是独立适配候选；内置ID须经原生迁移预检与显式授权后，才能为唯一包保留。缺授权的社区包继续不能占用indextts ID，不通过改名或放宽占用保护绕过。已有[在途迁移与双向回退](../../../docs/evidence/plugin-native-rollback-20261111.md)、[完整独立应用与后台](../../../docs/evidence/plugin-native-admin-20261112.md)证据；默认关闭的[原任务只读观察](../../../docs/evidence/plugin-readonly-recovery-20261112.md)也使用原固定ZIP和原响应，不修改本程序或重提生成。它与完整本地产物恢复分开。profile的单次请求30秒、每秒观察及15分钟整体窗口是显式部署上限，超过窗口保留原票据，不授予再次提交。实际GPU/音质及整体迁移验收仍独立进行。
 
 服务和GPU/模型/音色/私网部署独立维护，模型与素材许可不包含在软件Apache-2.0内。本任务不部署推理服务、替换现有插件或重提原任务。
+
+`voiceCloneInput: "speaker"` 指向说话人采样。兼容宿主可接入音色试听，独立的情绪录音仍用 `emotion_audio`。

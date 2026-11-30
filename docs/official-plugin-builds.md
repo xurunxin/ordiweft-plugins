@@ -48,6 +48,8 @@ node scripts/build-plugin-go-example.mjs --example gpt-image --sdk <公开SDK绝
 
 豆包语音 `1.0.0` 的[固定配方](../plugins/ordiweft-migrations/doubao-speech/1.0.0/recipe.json)绑定外仓提交 `d926f40468b96a30c8aa22cb8858b2939726473e`、宿主 SDK 提交 `6ed4d8675eb8c071d126b3743d1acc3f7cddabcb` 和 Go 1.27.0。IndexTTS 的 [1.0.0 配方](../plugins/ordiweft-examples/indextts/1.0.0/recipe.json)继续复现原 ZIP。两个 npm 候选见[候选清单](../repository/npm-candidates.json)。
 
+Fish Audio 的三种 TTS 和百炼 Qwen-Audio 3.1 Flash / 3.0 Plus 在源码 manifest 声明 `voiceCloneInput`，供支持该字段的宿主将其他渠道的音色试听接入。Fish Audio 使用零样本 TTS，请求携带原录音和录音原文。百炼使用目标模型的音色复刻和语音合成。新发行必须使用识别 `voiceCloneInput` 的宿主 SDK 构建，现有发行包保持原内容。
+
 Fish Audio 使用 `--example fish-audio`。宿主需支持 `connections.fish-audio-tts`、`connections.repeated-form-fields` 及 1.1.0 安装夹具的音色和回执验证。合成、零样本合成、设计候选排序及私有克隆在隔离 Linux 中分别验证。豆包语音和 Fish Audio 构建需使用包含各自上述能力的宿主 SDK。
 
 Fish Audio `1.1.0` 的[固定配方](../plugins/ordiweft-migrations/fish-audio/1.1.0/recipe.json)使用外仓提交 `d926f40468b96a30c8aa22cb8858b2939726473e`、宿主 SDK 提交 `c538cddb70fcf3a7f2a47c5cc7b9872d78ae345f` 和 Go 1.27.0。npm 包为 `@daoxialiuren/ordiweft-fish-audio`。安装包的音色搜索和详情通过宿主只读目录处理。
