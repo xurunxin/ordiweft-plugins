@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/fish-audio",
+  "releaseVersion": "1.2.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "f33c8803a381602c1517d6999602c65b09c2ced2",
+    "path": "examples/plugin-go/fish-audio"
+  },
+  "runtimeImage": "sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c"
+}
