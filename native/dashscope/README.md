@@ -12,3 +12,5 @@ go build ./cmd/ordiweft
 ```
 
 真实账号查询、提交和收费调用分别使用授权的验收流程。
+
+Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自动复刻入口。宿主可将其他渠道的音色试听作为该角色传入，插件沿用现有音色注册、复用和合成流程。

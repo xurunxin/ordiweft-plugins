@@ -38,6 +38,7 @@ func addVoiceModels(m *aigc.Manifest) {
 			}
 			model.InputKinds = []string{"audio"}
 			model.MaxInputs = 1
+			model.VoiceCloneInput = "speaker"
 			model.InputRoles = map[string]aigc.InputRole{"speaker": {Kind: "audio", Label: "音色参考（自动复刻）", Description: "建议 10–20 秒清晰人声，至少 5 秒连续朗读；最多 60 秒、10MB。"}}
 			f := fields["voice"]
 			f.Default = "longanhuan_v3.1"

@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/fish-audio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "license": "Apache-2.0",
   "runtime": "process",
   "hostProtocol": 1,
@@ -88,7 +88,7 @@
     "apiVersion": 2,
     "id": "fish-audio",
     "name": "Fish Audio",
-    "version": "1.0.0",
+    "version": "1.2.0",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -144,6 +144,7 @@
         },
         "label": "Drama 3 · 导演式多角色语音",
         "capability": "speech.generate",
+        "voiceCloneInput": "speaker",
         "maxVoices": 16,
         "inputKinds": [
           "audio"
@@ -301,6 +302,7 @@
         },
         "label": "S2.1 Pro",
         "capability": "speech.generate",
+        "voiceCloneInput": "speaker",
         "maxVoices": 16,
         "inputKinds": [
           "audio"
@@ -458,6 +460,7 @@
         },
         "label": "S2.1 Pro · 开发者免费层",
         "capability": "speech.generate",
+        "voiceCloneInput": "speaker",
         "maxVoices": 16,
         "inputKinds": [
           "audio"
