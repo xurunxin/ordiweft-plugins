@@ -21,6 +21,15 @@
       "bytes": 3289317
     },
     {
+      "packageId": "ordiweft-migrations/dashscope",
+      "version": "1.2.0",
+      "npmPackage": "@daoxialiuren/ordiweft-dashscope",
+      "releaseDigest": "d7af41c9bf7a3596c2c49646289cae191ab0515bdd158ca7435a752d2d9301b5",
+      "target": "packages/ordiweft-migrations/dashscope/1.2.0/d7af41c9bf7a3596c2c49646289cae191ab0515bdd158ca7435a752d2d9301b5.zip",
+      "sha256": "c9aba2ad585744280f7230a1bc164cd9c1b75c50665dc7b1551cb020cfb0f292",
+      "bytes": 3303602
+    },
+    {
       "packageId": "ordiweft-examples/doubao-audio",
       "version": "1.0.3",
       "npmPackage": "@daoxialiuren/ordiweft-doubao-audio",
@@ -48,6 +57,15 @@
       "bytes": 4415450
     },
     {
+      "packageId": "ordiweft-examples/indextts",
+      "version": "1.1.0",
+      "npmPackage": "@daoxialiuren/ordiweft-indextts",
+      "releaseDigest": "5870d4787a5a3f463773ee1f621a6b80aa1dabab7f959a490775a6168885eaec",
+      "target": "packages/ordiweft-examples/indextts/1.1.0/5870d4787a5a3f463773ee1f621a6b80aa1dabab7f959a490775a6168885eaec.zip",
+      "sha256": "bcb25c1af2e3da9a2860f97911cbbf76d9d2fc5f58ac18b31e2efed9bedbdf28",
+      "bytes": 4547688
+    },
+    {
       "packageId": "ordiweft-migrations/fish-audio",
       "version": "1.1.0",
       "npmPackage": "@daoxialiuren/ordiweft-fish-audio",
@@ -55,6 +73,15 @@
       "target": "packages/ordiweft-migrations/fish-audio/1.1.0/cfab9e0a3c8aa6c511b71de28384da6d2a0cea345bed32b8d91d47deedf63772.zip",
       "sha256": "8b23343fcdf9918b7fb722d2ef022449ae1894d4cdd0148b2cdd666dec926bc9",
       "bytes": 4550128
+    },
+    {
+      "packageId": "ordiweft-migrations/fish-audio",
+      "version": "1.2.0",
+      "npmPackage": "@daoxialiuren/ordiweft-fish-audio",
+      "releaseDigest": "27c2e475227dc3c4f3b9a0337ed448e5a44da1a26b3bb808a774a56bc2617339",
+      "target": "packages/ordiweft-migrations/fish-audio/1.2.0/27c2e475227dc3c4f3b9a0337ed448e5a44da1a26b3bb808a774a56bc2617339.zip",
+      "sha256": "8e17362ac1e9925659e4389275e7af5d619e48c145f41f60ec8cf5c96b7977a9",
+      "bytes": 4557044
     },
     {
       "packageId": "ordiweft-migrations/breeze-tts-api",
