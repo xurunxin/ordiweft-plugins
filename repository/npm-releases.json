@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 9,
+  "revision": 10,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -137,6 +137,33 @@
       "target": "packages/ordiweft-migrations/apimart/1.3.10/0760ebddc69478933e92026bb404c14ccf926a5ec1d44cf390f686974e1e1657.zip",
       "sha256": "daf12e0a12fbbe6dc159e17d09819441430a19b64dde0cb2031ca04f795de493",
       "bytes": 6831638
+    },
+    {
+      "packageId": "ordiweft-migrations/dashscope",
+      "version": "1.2.0",
+      "npmPackage": "@daoxialiuren/ordiweft-dashscope",
+      "releaseDigest": "d7af41c9bf7a3596c2c49646289cae191ab0515bdd158ca7435a752d2d9301b5",
+      "target": "packages/ordiweft-migrations/dashscope/1.2.0/d7af41c9bf7a3596c2c49646289cae191ab0515bdd158ca7435a752d2d9301b5.zip",
+      "sha256": "c9aba2ad585744280f7230a1bc164cd9c1b75c50665dc7b1551cb020cfb0f292",
+      "bytes": 3303602
+    },
+    {
+      "packageId": "ordiweft-examples/indextts",
+      "version": "1.1.0",
+      "npmPackage": "@daoxialiuren/ordiweft-indextts",
+      "releaseDigest": "5870d4787a5a3f463773ee1f621a6b80aa1dabab7f959a490775a6168885eaec",
+      "target": "packages/ordiweft-examples/indextts/1.1.0/5870d4787a5a3f463773ee1f621a6b80aa1dabab7f959a490775a6168885eaec.zip",
+      "sha256": "bcb25c1af2e3da9a2860f97911cbbf76d9d2fc5f58ac18b31e2efed9bedbdf28",
+      "bytes": 4547688
+    },
+    {
+      "packageId": "ordiweft-migrations/fish-audio",
+      "version": "1.2.0",
+      "npmPackage": "@daoxialiuren/ordiweft-fish-audio",
+      "releaseDigest": "27c2e475227dc3c4f3b9a0337ed448e5a44da1a26b3bb808a774a56bc2617339",
+      "target": "packages/ordiweft-migrations/fish-audio/1.2.0/27c2e475227dc3c4f3b9a0337ed448e5a44da1a26b3bb808a774a56bc2617339.zip",
+      "sha256": "8e17362ac1e9925659e4389275e7af5d619e48c145f41f60ec8cf5c96b7977a9",
+      "bytes": 4557044
     }
   ]
 }
