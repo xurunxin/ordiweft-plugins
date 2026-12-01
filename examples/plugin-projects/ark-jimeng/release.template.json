@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -48,7 +48,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.5.0",
+      "minimumVersion": "0.5.13",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -105,6 +105,10 @@
         {
           "id": "channel.image-review",
           "version": 1
+        },
+        {
+          "id": "channel.seed-audio",
+          "version": 1
         }
       ]
     }
@@ -157,7 +161,8 @@
       "service": "media",
       "version": 1,
       "operations": [
-        "inspect"
+        "inspect",
+        "derive"
       ]
     }
   ],
@@ -165,7 +170,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.2",
+    "version": "2.2.3",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -185,6 +190,12 @@
         "label": "火山方舟视频生成",
         "capability": "video.generate",
         "model": "doubao-seedance-2-5-260628"
+      },
+      {
+        "id": "audio",
+        "label": "Seed Audio 音频生成",
+        "capability": "music.generate",
+        "model": "seed-audio-1.0"
       }
     ],
     "models": [
@@ -2796,6 +2807,160 @@
           ]
         },
         "hidden": true
+      },
+      {
+        "id": "seed-audio-1.0",
+        "label": "Seed Audio 1.0 · 全要素混音",
+        "capability": "music.generate",
+        "inputKinds": [
+          "image",
+          "audio"
+        ],
+        "outputKinds": [
+          "audio"
+        ],
+        "maxInputs": 3,
+        "usageNote": "中国区火山语音。纯文本、一张参考图或最多三条 WAV / MP3 参考音频，每条最多 30 秒。单次最长 120 秒，输出一条混音。",
+        "prompt": {
+          "label": "音频创作描述",
+          "placeholder": "写明对白、配乐、音效与时间轴。使用参考音频时，在描述中按顺序引用 @音频1、@音频2…",
+          "required": true,
+          "maxLength": 3000,
+          "referenceSyntax": "cn-at-numbered"
+        },
+        "fields": {
+          "channel": {
+            "type": "string",
+            "label": "生成渠道",
+            "default": "api",
+            "enum": [
+              "api"
+            ],
+            "optionLabels": {
+              "api": "火山语音 API"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "image_reference",
+              "audio_reference"
+            ],
+            "optionLabels": {
+              "text": "纯文本",
+              "image_reference": "图片参考",
+              "audio_reference": "音频参考"
+            },
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "image_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "audio_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 1,
+                  "max": 3
+                }
+              }
+            }
+          },
+          "format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "mp3",
+            "enum": [
+              "mp3",
+              "wav"
+            ]
+          },
+          "sample_rate": {
+            "type": "integer",
+            "label": "采样率（Hz）",
+            "default": 48000,
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          "speech_rate": {
+            "section": "advanced",
+            "type": "integer",
+            "label": "语速",
+            "default": 0,
+            "minimum": -50,
+            "maximum": 100
+          },
+          "loudness_rate": {
+            "section": "advanced",
+            "type": "integer",
+            "label": "音量",
+            "default": 0,
+            "minimum": -50,
+            "maximum": 100
+          },
+          "pitch_rate": {
+            "section": "advanced",
+            "type": "integer",
+            "label": "音调",
+            "default": 0,
+            "minimum": -12,
+            "maximum": 12
+          },
+          "aigc_watermark": {
+            "section": "advanced",
+            "type": "boolean",
+            "label": "结尾声音标识",
+            "default": false
+          },
+          "metadata_watermark": {
+            "section": "advanced",
+            "type": "boolean",
+            "label": "文件元数据标识",
+            "default": true
+          }
+        }
       }
     ],
     "scheduling": {

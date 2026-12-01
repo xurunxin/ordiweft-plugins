@@ -3,16 +3,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 const {generation}=JSON.parse(await fs.readFile(new URL('../release.template.json',import.meta.url),'utf8'));
 test('new image and video nodes use canonical models and prefer CLI without duplicate alias choices',()=>{
- assert.equal(generation.nodes.length,2);
- for(const node of generation.nodes){
+ const nodes=generation.nodes.filter(node=>['image.generate','video.generate'].includes(node.capability));
+ assert.equal(nodes.length,2);
+ for(const node of nodes){
   const model=generation.models.find(m=>m.id===node.model);
   assert.ok(model&&!model.hidden);
   assert.equal(model.fields.channel.default,'auto');
  }
  const visible=generation.models.filter(m=>!m.hidden);
  assert.equal(new Set(visible.map(m=>m.label)).size,visible.length);
- for(const m of visible)assert.equal(m.fields.channel.default,'auto');
+ for(const m of visible.filter(m=>m.capability!=='music.generate'))assert.equal(m.fields.channel.default,'auto');
  for(const id of ['seedream-5.5-auto','seedance-2.5-auto'])assert.equal(generation.models.find(m=>m.id===id).hidden,true);
+});
+test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',()=>{
+ const node=generation.nodes.find(node=>node.capability==='music.generate');
+ assert.equal(node.model,'seed-audio-1.0');
+ const model=generation.models.find(model=>model.id===node.model);
+ assert.deepEqual(model.inputKinds,['image','audio']);
+ assert.deepEqual(model.outputKinds,['audio']);
+ assert.deepEqual(model.fields.channel.enum,['api']);
+ const modes=model.fields.input_mode.inputModes;
+ assert.deepEqual(Object.values(modes).map(mode=>[mode.images.max,mode.audios.max,mode.videos.max]),
+  [[0,0,0],[1,0,0],[0,3,0]]);
+ assert.ok(!generation.models.some(model=>model.id==='seed-audio-1.5'));
 });
 test('Flash has its own model ID, reference limits and published video options',async()=>{
  const id='doubao-seedance-2-5-flash-261115',m=generation.models.find(x=>x.id===id);

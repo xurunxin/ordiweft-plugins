@@ -615,11 +615,23 @@
   ],
   "maxRuntimeMs": 900000,
   "operations": {
+    "audio-result": {
+      "method": "GET",
+      "path": "/v1/audio",
+      "effect": "query",
+      "timeoutMs": 120000,
+      "maxRequestBytes": 0,
+      "maxResponseBytes": 67108864,
+      "receiptPath": {
+        "ref": "original-submit",
+        "pointer": "/id"
+      }
+    },
     "generate": {
       "contentType": "application/json",
       "effect": "submit",
       "jsonPolicy": {
-        "digest": "e9feaeec9209cb24abbecbff290c5e9379c7a5a84f22d9f956a8a531a69d2251",
+        "digest": "d5083a61e660a82703734a31329f05e87b25efe8bf2c3235257a2a79086d8570",
         "operation": "generate"
       },
       "maxRequestBytes": 67108864,
@@ -654,7 +666,7 @@
       "effect": "query",
       "jsonPolicy": {
         "operation": "quote",
-        "digest": "5ac7889648c6abddfab48c054da65ddd377f5001acd134a555863eaffe229e78"
+        "digest": "eff51e316308d75bb1344a3da608f6718e2e7a48129cbf3ec2addde234ea37a1"
       },
       "maxRequestBytes": 65536,
       "maxResponseBytes": 65536,
@@ -691,7 +703,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.0",
+      "minimumVersion": "0.5.13",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -747,6 +759,10 @@
         },
         {
           "id": "channel.image-review",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio",
           "version": 1
         }
       ]

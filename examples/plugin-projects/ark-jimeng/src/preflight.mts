@@ -5,6 +5,20 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
  const p=(g.parameters??{}) as Record<string,unknown>,model=String(g.model),prompt=String(g.prompt??'').trim();
  if(facts.length!==inputs.length)throw Error('Original input inspection missing');
  for(const [i,input] of inputs.entries())if(facts[i]!.sha256!==input.asset.sha256||facts[i]!.bytes!==input.asset.bytes)throw Error('Original input bytes changed');
+ if(model==='seed-audio-1.0'){
+  if(g.capability!=='music.generate'||!prompt||[...prompt].length>3000)throw Error('Seed Audio 1.0 需要 1–3000 字的提示词');
+  const images=inputs.filter(input=>input.kind==='image').length,audios=inputs.filter(input=>input.kind==='audio').length;
+  if(images+audios!==inputs.length||images>1||audios>3||images&&audios)throw Error('Seed Audio 1.0 可使用一张参考图或最多三条参考音频');
+  for(const [i,input] of inputs.entries()){
+   const f=facts[i]!;
+   const duration=f.durationMs??0;
+   const valid=input.kind==='image'?['image/png','image/jpeg','image/webp'].includes(f.mime):
+    ['audio/wav','audio/mpeg'].includes(f.mime)&&duration>0&&duration<=30000;
+   if(!valid||f.bytes>10000000)throw Error('Seed Audio 1.0 参考格式、容量或时长无效');
+  }
+  return;
+ }
+ if(g.capability==='music.generate')throw Error('Unsupported audio model');
  if(g.capability==='image.generate'){
   if(!p.layer_decomposition&&!prompt)throw Error('请填写图片描述');
   for(const [i,input] of inputs.entries()){

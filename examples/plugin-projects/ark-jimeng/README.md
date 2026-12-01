@@ -1,5 +1,7 @@
 # 火山方舟独立生成包
 
+2.2.3 候选在同一插件新增 Seed Audio 1.0 音频节点，需要渠道 0.5.13 和 `channel.seed-audio@1`，使用中国区火山语音 API。管理员为渠道进程配置 `VOLCENGINE_SPEECH_API_KEY` 并启用 `seedAudio.enabled`。主连接策略增加只读音频取件，WAV 使用宿主 `media.derive`。使用 `fixtures/verification-audio.json` 可以单独检查音频节点的原任务等待、取件与暂存。1.0 接受纯文本、文本加一张图，或文本加一至三条 WAV/MP3 参考音频，结果为单条混音。1.5 等国内接口开放后使用自己的模型声明和输入模式，并按供应商轨道分别暂存供下游使用。
+
 2.2.2 候选通过支持素材续写的宿主提供 Seedance 2.5 和 2.5 Flash 的「用视频续写」。新节点固定原视频并选择 extend，比例保持 adaptive，使用已有方舟 API 延长路径。Seedance 2.5 的「草稿转正片」沿用原样片回执和对应渠道，输出 1080p。此版本使用 fromDraft.actionLabel 声明按钮文案。
 当前 2.2.1 候选增加 Seedance 2.5 Flash（`doubao-seedance-2-5-flash-261115`）。模型支持 4–30 秒、480p/720p，首尾帧、视频编辑和延长由方舟 API 执行。需要为方舟 API 启用时，将该模型 ID 加入渠道的 `models` 配置。
 

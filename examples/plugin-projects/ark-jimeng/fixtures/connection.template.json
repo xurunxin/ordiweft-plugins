@@ -60,6 +60,18 @@
         "operation": "quote",
         "digest": "REQUIRES_QUOTE_POLICY_DIGEST"
       }
+    },
+    "audio-result": {
+      "method": "GET",
+      "path": "/v1/audio",
+      "effect": "query",
+      "timeoutMs": 120000,
+      "maxRequestBytes": 0,
+      "maxResponseBytes": 67108864,
+      "receiptPath": {
+        "ref": "original-submit",
+        "pointer": "/id"
+      }
     }
   },
   "downloads": {
@@ -691,7 +703,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.0",
+      "minimumVersion": "0.5.13",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -747,6 +759,10 @@
         },
         {
           "id": "channel.image-review",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio",
           "version": 1
         }
       ]
