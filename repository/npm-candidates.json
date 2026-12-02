@@ -163,6 +163,15 @@
       "target": "packages/ordiweft-migrations/apimart/1.3.10/0760ebddc69478933e92026bb404c14ccf926a5ec1d44cf390f686974e1e1657.zip",
       "sha256": "daf12e0a12fbbe6dc159e17d09819441430a19b64dde0cb2031ca04f795de493",
       "bytes": 6831638
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.4",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "a78574a250e37e0949691c87b0bb5192ef6fed1c84ec0b3ac1f2692b4454ca1e",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.4/a78574a250e37e0949691c87b0bb5192ef6fed1c84ec0b3ac1f2692b4454ca1e.zip",
+      "sha256": "e66c0d5f30aac5f851e669b5bf0b72cd176e045c6db04b8c49e732ce491a34ae",
+      "bytes": 50007
     }
   ],
   "revision": null
