@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 10,
+  "revision": 11,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -164,6 +164,15 @@
       "target": "packages/ordiweft-migrations/fish-audio/1.2.0/27c2e475227dc3c4f3b9a0337ed448e5a44da1a26b3bb808a774a56bc2617339.zip",
       "sha256": "8e17362ac1e9925659e4389275e7af5d619e48c145f41f60ec8cf5c96b7977a9",
       "bytes": 4557044
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.4",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "a78574a250e37e0949691c87b0bb5192ef6fed1c84ec0b3ac1f2692b4454ca1e",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.4/a78574a250e37e0949691c87b0bb5192ef6fed1c84ec0b3ac1f2692b4454ca1e.zip",
+      "sha256": "e66c0d5f30aac5f851e669b5bf0b72cd176e045c6db04b8c49e732ce491a34ae",
+      "bytes": 50007
     }
   ]
 }
