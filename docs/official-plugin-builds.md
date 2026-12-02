@@ -81,5 +81,10 @@ APIMart 使用 `@daoxialiuren/ordiweft-apimart` 分发 Linux amd64 与 Windows a
 APIMart 1.3.10、MiniMax 2.2.6 和即梦／火山方舟 2.2.2 要求包含素材续写入口的宿主。APIMart 和 MiniMax 使用 `videoContinuationPrompt` 声明 H3 参考续写。MiniMax 与方舟使用 `fromDraft.actionLabel` 为原任务操作提供文案。
 
 APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK。合成验收核对 Ext 名称、执行模型 ID、图／视频素材允许的组合，以及原任务和创建节点时的绑定。MiniMax 独立渠道 0.4.2 保留 Design 原样片的多模态参考，方舟独立渠道 0.5.12 区分 Seedance 2.5 和 2.0 的编辑／续写请求字段。[媒体能力和续作来源](media-capabilities.md)
-
 百炼完整渠道的首帧、首尾帧和多图参考制作及消费顺序见[适配器说明](../native/dashscope/README.md#wan-视频参考制作)。配合支持参考制作计划的宿主使用时，最终校验以活动版本和当前输入模式为准。
+
+火山方舟 2.2.3 候选使用现有 `ordiweft-migrations/volcengine` 包，新增 Seed Audio 1.0。同步升级渠道到 0.5.13，装配 `fixtures/connection.json` 和更新后的 generate/quote 策略，授权 `media.derive`，再分别验收默认视频和音频 fixture。启用和生产发布由维护者执行。见[插件配置及验证说明](../examples/plugin-projects/ark-jimeng/README.md)。
+
+### Seed Audio 1.5 候选
+
+火山方舟 2.2.4 候选延续同一插件包。渠道 0.5.15 从方舟中国区调用 `doubao-seed-audio-1-5-261128`，宿主需支持 `connections.input-url-fallback@1` 和 `outputs.audio-track-name@1`。随包审阅并装配 `generate-audio15`、`generate`、`quote` 三份策略，验收默认视频、1.0 混音及 1.5 分轨。1.5 按原任务回执下载并逐轨核对 SHA-256、名称和顺序。视频参考依赖宿主 CDN，供应商的实时费用报价仍为未知。[插件配置及验证说明](../examples/plugin-projects/ark-jimeng/README.md#seed-audio)

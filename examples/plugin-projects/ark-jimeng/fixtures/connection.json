@@ -615,11 +615,23 @@
   ],
   "maxRuntimeMs": 900000,
   "operations": {
+    "audio-result": {
+      "method": "GET",
+      "path": "/v1/audio",
+      "effect": "query",
+      "timeoutMs": 120000,
+      "maxRequestBytes": 0,
+      "maxResponseBytes": 67108864,
+      "receiptPath": {
+        "ref": "original-submit",
+        "pointer": "/id"
+      }
+    },
     "generate": {
       "contentType": "application/json",
       "effect": "submit",
       "jsonPolicy": {
-        "digest": "e9feaeec9209cb24abbecbff290c5e9379c7a5a84f22d9f956a8a531a69d2251",
+        "digest": "d5083a61e660a82703734a31329f05e87b25efe8bf2c3235257a2a79086d8570",
         "operation": "generate"
       },
       "maxRequestBytes": 67108864,
@@ -654,12 +666,26 @@
       "effect": "query",
       "jsonPolicy": {
         "operation": "quote",
-        "digest": "5ac7889648c6abddfab48c054da65ddd377f5001acd134a555863eaffe229e78"
+        "digest": "f2c526bd18e3482faf72fab792f6681c725d54a118aee93e5d23810d2add76de"
       },
       "maxRequestBytes": 65536,
       "maxResponseBytes": 65536,
       "method": "POST",
       "path": "/v1/quotes",
+      "timeoutMs": 30000
+    },
+    "generate-audio15": {
+      "contentType": "application/json",
+      "effect": "submit",
+      "jsonPolicy": {
+        "digest": "657851bd2f4d76d4a4912184923347165debacf8b2988445738a642240b2ba27",
+        "operation": "generate-audio15"
+      },
+      "maxRequestBytes": 67108864,
+      "maxResponseBytes": 65536,
+      "method": "POST",
+      "path": "/v1/tasks",
+      "slot": "generate",
       "timeoutMs": 30000
     }
   },
@@ -691,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.0",
+      "minimumVersion": "0.5.15",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -747,6 +773,14 @@
         },
         {
           "id": "channel.image-review",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio-1-5",
           "version": 1
         }
       ]

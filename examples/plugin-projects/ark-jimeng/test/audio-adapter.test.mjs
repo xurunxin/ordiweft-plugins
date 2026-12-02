@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {once} from 'node:events';
+import {readFile} from 'node:fs/promises';
+import {createInterface} from 'node:readline';
+import {fileURLToPath} from 'node:url';
+
+const fixture=JSON.parse(await readFile(new URL('../fixtures/verification-audio.json',import.meta.url),'utf8'));
+const {compatibility}=JSON.parse(await readFile(new URL('../release.template.json',import.meta.url),'utf8'));
+
+test('compiled Seed Audio adapter reads the original private WAV and stages it once',async t=>{
+ const child=spawn(process.execPath,[fileURLToPath(new URL('../dist/adapter.mjs',import.meta.url))],
+  {stdio:['pipe','pipe','pipe']});
+ t.after(()=>{if(child.exitCode===null)child.kill();});
+ const exited=once(child,'close');
+ const assets=new Map();
+ const calls=[];
+ let errors='',completed;
+ child.stderr.on('data',bytes=>{errors+=bytes;});
+ function send(message){child.stdin.write(JSON.stringify(message)+'\n');}
+ function asset(operation,mime){
+  const exchange=fixture.exchanges.find(item=>item.operation===operation);
+  const data=Buffer.from(exchange.body,'base64');
+  const handle={id:operation,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex'),mime};
+  assets.set(handle.id,{data,handle});
+  return {status:exchange.status,body:handle};
+ }
+ const profile='a'.repeat(64);
+ send({hostProtocol:1,apiVersion:2,generation:fixture.generation,inputs:[],
+  compatibility:{version:1,profile,host:compatibility.host,required:compatibility}});
+ for await(const line of createInterface({input:child.stdout})){
+  const frame=JSON.parse(line);
+  if(frame.kind==='complete'){completed=frame;child.stdin.end();continue;}
+  const {id,service,operation,input}=frame;
+  calls.push(id);
+  let result;
+  switch(service+'.'+operation){
+   case 'runtime.negotiate': result={version:1,profile}; break;
+   case 'connections.request':
+    assert.ok(['generate','audio-result'].includes(input.operation));
+    result=asset(input.operation,input.operation==='generate'?'application/json':'application/octet-stream');
+    break;
+   case 'jobs.checkpoint':
+    assert.equal(input.metadata.originalCall,'original-submit');
+    result={accepted:true};
+    break;
+   case 'jobs.wait':
+    assert.equal(input.name,'result');
+    result={receipt:{callId:'original-observation-0'},response:asset('observe','application/json')};
+    break;
+   case 'assets.read': {
+    const {data}=assets.get(input.id);
+    const chunk=data.subarray(input.offset,input.offset+input.limit);
+    result={data:chunk.toString('base64'),nextOffset:input.offset+chunk.length,eof:input.offset+chunk.length===data.length};
+    break;
+   }
+   case 'media.derive': {
+    assert.equal(input.operation,'audio.normalize-wav');
+    const original=assets.get(input.id);
+    const handle={...original.handle,id:'normalized',mime:'audio/wav'};
+    assets.set(handle.id,{data:original.data,handle});
+    result={asset:handle};
+    break;
+   }
+   case 'outputs.stage': {
+    const {handle}=assets.get(input.id);
+    assert.equal(handle.sha256,fixture.outputSha256);
+    assert.equal(handle.mime,'audio/wav');
+    assert.equal(input.trackName,undefined);
+    result={output:{...handle,id:'mixed-output'}};
+    break;
+   }
+   case 'assets.release':
+    assert.ok(assets.delete(input.id));
+    result={released:true};
+    break;
+   default: assert.fail('Unexpected host operation '+service+'.'+operation);
+  }
+  send({version:1,id,result});
+ }
+ const [code]=await exited;
+ assert.equal(code,0,errors);
+ assert.deepEqual(completed.outputs,['mixed-output']);
+ assert.equal(completed.metadata.channel,'api');
+ assert.equal(calls.filter(id=>id==='original-submit').length,1);
+ assert.equal(calls.filter(id=>id==='original-stage-0').length,1);
+ assert.equal(assets.size,0);
+});

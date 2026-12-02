@@ -14,7 +14,8 @@
     "doubao-seedance-2-0-mini-260615": "doubao-seedance-2-0-mini-260615",
     "seedance-2.5-final": "doubao-seedance-2-5-260628",
     "seedream-5.5-auto": "doubao-seedream-5-5-261028",
-    "doubao-seedance-2-5-flash-261115": "doubao-seedance-2-5-flash-261115"
+    "doubao-seedance-2-5-flash-261115": "doubao-seedance-2-5-flash-261115",
+    "seed-audio-1.0": "seed-audio-1.0"
   },
   "modelPointer": "/model",
   "countPointer": "/count",
@@ -143,6 +144,41 @@
       "generate_audio": {
         "$host": "parameter",
         "name": "generate_audio",
+        "optional": true
+      },
+      "format": {
+        "$host": "parameter",
+        "name": "format",
+        "optional": true
+      },
+      "sample_rate": {
+        "$host": "parameter",
+        "name": "sample_rate",
+        "optional": true
+      },
+      "speech_rate": {
+        "$host": "parameter",
+        "name": "speech_rate",
+        "optional": true
+      },
+      "loudness_rate": {
+        "$host": "parameter",
+        "name": "loudness_rate",
+        "optional": true
+      },
+      "pitch_rate": {
+        "$host": "parameter",
+        "name": "pitch_rate",
+        "optional": true
+      },
+      "aigc_watermark": {
+        "$host": "parameter",
+        "name": "aigc_watermark",
+        "optional": true
+      },
+      "metadata_watermark": {
+        "$host": "parameter",
+        "name": "metadata_watermark",
         "optional": true
       }
     },
