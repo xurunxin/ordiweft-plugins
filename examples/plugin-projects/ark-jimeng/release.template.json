@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -35,6 +35,14 @@
       {
         "id": "generation.image-review",
         "version": 1
+      },
+      {
+        "id": "connections.input-url-fallback",
+        "version": 1
+      },
+      {
+        "id": "outputs.audio-track-name",
+        "version": 1
       }
     ],
     "sdk": {
@@ -48,7 +56,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.5.13",
+      "minimumVersion": "0.5.15",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -108,6 +116,10 @@
         },
         {
           "id": "channel.seed-audio",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio-1-5",
           "version": 1
         }
       ]
@@ -170,7 +182,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.3",
+    "version": "2.2.4",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -2959,6 +2971,376 @@
             "type": "boolean",
             "label": "文件元数据标识",
             "default": true
+          }
+        }
+      },
+      {
+        "id": "doubao-seed-audio-1-5-261128",
+        "label": "Seed Audio 1.5",
+        "capability": "music.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 7,
+        "outputKinds": [
+          "audio"
+        ],
+        "usageNote": "中国区火山方舟 API。创作和分轨需要提示词，视频翻配请清空提示词。图片仅可单独参考。分轨输入一段混音并输出最多六条音轨。",
+        "prompt": {
+          "label": "音频创作或分轨描述",
+          "placeholder": "写明实际台词、配乐和音效，或列出各分轨需要保留的声音。视频翻配留空。",
+          "required": false,
+          "maxLength": 10000,
+          "referenceSyntax": "cn-at-numbered"
+        },
+        "outputCount": [
+          {
+            "when": {
+              "input_mode": "separate"
+            },
+            "maximum": 6
+          }
+        ],
+        "queueLimit": {
+          "bucket": "seed-audio-1-5",
+          "concurrency": 5,
+          "intervalMs": 500,
+          "rpm": 120
+        },
+        "fields": {
+          "channel": {
+            "type": "string",
+            "label": "生成渠道",
+            "default": "api",
+            "enum": [
+              "api"
+            ],
+            "optionLabels": {
+              "api": "火山方舟 API"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "image_reference",
+              "audio_reference",
+              "video_reference",
+              "audiovisual_reference",
+              "separate",
+              "dubbing"
+            ],
+            "optionLabels": {
+              "text": "纯文本",
+              "image_reference": "参考图",
+              "audio_reference": "参考音频或音色",
+              "video_reference": "参考视频",
+              "audiovisual_reference": "参考音视频",
+              "separate": "音频分轨",
+              "dubbing": "视频翻配音轨"
+            },
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "image_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "audio_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 6
+                }
+              },
+              "video_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "audiovisual_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 6
+                }
+              },
+              "separate": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 1,
+                  "max": 1
+                }
+              },
+              "dubbing": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            }
+          },
+          "speaker_references": {
+            "type": "string",
+            "label": "参考音色 ID",
+            "control": "textarea",
+            "section": "advanced",
+            "maxLength": 1024,
+            "description": "每行一个 speaker:// 或 file:// 音色引用。音色 ID 与参考录音合计最多 6 项。",
+            "visibleWhenAny": [
+              {
+                "input_mode": "audio_reference"
+              },
+              {
+                "input_mode": "audiovisual_reference"
+              }
+            ]
+          },
+          "target_language": {
+            "type": "string",
+            "label": "翻配语种",
+            "default": "zh",
+            "enum": [
+              "zh",
+              "en",
+              "ja",
+              "ko",
+              "de",
+              "fr",
+              "pt-BR",
+              "th",
+              "id",
+              "vi",
+              "ms",
+              "fil",
+              "it",
+              "ru",
+              "nl",
+              "pl",
+              "tr",
+              "sv",
+              "es-ES",
+              "es-MX",
+              "ar",
+              "pt-PT",
+              "fi",
+              "da",
+              "no",
+              "cs",
+              "hu",
+              "el",
+              "ro",
+              "hi"
+            ],
+            "optionLabels": {
+              "zh": "中文",
+              "en": "英语",
+              "ja": "日语",
+              "ko": "韩语",
+              "de": "德语",
+              "fr": "法语",
+              "pt-BR": "葡萄牙语（巴西）",
+              "th": "泰语",
+              "id": "印度尼西亚语",
+              "vi": "越南语",
+              "ms": "马来语",
+              "fil": "菲律宾语",
+              "it": "意大利语",
+              "ru": "俄语",
+              "nl": "荷兰语",
+              "pl": "波兰语",
+              "tr": "土耳其语",
+              "sv": "瑞典语",
+              "es-ES": "西班牙语（西班牙）",
+              "es-MX": "西班牙语（墨西哥）",
+              "ar": "阿拉伯语",
+              "pt-PT": "葡萄牙语（葡萄牙）",
+              "fi": "芬兰语",
+              "da": "丹麦语",
+              "no": "挪威语",
+              "cs": "捷克语",
+              "hu": "匈牙利语",
+              "el": "希腊语",
+              "ro": "罗马尼亚语",
+              "hi": "印地语"
+            },
+            "visibleWhen": {
+              "input_mode": "dubbing"
+            }
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "wav",
+            "enum": [
+              "wav",
+              "mp3"
+            ]
+          },
+          "sample_rate": {
+            "type": "integer",
+            "label": "采样率（Hz）",
+            "default": 44100,
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          "watermark": {
+            "type": "boolean",
+            "label": "结尾声音标识",
+            "default": false,
+            "section": "advanced"
+          },
+          "speech_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "语速",
+            "minimum": -50,
+            "maximum": 100,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text"
+              },
+              {
+                "input_mode": "image_reference"
+              },
+              {
+                "input_mode": "audio_reference"
+              },
+              {
+                "input_mode": "video_reference"
+              },
+              {
+                "input_mode": "audiovisual_reference"
+              }
+            ]
+          },
+          "loudness_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "音量",
+            "minimum": -50,
+            "maximum": 100,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text"
+              },
+              {
+                "input_mode": "image_reference"
+              },
+              {
+                "input_mode": "audio_reference"
+              },
+              {
+                "input_mode": "video_reference"
+              },
+              {
+                "input_mode": "audiovisual_reference"
+              }
+            ]
+          },
+          "pitch_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "音调",
+            "minimum": -12,
+            "maximum": 12,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text"
+              },
+              {
+                "input_mode": "image_reference"
+              },
+              {
+                "input_mode": "audio_reference"
+              },
+              {
+                "input_mode": "video_reference"
+              },
+              {
+                "input_mode": "audiovisual_reference"
+              }
+            ]
           }
         }
       }

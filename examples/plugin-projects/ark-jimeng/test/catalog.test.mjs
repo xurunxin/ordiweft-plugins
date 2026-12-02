@@ -27,6 +27,19 @@ test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',
   [[0,0,0],[1,0,0],[0,3,0]]);
  assert.ok(!generation.models.some(model=>model.id==='seed-audio-1.5'));
 });
+test('Seed Audio 1.5 declares independent image, audio, video, separation and dubbing inputs',async()=>{
+ const id='doubao-seed-audio-1-5-261128';
+ const model=generation.models.find(m=>m.id===id);
+ assert.deepEqual(model.fields.channel.enum,['api']);
+ const modes=model.fields.input_mode.inputModes;
+ assert.deepEqual(Object.values(modes).map(mode=>[mode.images.max,mode.audios.max,mode.videos.max]),
+  [[0,0,0],[1,0,0],[0,6,0],[0,0,1],[0,6,1],[0,1,0],[0,0,1]]);
+ assert.deepEqual(model.outputCount,[{when:{input_mode:'separate'},maximum:6}]);
+ const policy=JSON.parse(await fs.readFile(new URL('../fixtures/policies/generate-audio15.json',import.meta.url),'utf8'));
+ assert.deepEqual(policy.models,{[id]:id});
+ assert.equal(policy.body.inputs.audio.encoding,'public-or-data-url');
+ assert.equal(policy.body.inputs.videoURLs.encoding,'public-url');
+});
 test('Flash has its own model ID, reference limits and published video options',async()=>{
  const id='doubao-seedance-2-5-flash-261115',m=generation.models.find(x=>x.id===id);
  assert.equal(m.label,'Seedance 2.5 Flash');

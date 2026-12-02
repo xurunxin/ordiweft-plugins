@@ -1,6 +1,46 @@
 import type {MediaInfo,TaskInput} from '@ordiweft/plugin-host';
 
 type Facts=MediaInfo&{transparent?:boolean};
+export const seedAudio15='doubao-seed-audio-1-5-261128';
+
+function validateSeedAudio15(prompt:string,p:Record<string,unknown>,inputs:TaskInput[],facts:Facts[]){
+ const mode=p.input_mode??'text';
+ const separation=mode==='separate',dubbing=mode==='dubbing';
+ if(dubbing?!!prompt:!prompt||[...prompt].length>10000)
+  throw Error(dubbing?'Seed Audio 1.5 视频翻配请清空提示词':'Seed Audio 1.5 需要 1–10000 字的提示词');
+ const raw=p.speaker_references??'';
+ if(typeof raw!=='string'||raw.length>1024)throw Error('Seed Audio 1.5 参考音色 ID 无效');
+ const speakers=raw.trim()?raw.trim().split(/\s+/u):[];
+ if(speakers.some(id=>!/^(?:speaker:\/\/[A-Za-z0-9_-]{1,128}|file:\/\/file-[A-Za-z0-9_-]{1,125})$/.test(id)))
+  throw Error('Seed Audio 1.5 参考音色需要 speaker:// 或 file://file- ID');
+ const images=inputs.filter(x=>x.kind==='image').length;
+ const audios=inputs.filter(x=>x.kind==='audio').length;
+ const videos=inputs.filter(x=>x.kind==='video').length;
+ const audioReferences=audios+speakers.length;
+ const referenceMode=images?'image_reference':videos?(audioReferences?'audiovisual_reference':'video_reference'):audioReferences?'audio_reference':'text';
+ if(images+audios+videos!==inputs.length||images>1||videos>1||audioReferences>6||images>0&&(audioReferences>0||videos>0)||
+    (separation?audios!==1||inputs.length!==1||speakers.length>0:dubbing?videos!==1||inputs.length!==1||speakers.length>0:mode!==referenceMode))
+  throw Error('Seed Audio 1.5 素材数量或组合与所选输入模式不符');
+ let audioDuration=0;
+ for(const [i,input] of inputs.entries()){
+  const {mime,bytes,durationMs=0,width=0,height=0}=facts[i]!;
+  if(input.kind==='audio'){
+   if(!['audio/wav','audio/mpeg'].includes(mime)||bytes>(separation?90_000_000:15_000_000)||
+      durationMs<2000||durationMs>(separation?360000:30000))throw Error('Seed Audio 1.5 音频格式、容量或时长无效');
+   audioDuration+=durationMs;
+   continue;
+  }
+  const validSize=width>=300&&width<=6000&&height>=300&&height<=6000&&width/height>=0.4&&width/height<=2.5;
+  if(input.kind==='image'){
+   if(!['image/png','image/jpeg','image/webp','image/gif','image/bmp','image/tiff','image/heic','image/heif'].includes(mime)||
+      bytes>10_000_000||!validSize)throw Error('Seed Audio 1.5 参考图格式、容量或尺寸无效');
+  }else if(!['video/mp4','video/quicktime'].includes(mime)||bytes>200_000_000||!validSize||
+      width*height<172800||width*height>2086876||durationMs<4000||durationMs>360000)
+   throw Error('Seed Audio 1.5 视频格式、容量、尺寸或时长无效');
+ }
+ if(!separation&&audioDuration>180000)throw Error('Seed Audio 1.5 参考音频总时长超过 180 秒');
+}
+
 export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts:Facts[]){
  const p=(g.parameters??{}) as Record<string,unknown>,model=String(g.model),prompt=String(g.prompt??'').trim();
  if(facts.length!==inputs.length)throw Error('Original input inspection missing');
@@ -16,6 +56,10 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
     ['audio/wav','audio/mpeg'].includes(f.mime)&&duration>0&&duration<=30000;
    if(!valid||f.bytes>10000000)throw Error('Seed Audio 1.0 参考格式、容量或时长无效');
   }
+  return;
+ }
+ if(model===seedAudio15&&g.capability==='music.generate'){
+  validateSeedAudio15(prompt,p,inputs,facts);
   return;
  }
  if(g.capability==='music.generate')throw Error('Unsupported audio model');
