@@ -14,3 +14,15 @@ go build ./cmd/ordiweft
 真实账号查询、提交和收费调用分别使用授权的验收流程。
 
 Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自动复刻入口。宿主可将其他渠道的音色试听作为该角色传入，插件沿用现有音色注册、复用和合成流程。
+
+## Wan 视频参考制作
+
+适用于当前适配器实际启用的 `wan3.0-video` 和 `wan3.0-video-prime`。从当前插件目录读取分辨率、时长和输入限制。核对日期为 2026-12-02。接口依据见 [catalog.go](catalog.go) 与 [plugin.go](plugin.go)，创作方法参考[万相提示词指南](https://help.aliyun.com/zh/model-studio/wan3-video-generation-prompt-guide)。
+
+| `input_mode` | 准备与检查 | 实际映射 |
+| --- | --- | --- |
+| `first_frame` | 用一张成片外观的横构图或竖构图，检查起始支撑、面向和动作空间。人物起身时先检查是否确实坐在椅子上。 | 唯一一张图片映射到 `first_frame`。 |
+| `first_last_frame` | 独立制作两张图。用核过的开场图保持人物、服装、门和桌子的相对位置，再改变人物位置。分别读回，对照两帧，评估位移与时长。 | 第一张映射到 `first_frame`，第二张映射到 `last_frame`。 |
+| `reference` | 身份与场景图各写明用途。需要横移揭示时，先用内部预演检查遮挡和视差，再从可用机位制作干净图像。 | 适配器按序传入参考图。该接口仅消费图像，内部预演视频保留在制作环节。 |
+
+检查最终视频时记录观察时间点、主体和相机各自的运动、可辨认的连续性问题，以及原作业号。参考检查与视频效果各自保留结论。
