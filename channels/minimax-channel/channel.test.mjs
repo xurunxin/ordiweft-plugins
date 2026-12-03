@@ -1,0 +1,429 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {Channel} from './channel.mjs';
+import {startServer} from './server.mjs';
+import {advertisement,hash,canonical} from './contract.mjs';
+import {officialDriver,subscriptionDriver} from './drivers.mjs';
+
+const request=id=>({jobId:id,actor:'a'.repeat(64),model:'MiniMax-H3-auto',prompt:'synthetic',count:1,channel:'auto',parameters:{input_mode:'text',resolution:'768P',duration:5,ratio:'16:9'},inputs:{image:[],video:[],audio:[]}});
+
+test('Design HTTP 451 exposes the rejection after restart without fallback or another generation',async t=>{
+ const f=await fixture(t,{autoApiFallback:true}),r=request('design-restriction');
+ let posts=0;
+ const sub=subscriptionDriver({token:'fixture-token',userID:'fixture-user',fetcher:async(url,init)=>{
+  assert.equal(new URL(url).pathname,'/api/v1/video/minimax-v3/generate');
+  assert.equal(init.method,'POST');
+  posts++;
+  return Response.json({error:{code:1008,message:'private upstream detail'},request_id:'fixture-upstream-request'},{status:451});
+ }});
+ f.drivers.subscription.submit=sub.submit.bind(sub);
+ const check=out=>{
+  assert.equal(out.state,'failed');
+  assert.equal(out.submission,'unknown');
+  assert.equal(out.errorCode,'subscription_provider_http_451');
+  assert.deepEqual(out.media,[]);
+  assert.doesNotMatch(JSON.stringify(out),/fixture-upstream-request|private upstream detail/);
+ };
+ await f.channel.submit(r);
+ check(await f.channel.observe(r.jobId));
+ const snapshots=f.channel.db.prepare('SELECT body FROM observations WHERE job=?').all(r.jobId).map(row=>JSON.parse(row.body));
+ assert.equal(snapshots.find(row=>row.receipt?.status===451)?.receipt?.requestId,'fixture-upstream-request');
+ await f.restart();
+ check(await f.channel.submit(r));
+ check(await f.channel.observe(r.jobId));
+ assert.equal(posts,1);
+ assert.deepEqual(f.calls,[]);
+});
+
+test('legacy Design 451 journals project the denial without rewriting the recorded submission',async t=>{
+ const f=await fixture(t,{submit:()=>({receipt:{status:451,kind:'video'},observation:{state:'failed',errorCode:'subscription_provider_rejected'}})});
+ const r=request('legacy-restriction');
+ await f.channel.submit(r);
+ await f.channel.observe(r.jobId);
+ const select=f.channel.db.prepare('SELECT body,digest FROM observations WHERE job=? ORDER BY sequence');
+ const original=select.all(r.jobId);
+ assert.equal(JSON.parse(original.at(-1).body).submission,'accepted');
+ await f.restart();
+ const out=await f.channel.observe(r.jobId);
+ assert.equal(out.errorCode,'subscription_provider_http_451');
+ assert.equal(out.submission,'unknown');
+ assert.deepEqual(f.channel.db.prepare('SELECT body,digest FROM observations WHERE job=? ORDER BY sequence').all(r.jobId),original);
+});
+
+test('regeneration reconstructs all original subscription references and submits once',async t=>{
+ const f=await fixture(t),source=request('draft');source.parameters.regeneration_draft=true;
+ f.drivers.subscription.submit=async()=>({receipt:{id:'source-ticket',input:{
+  prompt:'exact original',reference_images:['https://media.example/ref.png'],
+  reference_videos:['https://media.example/reference.mp4'], reference_audios:['https://media.example/reference.wav'],
+ }}});
+ await f.channel.submit(source);await f.channel.observe('draft');
+ let sent;
+ f.drivers.api.submit=async r=>{f.calls.push('regenerate');sent=r;return {receipt:{id:'regen-ticket'}};};
+ const r={jobId:'regeneration',actor:source.actor,model:'MiniMax-H3-Regeneration',sourceJob:'draft',prompt:'',parameters:{},inputs:{}};
+ await f.channel.submit(r);await f.channel.observe(r.jobId);
+ assert.equal(sent.channel,'api');assert.deepEqual(sent.regeneration.content,[
+  {type:'text',text:'exact original'},
+  {type:'image_url',role:'reference_image',image_url:{url:'https://media.example/ref.png'}},
+  {type:'video_url',role:'reference_video',video_url:{url:'https://media.example/reference.mp4'}},
+  {type:'audio_url',role:'reference_audio',audio_url:{url:'https://media.example/reference.wav'}},
+  {type:'video_url',role:'base_video',video_url:{url:'https://media.example/original.mp4'}},
+ ]);
+ await f.restart();await f.channel.submit(r);assert.equal(f.calls.filter(x=>x==='regenerate').length,1);
+ for(const [id,patch]of [['cross-user',{actor:'b'.repeat(64)}],['changed-prompt',{prompt:'new'}],['changed-parameters',{parameters:{resolution:'2K'}}]]){
+  const out=await f.channel.submit({...r,...patch,jobId:id});assert.equal(out.submission,'not_submitted');assert.equal(out.state,'rejected');
+ }
+ f.drivers.subscription.identity='changed';
+ assert.equal((await f.channel.submit({...r,jobId:'changed-account'})).errorCode,'original_account_unavailable');
+ assert.equal(f.calls.filter(x=>x==='regenerate').length,1);
+});
+async function fixture(t,options={}){
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'minimax-channel-'));
+ const calls=[];
+ const drivers={api:{identity:'official-account',supports:()=>true,validate(){},async submit(r){calls.push('api:'+r.jobId);return {receipt:{id:'api-original'}};},async observe(){calls.push('api-query');return {state:'done',media:[{kind:'video',url:'https://media.example/original.mp4'}]};}},subscription:{identity:'subscription-account',supports:()=>true,validate(){},async preflight(){return {available:true,bucket:'H3',balance:100,cost:40,limit:5,used:0,...options.quote};},async submit(r){calls.push('subscription:'+r.jobId);if(options.submit)return options.submit(r);return {receipt:{id:'subscription-original'}};},async observe(){calls.push('subscription-query');return {state:'done',media:[{kind:'video',url:'https://media.example/original.mp4'}]};}}};
+ let channel=await Channel.open({root,drivers});
+ if(options.autoApiFallback)await channel.subscriptionSettings.update({revision:1,concurrency:3,autoApiFallback:true});
+ t.after(async()=>{await channel.close();await fs.rm(root,{recursive:true,force:true});});
+ return {root,drivers,calls,get channel(){return channel;},async restart(){await channel.close();channel=await Channel.open({root,drivers});return channel;}};
+}
+
+test('official concurrency and subscription admission are independent and survive restart',async t=>{
+ const f=await fixture(t,{autoApiFallback:true});
+ await f.channel.subscriptionSettings.update({revision:2,concurrency:1,apiConcurrency:1});
+ let unblock,entered;
+ const gate=new Promise(resolve=>{unblock=resolve;});
+ const waiting=new Promise(resolve=>{entered=resolve;});
+ const preflight=f.drivers.subscription.preflight;
+ f.drivers.subscription.preflight=async()=>{
+  entered();await gate;return preflight();
+ };
+ const subscription=f.channel.submit(request('pending-design-preflight'));
+ await waiting;
+ try{
+  const results=await Promise.all(['official-1','official-2'].map(jobId=>f.channel.submit({...request(jobId),channel:'api'})));
+  assert.equal(results.filter(r=>r.state==='dispatching').length,1);
+  assert.equal(results.find(r=>r.state==='rejected').errorCode,'api_capacity');
+  assert.equal(f.channel.apiActive(),1);
+ }finally{unblock();}
+ const started=await subscription;
+ assert.equal(started.route,'subscription');
+ const blocked=await f.channel.submit(request('full-fallback'));
+ assert.equal(blocked.errorCode,'api_capacity');
+ assert.equal(blocked.submission,'not_submitted');
+ await f.restart();
+ assert.equal(f.channel.subscriptionSettings.get().apiConcurrency,1);
+ const original=f.calls.find(x=>x.startsWith('api:')).split(':')[1];
+ assert.equal((await f.channel.observe(original)).state,'done');
+ assert.equal(f.channel.apiActive(),0);
+ assert.equal((await f.channel.submit({...request('new-official'),channel:'api'})).route,'api');
+ assert.equal(f.calls.filter(x=>x.startsWith('api:')).length,2);
+});
+
+test('omitted channel quotes and submits Design first while explicit API remains explicit',async t=>{
+ const f=await fixture(t),r=request('default-design');delete r.channel;
+ f.drivers.api.quote=()=>({known:true,currency:'CNY',amount:3});
+ assert.equal((await f.channel.quote(r)).route,'subscription');
+ await f.channel.submit(r);assert.equal((await f.channel.observe(r.jobId)).route,'subscription');
+ const explicit={...r,jobId:'explicit-api',channel:'api'};
+ assert.equal((await f.channel.quote(explicit)).route,'api');
+ await f.channel.submit(explicit);assert.equal((await f.channel.observe(explicit.jobId)).route,'api');
+ assert.deepEqual(f.calls.filter(c=>c.includes(':')),['subscription:default-design','api:explicit-api']);
+});
+
+test('restart keeps the original API receipt when validation is still in flight',async t=>{
+ const f=await fixture(t);
+ const requestToResume={...request('api-before-restart'),channel:'api'};
+ const entered=Promise.withResolvers(),resume=Promise.withResolvers();
+ f.drivers.api.validate=async()=>{entered.resolve();await resume.promise;};
+ const submission=f.channel.submit(requestToResume);
+ await entered.promise;
+ const restart=f.restart();
+ // Let a shutdown with no unfinished work finish closing the original ledger.
+ await new Promise(setImmediate);
+ resume.resolve();
+ await Promise.all([submission,restart]);
+ assert.equal((await f.channel.observe(requestToResume.jobId)).state,'done');
+ assert.equal((await f.channel.submit(requestToResume)).state,'done');
+ assert.equal(f.calls.filter(call=>call==='api:'+requestToResume.jobId).length,1);
+});
+
+test('a video receipt remains queryable after only the unrelated audio key changes',async t=>{
+ const f=await fixture(t);let submissions=0;
+ const fetcher=async(url,init)=>new Response(JSON.stringify(init.method==='POST'?(submissions++,{task_id:'original-video'}):{task:{id:'original-video',model:'MiniMax-H3',status:'running'}}));
+ f.drivers.api=officialDriver({imageAudioKey:'audio-a',videoKey:'video-a',fetcher});
+ const r={...request('key-rotation'),channel:'api'};
+ await f.channel.submit(r);await f.channel.observe(r.jobId);
+ f.drivers.api=officialDriver({imageAudioKey:'audio-b',videoKey:'video-a',fetcher});
+ await f.restart();assert.equal((await f.channel.observe(r.jobId)).state,'running');
+ f.drivers.api=officialDriver({imageAudioKey:'audio-b',videoKey:'video-b',fetcher});
+ await f.restart();await assert.rejects(f.channel.observe(r.jobId),{code:'original_account_unavailable'});
+ assert.equal(submissions,1);
+});
+
+test('legacy complete snapshots and compound account fingerprints remain readable without resubmission',async t=>{
+ const f=await fixture(t),r={...request('legacy-journal'),channel:'api'};let reads=0;
+ f.drivers.api=officialDriver({imageAudioKey:'audio',videoKey:'video',fetcher:async(url,init)=>{
+  assert.equal(init.method,'GET');reads++;
+  return new Response(JSON.stringify({task:{id:'legacy-ticket',model:'MiniMax-H3',status:'running'}}));
+ }});
+ const original={version:1,id:r.jobId,sequence:1,previous:null,digest:hash(canonical(r)),request:r,state:'dispatching',route:'api',account:f.drivers.api.identity,submission:'unknown'};
+ const first=canonical(original),firstHash=hash(first);
+ const second=canonical({...original,sequence:2,previous:firstHash,state:'running',submission:'accepted',receipt:{id:'legacy-ticket',kind:'video'}});
+ const insert=f.channel.db.prepare('INSERT INTO observations(job,sequence,body,digest) VALUES(?,?,?,?)');
+ insert.run(r.jobId,1,first,firstHash);insert.run(r.jobId,2,second,hash(second));
+ await f.restart();assert.equal((await f.channel.observe(r.jobId)).state,'running');
+ await f.channel.submit(r);assert.equal(reads,1);
+});
+
+test('an unconfirmed official fallback clears the rejected subscription receipt across restart',async t=>{
+ const f=await fixture(t,{autoApiFallback:true,submit:()=>({submission:'not_submitted',receipt:{status:400,code:1008},errorCode:'insufficient_balance'})});
+ f.drivers.api.submit=async()=>{f.calls.push('api-unconfirmed');return {};};
+ await f.channel.submit(request('fallback-unknown'));assert.equal((await f.channel.observe('fallback-unknown')).state,'unknown');
+ await f.restart();await f.channel.submit(request('fallback-unknown'));await f.channel.observe('fallback-unknown');
+ assert.equal(f.channel.records.get('fallback-unknown').receipt,null);
+ assert.deepEqual(f.calls,['subscription:fallback-unknown','api-unconfirmed']);
+});
+
+test('polling stores large original video content once and still reconstructs regeneration after restart',async t=>{
+ const f=await fixture(t),text='original-reference-'.repeat(8192);let queries=0,sent;
+ f.drivers.api.submit=async r=>{sent=r;return {receipt:{id:'original-'+r.jobId,kind:'video',input:{content:[{type:'text',text}]}}};};
+ f.drivers.api.observe=async()=>++queries<3?{state:'running'}:{state:'done',media:[{kind:'video',url:'https://media.example/original.mp4'}]};
+ const r={...request('large-draft'),channel:'api'};r.parameters.regeneration_draft=true;
+ await f.channel.submit(r);await f.channel.observe(r.jobId);await f.channel.observe(r.jobId);
+ const stored=f.channel.db.prepare('SELECT body FROM observations WHERE job=?').all(r.jobId).map(row=>JSON.parse(row.body));
+ assert.equal(stored.filter(row=>row.receipt?.input).length,1);
+ await f.restart();await f.channel.observe(r.jobId);
+ const final={jobId:'large-final',actor:r.actor,model:'MiniMax-H3-Regeneration',sourceJob:r.jobId,prompt:'',parameters:{},inputs:{}};
+ await f.channel.submit(final);await f.channel.observe(final.jobId);
+ assert.equal(sent.regeneration.content[0].text,text);
+});
+
+test('only the channel original creation can vouch for a newly created voice',async t=>{
+ const f=await fixture(t),binding={provider:'minimax',id:'private',kind:'design',channel:'subscription',account:f.drivers.subscription.identity,compatibleModels:['speech-2.8-hd-auto']};
+ f.drivers.subscription.submit=async r=>({receipt:{id:'original-'+r.jobId},observation:{state:'done',media:[{kind:'audio',url:'https://media.example/preview.mp3',...r.model==='voice-design-auto'?{voice:binding}:{}}]}});
+ await f.channel.submit({...request('voice-create'),model:'voice-design-auto'});await f.channel.observe('voice-create');
+ const observed=[],quote=f.drivers.subscription.preflight;
+ f.drivers.subscription.preflight=async(r,context)=>{observed.push(context.knownVoiceIDs);return quote(r);};
+ const speech={...request('voice-use'),model:'speech-2.8-hd-auto',voices:[binding]};
+ await f.channel.submit(speech);await f.channel.observe('voice-use');
+ await f.channel.submit({...speech,jobId:'forged',voices:[{...binding,id:'forged'}],knownVoiceIDs:['forged']});await f.channel.observe('forged');
+ await f.channel.submit({...speech,jobId:'wrong-model',model:'speech-2.6-hd-auto'});await f.channel.observe('wrong-model');
+ assert.deepEqual(observed,[['private'],[],[]]);
+});
+test('subscription uses all available credits and repeated original commands never dispatch twice',async t=>{
+ const f=await fixture(t);await f.channel.submit(request('original'));await f.channel.observe('original');
+ assert.deepEqual(f.calls,['subscription:original','subscription-query']);
+ await f.channel.submit(request('original'));await f.restart();await f.channel.submit(request('original'));await f.channel.observe('original');
+ assert.equal(f.calls.filter(x=>x.startsWith('subscription:')).length,1);assert.equal(f.calls.filter(x=>x.startsWith('api:')).length,0);
+ await assert.rejects(f.channel.submit({...request('original'),prompt:'replacement'}),/command_conflict/);
+});
+for(const [name,quote,code]of [
+ ['credits',{balance:10},'subscription_credits'],
+ ['capacity',{limit:1,used:1},'subscription_capacity']
+])test('confirmed Design '+name+' uses the official route only when enabled',async t=>{
+ const f=await fixture(t,{quote});
+ f.drivers.api.quote=()=>({known:true,currency:'CNY',amount:3});
+ assert.equal((await f.channel.quote(request('disabled'))).route,'subscription');
+ assert.equal((await f.channel.submit(request('disabled'))).errorCode,code);
+ assert.deepEqual(f.calls,[]);
+ await f.channel.subscriptionSettings.update({revision:1,concurrency:3,autoApiFallback:true});
+ assert.equal((await f.channel.quote(request(name))).route,'api');
+ await f.channel.submit(request(name));await f.channel.observe(name);
+ assert.deepEqual(f.calls,['api:'+name,'api-query']);
+ const explicit={...request('explicit-design'),channel:'subscription'};
+ assert.equal((await f.channel.quote(explicit)).known,false);
+ assert.equal((await f.channel.submit(explicit)).errorCode,code);
+ assert.deepEqual(f.calls,['api:'+name,'api-query']);
+});
+
+for(const [name,quote,code]of [
+ ['unsupported',{available:false,reason:'subscription_model_unavailable'},'subscription_model_unavailable'],
+ ['not-configured',null,'subscription_unconfigured'],
+])test(name+' cannot switch to the official route',async t=>{
+ const f=await fixture(t,{quote,autoApiFallback:true});
+ if(!quote)delete f.drivers.subscription;
+ f.drivers.api.quote=()=>assert.fail('official quote must not run');
+ assert.equal((await f.channel.quote(request(name))).route,'subscription');
+ const refused=await f.channel.submit(request(name));
+ assert.equal(refused.submission,'not_submitted');
+ assert.equal(refused.errorCode,code);
+ assert.deepEqual(f.calls,[]);
+});
+
+test('a zero-cost Design quote with a zero balance stays on Design',async t=>{
+ const f=await fixture(t,{quote:{balance:0,cost:0}});
+ assert.equal((await f.channel.quote(request('free'))).route,'subscription');
+ await f.channel.submit(request('free'));await f.channel.observe('free');
+ assert.deepEqual(f.calls,['subscription:free','subscription-query']);
+});
+
+test('a Design balance rejection uses the corresponding official credential and does not replay',async t=>{
+ const f=await fixture(t,{autoApiFallback:true,submit:()=>({submission:'not_submitted',receipt:{status:400,code:1008},errorCode:'insufficient_balance'})});
+ const calls=[];
+ f.drivers.api=officialDriver({imageAudioKey:'synthetic-image-audio',videoKey:'synthetic-video',fetcher:async(url,init)=>{
+  const endpoint=new URL(url).pathname;
+  calls.push({endpoint,credential:init.headers.Authorization,method:init.method});
+  if(endpoint==='/v1/get_voice')return Response.json({system_voice:[{voice_id:'voice'}]});
+  if(endpoint==='/v1/t2a_v2')return Response.json({data:{audio:'52494646'}});
+  if(endpoint==='/v1/images/generations')return Response.json({data:[{url:'https://media.example/result.png'}]});
+  if(endpoint==='/v2/video_generation')return Response.json({task_id:'video-fallback'});
+  assert.equal(endpoint,'/v2/query/video_generation/video-fallback');
+  return Response.json({task:{id:'video-fallback',status:'succeeded',content:{url:'https://media.example/result.mp4'}}});
+ }});
+ const requests=[request('video'),{...request('image'),model:'MiniMax-H3-Image-auto',parameters:{size:'auto'}},
+  {...request('speech'),model:'speech-2.8-hd-auto',parameters:{voice_id:'voice'}}];
+ for(const r of requests){
+  await f.channel.submit(r);
+  const result=await f.channel.observe(r.jobId);
+  assert.equal(result.state,'done');
+  assert.equal(result.route,'api');
+  assert.equal(f.channel.records.get(r.jobId).rejection.code,'insufficient_balance');
+ }
+ assert.deepEqual(calls.map(({endpoint,credential})=>[endpoint,credential]),[
+  ['/v2/video_generation','Bearer synthetic-video'],['/v2/query/video_generation/video-fallback','Bearer synthetic-video'],
+  ['/v1/images/generations','Bearer synthetic-image-audio'],['/v1/get_voice','Bearer synthetic-image-audio'],
+  ['/v1/t2a_v2','Bearer synthetic-image-audio'],
+ ]);
+ await f.restart();
+ for(const r of requests)await f.channel.submit(r);
+ assert.equal(calls.length,5);
+ assert.deepEqual(f.calls,['subscription:video','subscription:image','subscription:speech']);
+});
+
+test('a replay during official concurrency fallback validation cannot appear terminal',async t=>{
+ const f=await fixture(t,{autoApiFallback:true,submit:()=>({submission:'not_submitted',receipt:{status:429,code:1045},errorCode:'concurrency_limit'})});
+ let enterValidation, finishValidation;
+ const entered=new Promise(resolve=>{enterValidation=resolve;});
+ const gate=new Promise(resolve=>{finishValidation=resolve;});
+ f.drivers.api.validate=async()=>{enterValidation();await gate;};
+ const r=request('fallback-validating');
+ try{
+  await f.channel.submit(r);
+  await entered;
+  const duplicate=await f.channel.submit(r);
+  assert.equal(duplicate.state,'dispatching');
+  assert.equal(duplicate.submission,'unknown');
+ }finally{finishValidation();}
+ assert.equal((await f.channel.observe(r.jobId)).state,'done');
+ assert.deepEqual(f.calls,['subscription:fallback-validating','api:fallback-validating','api-query']);
+});
+
+for(const [channel,errorCode,enabled]of [['auto','concurrency_limit',false],['subscription','insufficient_balance',true],['auto','rate_limited',true]])test(channel+' preserves '+errorCode+' on Design',async t=>{
+ const f=await fixture(t,{autoApiFallback:enabled,submit:()=>({submission:'not_submitted',receipt:{status:429},errorCode})});
+ const r={...request('declined'),channel};
+ await f.channel.submit(r);
+ const result=await f.channel.observe(r.jobId);
+ assert.equal(result.submission,'not_submitted');
+ assert.equal(result.errorCode,errorCode);
+ assert.deepEqual(f.calls,['subscription:declined']);
+});
+for(const mode of ['timeout','missing_receipt','policy_rejection'])test(mode+' never causes a paid fallback or restart replay',async t=>{
+ const f=await fixture(t,{autoApiFallback:true,submit:()=>{if(mode==='timeout')throw Error('timeout');return mode==='missing_receipt'?{}:{submission:'not_submitted',receipt:{status:422},errorCode:'content_policy'};}});
+ await f.channel.submit(request('unknown'));const first=await f.channel.observe('unknown');
+ assert.equal(first.state,mode==='policy_rejection'?'rejected':'unknown');
+ await f.restart();await f.channel.submit(request('unknown'));await f.channel.observe('unknown');assert.deepEqual(f.calls,['subscription:unknown']);
+});
+test('an incompatible official voice preserves the explicit subscription rejection without paying twice',async t=>{
+ const f=await fixture(t,{autoApiFallback:true,submit:()=>({submission:'not_submitted',receipt:{status:400},errorCode:'insufficient_balance'})});
+ f.drivers.api.validate=()=>{throw Object.assign(Error('voice unavailable'),{code:'official_voice_unavailable'});};
+ await f.channel.submit(request('voice-rejected'));const result=await f.channel.observe('voice-rejected');
+ assert.equal(result.state,'rejected');assert.equal(result.submission,'not_submitted');assert.equal(result.errorCode,'official_voice_unavailable');assert.deepEqual(f.calls,['subscription:voice-rejected']);
+});
+test('an interrupted durable dispatch remains unknown and a second writer cannot open the journal',async t=>{
+ const f=await fixture(t);await assert.rejects(Channel.open({root:f.root,drivers:f.drivers}),/state_directory_in_use/);
+ const r=request('crash');f.channel.save({id:r.jobId,digest:(await import('./contract.mjs')).hash((await import('./contract.mjs')).canonical(r)),request:r},{state:'dispatching',route:'subscription',account:'subscription-account',submission:'unknown'});
+ await f.restart();assert.equal((await f.channel.observe('crash')).state,'unknown');assert.deepEqual(f.calls,[]);
+});
+test('an exited unknown subscription command keeps its receipt but releases execution capacity across restart',async t=>{
+ const f=await fixture(t,{quote:{limit:1},submit:()=>{throw Error('connection lost');}});
+ await f.channel.submit(request('first'));await f.channel.observe('first');await f.restart();await f.channel.submit(request('second'));await f.channel.observe('second');
+ assert.deepEqual(f.calls,['subscription:first','subscription:second']);
+ assert.equal(f.channel.records.get('first').state,'unknown');
+});
+test('a synchronous original audio receipt is recoverable after restart without another generation or query',async t=>{
+ const f=await fixture(t),r={...request('sync-audio'),model:'speech-2.8-hd',channel:'api'};
+ const observation={state:'done',media:[{kind:'audio',data:'UklGRg=='}]};
+ f.channel.save({id:r.jobId,digest:(await import('./contract.mjs')).hash((await import('./contract.mjs')).canonical(r)),request:r},{state:'running',route:'api',account:'official-account',submission:'accepted',receipt:{responseDigest:'original'},originalObservation:observation});
+ await f.restart();assert.deepEqual((await f.channel.observe(r.jobId)).media,observation.media);assert.deepEqual(f.calls,[]);
+});
+test('changed account cannot query an accepted original task',async t=>{
+ const f=await fixture(t);await f.channel.submit(request('account'));await f.channel.pending.get('account');f.drivers.subscription.identity='another';
+ await assert.rejects(f.channel.observe('account'),/original_account_unavailable/);assert.deepEqual(f.calls,['subscription:account']);
+});
+test('HTTP requires original job, service authentication and negotiated profile',async t=>{
+ const f=await fixture(t),token='t'.repeat(32),service=await startServer({channel:f.channel,token});
+ // The fixture owns journal shutdown; close only this server here.
+ t.after(()=>new Promise(resolve=>service.server.close(resolve)));
+ assert.equal((await fetch(service.url+'/v1/capabilities')).status,401);
+ const headers={Authorization:'Bearer '+token,'Content-Type':'application/json','X-Ordiweft-Job':'http'};
+ assert.equal((await fetch(service.url+'/v1/tasks',{method:'POST',headers,body:JSON.stringify(request('http'))})).status,409);
+ headers['X-Ordiweft-Channel-Protocol']='1';headers['X-Ordiweft-Channel-Profile']=advertisement.profile;
+ assert.equal((await fetch(service.url+'/v1/tasks',{method:'POST',headers,body:JSON.stringify(request('different'))})).status,400);
+ assert.deepEqual(f.calls,[]);
+ const quote=await fetch(service.url+'/v1/quotes',{method:'POST',headers,body:JSON.stringify(request('http'))});assert.equal(quote.status,200);assert.equal((await quote.json()).route,'subscription');
+ assert.equal(f.channel.records.size,0);assert.deepEqual(f.calls,[]);
+ const oversized=await fetch(service.url+'/v1/quotes',{method:'POST',headers,body:JSON.stringify({...request('http'),prompt:'x'.repeat(65536)})});assert.equal(oversized.status,400);assert.equal((await oversized.json()).errorCode,'request_oversize');
+ const accepted=await fetch(service.url+'/v1/tasks',{method:'POST',headers,body:JSON.stringify(request('http'))});assert.equal(accepted.status,202);
+ assert.equal((await accepted.json()).state,'prepared');
+ await f.channel.serial;
+ const result=await fetch(service.url+'/v1/tasks/http',{headers});assert.equal((await result.json()).state,'done');assert.deepEqual(f.calls,['subscription:http','subscription-query']);
+ const status=await (await fetch(service.url+'/v1/status/http',{headers})).json();assert.equal(status.state,'done');assert.equal(status.media,undefined);
+});
+
+test('HTTP acknowledges the durable original before preflight and exposes pending states',async t=>{
+ const f=await fixture(t),token='t'.repeat(32),jobId='slow-original';
+ const channel=f.channel,preflight=f.drivers.subscription.preflight;
+ const preflightGate=Promise.withResolvers(),submitGate=Promise.withResolvers();
+ f.drivers.subscription.preflight=async()=>{await preflightGate.promise;return preflight();};
+ const submit=f.drivers.subscription.submit;
+ f.drivers.subscription.submit=async r=>{await submitGate.promise;return submit(r);};
+ const service=await startServer({channel,token});
+ const headers={Authorization:'Bearer '+token,'Content-Type':'application/json','X-Ordiweft-Job':jobId,'X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':advertisement.profile};
+ const post=body=>fetch(service.url+'/v1/tasks',{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(3000)});
+ const status=()=>fetch(service.url+'/v1/status/'+jobId,{headers,signal:AbortSignal.timeout(3000)}).then(r=>r.json());
+ try{
+  const original=request(jobId),accepted=await post(original);
+  assert.equal(accepted.status,202);
+  assert.equal((await accepted.json()).state,'prepared');
+  const stored=channel.db.prepare('SELECT body FROM observations WHERE job=? AND sequence=1').get(jobId);
+  assert.equal(JSON.parse(stored.body).state,'prepared');
+  assert.equal((await status()).state,'prepared');
+  assert.equal((await (await post(original)).json()).state,'prepared');
+  assert.equal((await post({...original,prompt:'different intent'})).status,409);
+  preflightGate.resolve();
+  await channel.serial;
+  assert.equal((await status()).state,'dispatching');
+  submitGate.resolve();
+  await channel.pending.get(jobId);
+  assert.equal((await status()).state,'done');
+  assert.deepEqual(f.calls,['subscription:'+jobId,'subscription-query']);
+ }finally{
+  preflightGate.resolve();submitGate.resolve();
+  await new Promise(resolve=>service.server.close(resolve));
+ }
+});
+
+test('admin channel HTTP changes persist; manual slot release retains receipts and refuses a running submission',async t=>{
+ const f=await fixture(t),token='t'.repeat(32),service=await startServer({channel:f.channel,token});t.after(()=>new Promise(resolve=>service.server.close(resolve)));
+ assert.equal((await fetch(service.url+'/v1/settings')).status,401);
+ const headers={Authorization:'Bearer '+token,'Content-Type':'application/json','X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':advertisement.profile};
+ const original=await (await fetch(service.url+'/v1/settings',{headers})).json();assert.equal(original.concurrency,3);
+ assert.equal(original.autoApiFallback,false);
+ assert.equal((await fetch(service.url+'/v1/subscription-balance',{headers})).status,503);
+ f.drivers.subscription.balance=async()=>0;
+ const wallet=await (await fetch(service.url+'/v1/subscription-balance',{headers})).json();
+ assert.equal(wallet.credits,0);assert.equal(wallet.currency,'MINIMAX_CREDIT');assert.ok(wallet.observedAt>0);
+ assert.equal(f.channel.records.size,0);
+ await f.channel.submit(request('held'));await f.channel.pending.get('held');
+ const receipt=structuredClone(f.channel.records.get('held').receipt);
+ f.channel.pending.set('held',Promise.resolve());
+ let response=await fetch(service.url+'/v1/slots/held/release',{method:'POST',headers,body:JSON.stringify({revision:1})});assert.equal(response.status,409);assert.equal((await response.json()).errorCode,'subscription_slot_executing');
+ f.channel.pending.delete('held');
+ response=await fetch(service.url+'/v1/slots/held/release',{method:'POST',headers,body:JSON.stringify({revision:1})});assert.equal(response.status,200);const released=await response.json();assert.equal(released.active,0);assert.equal(released.slots[0].released,true);
+ assert.deepEqual(f.channel.records.get('held').receipt,receipt);assert.equal(f.channel.records.get('held').state,'running');
+ response=await fetch(service.url+'/v1/settings',{method:'PUT',headers,body:JSON.stringify({revision:released.revision,concurrency:4,autoApiFallback:true})});assert.equal(response.status,200);
+ await f.restart();assert.equal(f.channel.subscriptionSettings.get().concurrency,4);assert.equal(f.channel.subscriptionSettings.get().autoApiFallback,true);assert.equal(f.channel.subscriptionActive(),0);assert.deepEqual(f.channel.records.get('held').receipt,receipt);
+ assert.deepEqual(f.calls,['subscription:held']);
+});

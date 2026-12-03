@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 func TestNewImageAndVideoModelBodies(t *testing.T) {

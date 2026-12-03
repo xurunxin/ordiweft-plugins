@@ -1,0 +1,68 @@
+[
+  {
+    "name": "small",
+    "family": "da3",
+    "label": "DA3 Small",
+    "preset": "da3-small",
+    "weights": "model.safetensors",
+    "url": "https://huggingface.co/depth-anything/DA3-SMALL/resolve/e08cab65ca0ec38e7826075418411ab90cab4da3/model.safetensors",
+    "sha256": "364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf"
+  },
+  {
+    "name": "base",
+    "family": "da3",
+    "label": "DA3 Base",
+    "preset": "da3-base",
+    "weights": "model.safetensors",
+    "url": "https://huggingface.co/depth-anything/DA3-BASE/resolve/f4a6c9b3c95e41c82048423d3493a81ec3fa810e/model.safetensors",
+    "sha256": "e01067dc1659613083d9145a9a2547ccdbe6ccbbf83c4fe7b3e8a4e2bdae78b5"
+  },
+  {
+    "name": "large",
+    "family": "da3",
+    "label": "DA3 Large 1.1",
+    "defaultDisabled": true,
+    "usageNote": "Apache 2.0，可按许可条款商用。分发时须履行许可和声明保留义务。",
+    "preset": "da3-large",
+    "weights": "model.safetensors",
+    "url": "https://huggingface.co/depth-anything/DA3-LARGE-1.1/resolve/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c/model.safetensors",
+    "sha256": "739905c423cf0d6ccaf9e61a8401d82ba1ac32d7f4d3ee6dca8f92b377633f64"
+  },
+  {
+    "name": "da2-small",
+    "family": "da2",
+    "label": "DA2 Small",
+    "weights": "depth_anything_v2_vits.pth",
+    "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Small/resolve/03876f8651c73a60fe4c2c48294e09fcb6838fcf/depth_anything_v2_vits.pth",
+    "encoder": "vits",
+    "features": 64,
+    "out_channels": [48, 96, 192, 384],
+    "sha256": "715fade13be8f229f8a70cc02066f656f2423a59effd0579197bbf57860e1378"
+  },
+  {
+    "name": "da2-base",
+    "family": "da2",
+    "label": "DA2 Base",
+    "defaultDisabled": true,
+    "usageNote": "CC BY-NC 4.0，仅限非商业使用。商用须另获权利人授权。",
+    "weights": "depth_anything_v2_vitb.pth",
+    "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Base/resolve/a4e71a6c2ce52fe50df0f212066b0d4a87be9b5e/depth_anything_v2_vitb.pth",
+    "encoder": "vitb",
+    "features": 128,
+    "out_channels": [96, 192, 384, 768],
+    "sha256": "0d2b7002e62d39d655571c371333340bd88f67ab95050c03591555aa05645328"
+  },
+  {
+    "name": "da2-large",
+    "family": "da2",
+    "label": "DA2 Large",
+    "defaultDisabled": true,
+    "usageNote": "CC BY-NC 4.0，仅限非商业使用。商用须另获权利人授权。",
+    "weights": "depth_anything_v2_vitl.pth",
+    "url": "https://huggingface.co/depth-anything/Depth-Anything-V2-Large/resolve/cbbb86a30ce19b5684b7a05155dc7e6cbc7685b9/depth_anything_v2_vitl.pth",
+    "encoder": "vitl",
+    "features": 256,
+    "out_channels": [256, 512, 1024, 1024],
+    "sha256": "a7ea19fa0ed99244e67b624c72b8580b7e9553043245905be58796a608eb9345"
+  }
+]

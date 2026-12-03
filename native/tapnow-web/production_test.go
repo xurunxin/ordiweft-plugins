@@ -2,7 +2,7 @@ package tapnowweb
 
 import (
 	"context"
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 	"sync"
 	"sync/atomic"
 	"testing"

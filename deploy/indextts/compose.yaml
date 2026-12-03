@@ -1,0 +1,22 @@
+name: imgcanvas-indextts
+services:
+  indextts:
+    image: ${ITT_IMAGE:-imgcanvas-indextts:2.5-cu126}
+    init: true
+    restart: unless-stopped
+    mem_limit: ${ITT_MEMORY_LIMIT:-10g}
+    gpus: all
+    ports:
+      - "${ITT_BIND_IP:-127.0.0.1}:${ITT_PORT:-8095}:8095"
+    env_file:
+      - ${ITT_SECRET_FILE:?Set ITT_SECRET_FILE to a private file containing ITT_API_KEY}
+    volumes:
+      - type: bind
+        source: ${ITT_DATA_DIR:?Set ITT_DATA_DIR to the migrated state directory}
+        target: /data
+      - type: bind
+        source: ${ITT_MODEL_DIR:?Set ITT_MODEL_DIR to the existing model directory}
+        target: /models
+        read_only: true
+    command: ["--home", "/data", "serve", "--host", "0.0.0.0", "--upstream", "/opt/indextts", "--model-dir", "/models", "--no-bf16", "--qwen-emotion"]
+    stop_grace_period: 5m

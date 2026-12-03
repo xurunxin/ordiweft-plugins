@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"sort"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 // Reference nodes describe the same uploaded inputs sent to generation. The

@@ -83,3 +83,9 @@ APIMart 1.3.10、MiniMax 2.2.6 和即梦／火山方舟 2.2.2 要求包含素材
 APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK。合成验收核对 Ext 名称、执行模型 ID、图／视频素材允许的组合，以及原任务和创建节点时的绑定。MiniMax 独立渠道 0.4.2 保留 Design 原样片的多模态参考，方舟独立渠道 0.5.12 区分 Seedance 2.5 和 2.0 的编辑／续写请求字段。[媒体能力和续作来源](media-capabilities.md)
 
 百炼完整渠道的首帧、首尾帧和多图参考制作及消费顺序见[适配器说明](../native/dashscope/README.md#wan-视频参考制作)。配合支持参考制作计划的宿主使用时，最终校验以活动版本和当前输入模式为准。
+
+## 渠道服务与宿主链接模块
+
+方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
+
+TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。用 Go 工作区将宿主与三个 native 模块加入同一构建，再运行各模块测试。TapNow Web 的目录解析器使用同目录的 npm 锁文件，运行 `npm ci && npm test`。独立推理服务的部署入口为 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。

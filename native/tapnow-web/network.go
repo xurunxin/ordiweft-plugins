@@ -3,7 +3,7 @@ package tapnowweb
 import (
 	"context"
 	"errors"
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 	"net"
 	"net/http"
 	"time"

@@ -1,0 +1,9 @@
+{
+  "stateRoot": "C:/ProgramData/Ordiweft/minimax-channel/state",
+  "port": 17861,
+  "regenerationSource": "base_video",
+  "subscriptionTokenFile": "C:/ProgramData/Ordiweft/minimax-channel/secrets/design-token.txt",
+  "subscriptionUserID": "REPLACE_WITH_ACCOUNT_USER_ID",
+  "subscriptionClientVersion": "4.0.10",
+  "subscriptionRatePlan": "plus-annual"
+}

@@ -1,0 +1,649 @@
+{
+  "retrievedAt": "2026-10-13T19:38:47.416Z",
+  "source": "Codex app-server mcpServerStatus/list via authorized TapNow OAuth",
+  "authStatus": "oAuth",
+  "serverInfo": {
+    "name": "tapnow-mcp-server",
+    "title": null,
+    "version": "0.1.0",
+    "description": "TapNow tools for external agent clients.",
+    "icons": null,
+    "websiteUrl": null
+  },
+  "tools": [
+    {
+      "name": "resize_for_platform_apply",
+      "description": "Render the platform crops the user selected in the resize panel and add one image per platform to the project, keeping the original untouched. Free: it never runs a model. The panel calls this itself — call it directly only when the user asked for specific formats and explicitly did not want the panel.",
+      "inputSchema": {
+        "properties": {
+          "image_id": {
+            "type": "string"
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the image."
+          },
+          "crops": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "properties": {
+                "platform": {
+                  "type": "string",
+                  "enum": [
+                    "douyin",
+                    "slide",
+                    "square",
+                    "wechat_cover",
+                    "xiaohongshu"
+                  ]
+                },
+                "x": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999
+                },
+                "y": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 999
+                },
+                "w": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                },
+                "h": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1000
+                }
+              },
+              "required": [
+                "platform",
+                "x",
+                "y",
+                "w",
+                "h"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "image_id",
+          "crops"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "save_to_library",
+      "description": "Save images that are already in TapNow into the user's asset library so they can be reused later and found with find_library_assets. Pass the image_id values returned by upload_image or the node_ids returned by production tools. Without folder_name the items go to a default channel folder. Read-only with respect to billing: this tool never charges the user.",
+      "inputSchema": {
+        "properties": {
+          "image_ids": {
+            "type": "array",
+            "description": "IDs of images already in TapNow — the image_id from upload_image or the node_ids from a production tool.",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "description": "A TapNow canvas node ID."
+            }
+          },
+          "folder_name": {
+            "type": "string",
+            "description": "Optional library folder name. An existing top-level folder with this name is reused; otherwise it is created.",
+            "maxLength": 50
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the images. Required when the images did not come from the current session's default project."
+          }
+        },
+        "required": [
+          "image_ids"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "tapnow_status",
+      "description": "Check whether the TapNow MCP tool execution path is available. This tool is read-only, deterministic, and has no side effects.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    },
+    {
+      "name": "find_library_folders",
+      "description": "Find, resolve, or browse library folders and return compact paths with folder_id.",
+      "inputSchema": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "private",
+              "team",
+              "both"
+            ],
+            "description": "Library scope to inspect. Defaults to both."
+          },
+          "path": {
+            "type": "string",
+            "description": "Folder path to resolve, for example Character/Hero or team:/Character/Hero."
+          },
+          "parent_folder_id": {
+            "type": "string",
+            "description": "Browse one level below this folder_id. Use 0 for root with a specific scope."
+          },
+          "query": {
+            "type": "string",
+            "description": "Folder name keyword when the exact path is unknown."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Maximum folders to return. Defaults to 20."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "show_library",
+      "description": "Open the interactive library picker panel so the user can browse folders, search assets, and pick one themselves. Use this when the user wants to choose something from their library but has not named an exact asset.",
+      "inputSchema": {
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": [
+              "pick",
+              "browse"
+            ],
+            "description": "Panel intent: pick one asset (default) or free browsing."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "private",
+              "team",
+              "both"
+            ],
+            "description": "Library scope to open. Defaults to both."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "text",
+                "world",
+                "element"
+              ]
+            },
+            "description": "Optional asset type filters applied to the panel."
+          },
+          "query": {
+            "type": "string",
+            "description": "Optional initial search keyword to open the panel with."
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "Optional folder_id to open initially."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/library-picker@v1"
+        }
+      }
+    },
+    {
+      "name": "create_deck_visuals",
+      "description": "Turn an outline into a set of style-consistent illustrations — one per section — for slides, documents or business proposals. All images share one visual language. Images never contain text (models render CJK text unreliably); space is left for the user to overlay copy themselves — say so before submitting. This is a job-ticket tool: it returns node_ids immediately while the images are still being generated, so never tell the user they are ready at this point. Poll get_production_result until status is 'done'. Charges the user's account per image.",
+      "inputSchema": {
+        "properties": {
+          "outline": {
+            "type": "array",
+            "description": "Section topics, one short sentence each. One image is produced per section and charged separately.",
+            "minItems": 1,
+            "maxItems": 12,
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "description": "'deck' (default) for slide or document section art with room for text; 'b2b' for corporate proposal and banner visuals.",
+            "enum": [
+              "b2b",
+              "deck"
+            ]
+          },
+          "style": {
+            "type": "string",
+            "description": "Style direction. Two to four adjectives plus one analogy works best, e.g. 'clean, restrained, cool-toned tech, like an Apple keynote'. The more specific this is, the more consistent the set.",
+            "maxLength": 300
+          },
+          "style_ref_image_id": {
+            "type": "string",
+            "description": "Optional reference image to anchor the style — the image_id from upload_image. Gives the strongest consistency across the set."
+          },
+          "brand_color": {
+            "type": "string",
+            "description": "Optional brand color, e.g. '#1E6FFF' or 'deep blue'.",
+            "maxLength": 50
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the style reference image. Required when that image did not come from this session's default project."
+          }
+        },
+        "required": [
+          "outline"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/production-progress@v1"
+        }
+      }
+    },
+    {
+      "name": "upload_image",
+      "description": "Bring an existing image into TapNow from a public HTTPS URL so it can be used as input for later production tools. Use this when the user supplies a picture — from the conversation, a document, or anywhere else — and wants to generate from it. Returns an image_id that production tools accept as a reference image. Read-only with respect to billing: this tool never charges the user.",
+      "inputSchema": {
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "description": "Public HTTPS URL of the image. Must be directly downloadable (no login required) and at most 10MB.",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional short title for the image.",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_hero_image",
+      "description": "Generate one high-quality image from a text description. The output is saved to the user's TapNow canvas automatically — the caller does not need to know about canvases. This is a job-ticket tool: it returns node_ids immediately while the image is still being generated, so never tell the user the image is ready at this point. Poll get_production_result with the returned node_ids until status is 'done'. Charges the user's account.",
+      "inputSchema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "What the image should show. The more specific, the better.",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "model": {
+            "type": "string",
+            "description": "Leave this out unless the user asked for something a specific tier is needed for. 'fast' is the default and the best general choice: general-purpose generation and reference-aware edits. Pick 'quality' only to reproduce a supplied reference image or style closely, and 'artistic' only for deliberately stylised or illustrative results. Do not read 'fast' as lower quality or 'quality' as generally better — these name what each tier is good at, not a quality ranking.",
+            "enum": [
+              "artistic",
+              "fast",
+              "quality"
+            ],
+            "default": "fast"
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "description": "Target aspect ratio. Defaults to 1:1.",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16",
+              "4:3",
+              "3:4",
+              "3:2",
+              "2:3"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional short title for the generated image.",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/production-progress@v1"
+        }
+      }
+    },
+    {
+      "name": "get_production_result",
+      "description": "Poll the result of a TapNow production task by the node_ids returned when the task was submitted; pass back the project_id you received alongside them. Works for both image and video tasks. While status is 'generating', wait 15-30 seconds for images or 30-60 seconds for videos, then call again. When an item reaches status 'done' it carries a media_url that can be rendered or downloaded directly, and a media_type of 'image' or 'video'. Items with status 'failed' will not recover — stop polling and offer to resubmit. Read-only: this tool never starts or charges a generation. Items may also carry a task_id: that is a bookkeeping reference for the generation ledger, not a handle — always poll by node_id and never pass a task_id as a node_id.",
+      "inputSchema": {
+        "properties": {
+          "node_ids": {
+            "type": "array",
+            "description": "Node IDs returned by a production tool when the task was submitted.",
+            "minItems": 1,
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "description": "A TapNow canvas node ID."
+            }
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the node_ids. Pass it back so the results are looked up in the right project."
+          }
+        },
+        "required": [
+          "node_ids"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_hero_video",
+      "description": "Generate one short video from a text description, optionally animating a still image. The output is saved to the user's TapNow canvas automatically — the caller does not need to know about canvases. Video generation costs significantly more than image generation, so tell the user this is a paid video render and get their agreement before calling. This is a job-ticket tool: it returns node_ids immediately while the video is still being rendered, so never tell the user the video is ready at this point. Video renders take minutes, not seconds — poll get_production_result with the returned node_ids until status is 'done'. Charges the user's account.",
+      "inputSchema": {
+        "properties": {
+          "prompt": {
+            "type": "string",
+            "description": "What should happen in the video. Describe the motion, not just the scene — camera movement, what the subject does, how the shot evolves. When animating an image, describe how it should move.",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "model": {
+            "type": "string",
+            "description": "Which quality tier to render at. 'draft' (default) is the cheapest and is meant for checking the idea first, 'fast' is a step up in quality and still cheap, 'quality' is the best-looking and the most expensive. Stay on 'draft' unless the user asked for a final deliverable or was clearly unhappy with the draft.",
+            "enum": [
+              "draft",
+              "fast",
+              "quality"
+            ]
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Length of the video in seconds. Defaults to 5.",
+            "enum": [
+              5,
+              10
+            ]
+          },
+          "aspect_ratio": {
+            "type": "string",
+            "description": "Target aspect ratio. Defaults to 16:9.",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "4:3",
+              "3:4"
+            ]
+          },
+          "image_id": {
+            "type": "string",
+            "description": "Optional still image to animate — the image_id returned by upload_image, or a node_id of an image already in the project. Omit to generate the video from the prompt alone.",
+            "minLength": 1
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside image_id. Required when the image did not come from this session's default project."
+          },
+          "title": {
+            "type": "string",
+            "description": "Optional short title for the generated video.",
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "prompt"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/production-progress@v1"
+        }
+      }
+    },
+    {
+      "name": "create_product_shots",
+      "description": "Turn one product photo into a full set of e-commerce shots — white background hero, lifestyle scene, alternate angle and detail close-up — sized for the target platform. Requires a reference image: pass the image_id returned by upload_image. This is a job-ticket tool: it returns node_ids immediately while the images are still being generated, so never tell the user they are ready at this point. Poll get_production_result until status is 'done'. Charges the user's account per image.",
+      "inputSchema": {
+        "properties": {
+          "product_image_id": {
+            "type": "string",
+            "description": "The product photo to work from — the image_id returned by upload_image, or a node_id of an image already in the project.",
+            "minLength": 1
+          },
+          "needs": {
+            "type": "array",
+            "description": "Which shots to produce. Defaults to all four. Each shot is charged separately, so ask for fewer when the user only needs specific ones.",
+            "minItems": 1,
+            "maxItems": 4,
+            "items": {
+              "type": "string",
+              "enum": [
+                "detail",
+                "multi_angle",
+                "scene",
+                "white_bg"
+              ]
+            }
+          },
+          "platform": {
+            "type": "string",
+            "description": "Target platform, which decides the aspect ratio. Defaults to a 1:1 e-commerce hero format.",
+            "enum": [
+              "amazon",
+              "douyin",
+              "jd",
+              "pdd",
+              "shopify",
+              "taobao",
+              "tmall",
+              "xhs"
+            ]
+          },
+          "product_desc": {
+            "type": "string",
+            "description": "Short description of the product, e.g. 'matte black insulated bottle'. Greatly improves how faithfully the product is reproduced.",
+            "maxLength": 200
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the product image. Required when the image did not come from this session's default project."
+          }
+        },
+        "required": [
+          "product_image_id"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/production-progress@v1"
+        }
+      }
+    },
+    {
+      "name": "find_library_assets",
+      "description": "Search or browse library assets and return compact paths with IDs.",
+      "inputSchema": {
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "private",
+              "team",
+              "both"
+            ],
+            "description": "Library scope to search. Defaults to both."
+          },
+          "query": {
+            "type": "string",
+            "description": "Asset keyword to search."
+          },
+          "folder_id": {
+            "type": "string",
+            "description": "Browse assets directly under this folder_id."
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "image",
+                "video",
+                "audio",
+                "text",
+                "world",
+                "element"
+              ]
+            },
+            "description": "Optional asset type filters."
+          },
+          "asset_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Specific asset IDs to read."
+          },
+          "include_content": {
+            "type": "boolean",
+            "description": "Return bounded content for text assets."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Maximum assets to return. Defaults to 20."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_visual_projects",
+      "description": "List the user's TapNow canvas projects, most recently updated first, including team projects shared in the user's current workspace. Each project carries `scope` (`private` or `team`). Pass `keyword` to search by project name, or `scope` to list only private or only team projects. Use this when the user asks what they have been working on, or wants to continue an earlier project. Read-only, no side effects.",
+      "inputSchema": {
+        "properties": {
+          "keyword": {
+            "type": "string",
+            "description": "Optional project name keyword to search for.",
+            "maxLength": 100
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "private",
+              "team",
+              "both"
+            ],
+            "description": "Which projects to list: `private` (only the user's own unshared projects), `team` (projects shared with the workspace), or `both`. Defaults to both."
+          },
+          "limit": {
+            "type": "integer",
+            "description": "Maximum projects to return. Defaults to 10.",
+            "minimum": 1,
+            "maximum": 50
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "resize_for_platform",
+      "description": "Open a panel that reframes one existing canvas image into the exact aspect ratios different platforms need — WeChat article cover, slide, Xiaohongshu, Moments, Douyin, Taobao. The user picks which platforms they want and applies them in one go. Cropping is free: it never runs a model and never charges the user, so offer it freely whenever an image needs to fit somewhere specific. Pass only the image; the panel works out the framing itself and the user can adjust it.",
+      "inputSchema": {
+        "properties": {
+          "image_id": {
+            "type": "string",
+            "description": "The image to reframe — a node_id returned by a production tool."
+          },
+          "platforms": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 6,
+            "uniqueItems": true,
+            "description": "Which platform formats to show. Omit unless the user named specific platforms — the default set covers the common office deliverables.",
+            "items": {
+              "type": "string",
+              "enum": [
+                "douyin",
+                "slide",
+                "square",
+                "wechat_cover",
+                "xiaohongshu"
+              ]
+            }
+          },
+          "project_id": {
+            "type": "string",
+            "description": "The project_id returned alongside the image. Pass it back so the image resolves in the right project."
+          },
+          "locale": {
+            "type": "string",
+            "enum": [
+              "zh-CN",
+              "en-US",
+              "ja-JP",
+              "ko-KR",
+              "fr-FR"
+            ]
+          }
+        },
+        "required": [
+          "image_id"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "_meta": {
+        "ui": {
+          "resourceUri": "ui://tapnow/platform-resize@v1"
+        }
+      }
+    }
+  ]
+}

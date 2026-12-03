@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 func TestParallelPollingCompletionAndFailureLeaveSlowTaskRunning(t *testing.T) {

@@ -1,0 +1,11 @@
+av==19.0.1
+addict==2.4.0
+einops==0.8.1
+imageio==2.37.0
+numpy==1.26.4
+omegaconf==2.3.0
+opencv-python-headless==4.11.0.86
+packaging==25.0
+Pillow==13.0.0
+safetensors==0.6.2
+tqdm==4.67.1

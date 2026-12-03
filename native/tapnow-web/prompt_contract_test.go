@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 func TestH3PublishedPromptContract(t *testing.T) {

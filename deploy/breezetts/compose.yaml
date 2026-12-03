@@ -1,0 +1,22 @@
+name: ordiweft-breeze
+services:
+  tts:
+    image: ${BREEZE_IMAGE:-ordiweft-breeze-tts:6eba901-cu126}
+    init: true
+    restart: unless-stopped
+    gpus: all
+    mem_limit: 12g
+    shm_size: 1g
+    env_file: ${BREEZE_SECRET_FILE:?Set a private env file containing BREEZE_TTS_SERVICE_KEY}
+    volumes:
+      - type: bind
+        source: ${BREEZE_MODEL_DIR:?Set the complete pinned checkpoint directory}
+        target: /models
+        read_only: true
+      - breeze-cache:/cache
+    ports:
+      - "${BREEZE_BIND_IP:-127.0.0.1}:${BREEZE_PORT:-17860}:7860"
+    command: ["/models", "--host", "0.0.0.0", "--port", "7860", "--no-fast-all"]
+    stop_grace_period: 5m
+volumes:
+  breeze-cache:

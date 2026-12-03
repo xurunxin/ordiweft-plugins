@@ -1,0 +1,40 @@
+import http from 'node:http';
+import {timingSafeEqual} from 'node:crypto';
+import {advertisement,ChannelError} from './contract.mjs';
+import {applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
+const equal=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+function statusView({id,state,route,errorCode,submission}){
+ return {id,state,route,errorCode,submission,...state==='rejected'&&submission==='not_submitted'?{media:[]}:{}};
+}
+export async function startServer({channel,token,port=0}){
+ if(typeof token!=='string'||token.length<32||!Number.isSafeInteger(port)||port<0||port>65535)throw new ChannelError('invalid_server_configuration');
+ const server=http.createServer(async(req,res)=>{
+  const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
+  if(!equal(req.headers.authorization??'','Bearer '+token)){send(401,{errorCode:'unauthorized'});return;}
+  try{
+   if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,advertisement);return;}
+   if(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==advertisement.profile){send(409,{errorCode:'channel_negotiation_required'});return;}
+   if(req.method==='GET'&&req.url==='/v1/api-connections'){send(200,{version:1,items:channel.drivers.api?.accountConnections??[]});return;}
+   if(await serveSubscriptionSettings(req,res,channel))return;
+   if(req.method==='POST'&&(req.url==='/v1/tasks'||req.url==='/v1/quotes')){
+    const limit=req.url==='/v1/quotes'?64<<10:64<<20;
+    let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw new ChannelError('request_oversize');chunks.push(chunk);}
+    const request=applyChannelAccount(req,channel,JSON.parse(Buffer.concat(chunks)),'subscription');
+    if(request===null){send(409,{errorCode:req.headers['x-ordiweft-api-connection']===undefined?'subscription_connection_changed':'channel_connection_changed'});return;}
+    if(req.headers['x-ordiweft-job']!==request.jobId)throw new ChannelError('original_job_mismatch');
+    if(req.url==='/v1/quotes'){send(200,await channel.quote(request));return;}
+    await channel.submit(request,original=>send(202,statusView(original)));return;
+   }
+   const match=/^\/v1\/(tasks|status)\/([A-Za-z0-9_-]{1,128})$/.exec(req.url??'');
+   if(req.method==='GET'&&match){
+    if(req.headers['x-ordiweft-job']!==match[2])throw new ChannelError('original_job_mismatch');
+    const original=await channel.observe(match[2],{waitForDispatch:match[1]==='tasks'});
+    send(200,match[1]==='status'?statusView(original):original);return;
+   }
+   send(404,{errorCode:'not_found'});
+  }catch(e){if(!res.headersSent)send(e.code==='not_found'?404:e.code==='command_conflict'?409:400,{errorCode:e instanceof ChannelError?e.code:'channel_unavailable'});}
+ });
+ server.requestTimeout=180000;server.headersTimeout=10000;
+ await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(port,'127.0.0.1',resolve);});
+ return {server,url:'http://127.0.0.1:'+server.address().port,async close(){await new Promise((resolve,reject)=>server.close(e=>e?reject(e):resolve()));await channel.close();}};
+}
