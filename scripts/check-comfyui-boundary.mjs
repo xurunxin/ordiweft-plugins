@@ -44,10 +44,10 @@ try {
  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|SystemRoot|WINDIR|TEMP|TMP|TMPDIR|GOROOT)$/i.test(key)))
  Object.assign(env, {GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off', GOPATH: path.join(evidence, 'gopath'), GOCACHE: path.join(evidence, 'build-cache'), GOMODCACHE: path.join(evidence, 'module-cache'), GOPROXY: pathToFileURL(proxy).href, GOSUMDB: 'off', GOVCS: '*:off', CGO_ENABLED: '0'})
  report.environment = {GOWORK: env.GOWORK, GOENV: env.GOENV, GOPROXY: env.GOPROXY, GOSUMDB: env.GOSUMDB, GOVCS: env.GOVCS, cleanCaches: true, hostCheckout: false, localReplace: false}
- run('build', ['build', '-mod=readonly', './...'], cwd, env)
- run('test', ['test', '-mod=readonly', '-count=1', '-v', './...'], cwd, env)
+ run('build', ['build', '-buildvcs=false', '-mod=readonly', './...'], cwd, env)
+ run('test', ['test', '-buildvcs=false', '-mod=readonly', '-count=1', '-v', './...'], cwd, env)
  const modules = run('modules', ['list', '-m', '-mod=readonly', '-f', '{{.Path}}|{{.Version}}|{{if .Replace}}{{.Replace.Path}}{{end}}', 'all'], cwd, env).trim().split('\n')
- const packages = run('packages', ['list', '-mod=readonly', '-deps', '-test', '-f', '{{.ImportPath}}|{{if .Module}}{{.Module.Path}}{{end}}', './...'], cwd, env).trim().split('\n')
+ const packages = run('packages', ['list', '-buildvcs=false', '-mod=readonly', '-deps', '-test', '-f', '{{.ImportPath}}|{{if .Module}}{{.Module.Path}}{{end}}', './...'], cwd, env).trim().split('\n')
  for (const line of modules) {
   const [id,, replacement] = line.split('|')
   assert.notEqual(id, 'gitea.nkit.top/xurx/Ordiweft')
