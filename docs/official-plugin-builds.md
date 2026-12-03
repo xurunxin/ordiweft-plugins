@@ -104,3 +104,7 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 ```
 
 独立推理服务的部署入口见 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。
+
+### 产品技能
+
+`ordiweft-migrations/product-skills` 仅包含声明式技能、发布描述和许可。首个包与宿主离线基线使用同一份正文。发布新稳定版本时保留已有技能 ID、作用域及模型绑定，更新文档版本和文件摘要，使用宿主 CLI 打包后将新制品列入 npm 候选。核对已发布包后再更新正式版本清单，已订阅的宿主随后在线采用该版。私有的第三方技能库、预览及素材由部署方分发。
