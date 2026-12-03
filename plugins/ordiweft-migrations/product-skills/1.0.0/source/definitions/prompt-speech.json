@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-speech",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-speech/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "storyboard-material-understanding",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/storyboard-material-understanding/SKILL.md"
+  }
+}

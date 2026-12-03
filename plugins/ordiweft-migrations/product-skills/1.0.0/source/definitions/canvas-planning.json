@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "canvas-planning",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/canvas-planning/SKILL.md"
+  }
+}
