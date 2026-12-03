@@ -7,6 +7,7 @@ import {createHash} from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
+import {assertDependencyBoundary, assertUnauthenticatedProxyEnvironment} from './comfyui-boundary-policy.mjs'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 const [first, second] = process.argv.slice(2)
@@ -48,19 +49,14 @@ try {
  fs.writeFileSync(emptyGitConfig, '')
  fs.mkdirSync(path.join(evidence, 'home'), {recursive: true})
  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|SystemRoot|WINDIR|TEMP|TMP|TMPDIR|GOROOT|HTTP_PROXY|HTTPS_PROXY|ALL_PROXY|NO_PROXY|SSL_CERT_FILE|SSL_CERT_DIR|CURL_CA_BUNDLE|GIT_SSL_CAINFO)$/i.test(key)))
+ assertUnauthenticatedProxyEnvironment(env)
  Object.assign(env, {GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off', GOPATH: path.join(evidence, 'gopath'), GOCACHE: path.join(evidence, 'build-cache'), GOMODCACHE: path.join(evidence, 'module-cache'), GOPROXY: proxy ? pathToFileURL(proxy).href : 'https://proxy.golang.org', GOSUMDB: proxy ? 'off' : 'sum.golang.org', GOVCS: '*:off', CGO_ENABLED: '0', HOME: path.join(evidence, 'home'), XDG_CONFIG_HOME: path.join(evidence, 'home/.config'), GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: emptyGitConfig, GIT_TERMINAL_PROMPT: '0'})
- report.environment = {GOWORK: env.GOWORK, GOENV: env.GOENV, GOPROXY: env.GOPROXY, GOSUMDB: env.GOSUMDB, GOVCS: env.GOVCS, clientCredentials: 'absent; fresh HOME and empty global Git config', cleanCaches: true, hostCheckout: false, localReplace: false}
+ report.environment = {GOWORK: env.GOWORK, GOENV: env.GOENV, GOPROXY: env.GOPROXY, GOSUMDB: env.GOSUMDB, GOVCS: env.GOVCS, clientCredentials: 'no account/token variables forwarded; fresh HOME and empty Git config; proxy URL userinfo rejected; transport authentication outside this process is not asserted', cleanCaches: true, hostCheckout: false, localReplace: false}
  run('build', ['build', '-buildvcs=false', '-mod=readonly', './...'], cwd, env)
  run('test', ['test', '-buildvcs=false', '-mod=readonly', '-count=1', '-v', './...'], cwd, env)
  const modules = run('modules', ['list', '-m', '-mod=readonly', '-f', '{{.Path}}|{{.Version}}|{{if .Replace}}{{.Replace.Path}}{{end}}', 'all'], cwd, env).trim().split('\n')
  const packages = run('packages', ['list', '-buildvcs=false', '-mod=readonly', '-deps', '-test', '-f', '{{.ImportPath}}|{{if .Module}}{{.Module.Path}}{{end}}', './...'], cwd, env).trim().split('\n')
- for (const line of modules) {
-  const [id,, replacement] = line.split('|')
-  assert.notEqual(id, 'gitea.nkit.top/xurx/Ordiweft')
-  assert.ok(!id.startsWith('github.com/xurunxin/Ordiweft'), 'host source dependency: ' + id)
-  assert.equal(replacement, '')
- }
- for (const line of packages) assert.doesNotMatch(line, /(?:gitea\.nkit\.top\/xurx|github\.com\/xurunxin)\/Ordiweft\/internal\//)
+ assertDependencyBoundary(modules, packages)
  report.modules = modules
  report.packageCount = packages.length
  report.skippedTests = fs.readFileSync(path.join(evidence, 'test.log'), 'utf8').split('\n').filter(line => line.startsWith('--- SKIP:'))
