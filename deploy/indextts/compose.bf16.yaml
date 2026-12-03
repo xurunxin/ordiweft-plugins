@@ -1,0 +1,5 @@
+# Optional override for GPUs with verified BF16 support, such as RTX 3070.
+# This CLI enables BF16 by default; it has no --bf16 argument.
+services:
+  indextts:
+    command: ["--home", "/data", "serve", "--host", "0.0.0.0", "--upstream", "/opt/indextts", "--model-dir", "/models", "--qwen-emotion"]

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnowtest"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow/testkit"
 )
 
 func fixture(t *testing.T) (*tapnow.Client, *tapnowtest.Fake) {

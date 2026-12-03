@@ -1,0 +1,448 @@
+import {subscriptionConnection} from '../subscription-settings.mjs';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {ChannelError,canonical} from './channel.mjs';
+import {quoteArkBody} from './ark-pricing.mjs';
+import {verifyCLIInstallation} from './cli-installation.mjs';
+import {runCLICommand} from './cli-command.mjs';
+import {seedAudio15Model} from './contract.mjs';
+import {buildSeedAudio15Body,seedAudio15Result} from './seed-audio-15.mjs';
+const sha=value=>createHash('sha256').update(value).digest('hex');
+const arkOrigin='https://ark.cn-beijing.volces.com/api/v3';
+function portraitFailure(error){return error?.code==='InputImageSensitiveContentDetected'&&typeof error.message==='string'&&/real.?person|real.?people|real.?human|human.?face|真人人脸|真人肖像|真人人像/i.test(error.message);}
+const cliModels={
+ 'doubao-seedance-2-5-260628':'Seedance_2.5','doubao-seedance-2-5-flash-261115':'Seedance_2.5_flash',
+ 'doubao-seedance-2-0-260128':'seedance2.0_vision',
+ 'doubao-seedance-2-0-fast-260128':'seedance2.0_fast_vision','doubao-seedance-2-0-mini-260615':'Seedance_2.0_mini',
+ 'doubao-seedream-5-5-261028':'seedream_5.5','doubao-seedream-5-0-pro-260628':'seedream_5.0_pro',
+ 'doubao-seedream-5-0-flash-260915':'seedream_5.0_flash','doubao-seedream-5-0-260128':'seedream_5.0',
+ 'doubao-seedream-4-5-251128':'seedream_4.5','doubao-seedream-4-0-250828':'seedream_4'
+};
+function video(r){return r.model.includes('seedance');}
+function media(data,kind){return (data??[]).map(x=>({kind,url:x?.url??x?.video_url??x?.image_url})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));}
+function cliModel(r){return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
+function inputs(r){return r.inputs??{image:[],video:[],audio:[]};}
+// generate-video takes ordered media flags and does not declare named aliases.
+function cliVideoPrompt(r){
+ const media=inputs(r);
+ return r.prompt.replace(/\{\{(Image|Video|Audio) ([1-9]\d*)\}\}/g,(_,kind,index)=>{
+  if(Number(index)>(media[kind.toLowerCase()]??[]).length)throw new ChannelError('cli_prompt_reference_unbound');
+  return kind+' '+index;
+ });
+}
+// These CLI paths only handle still images. The model can declare the image
+// limit without declaring an aggregate cross-modality limit.
+function imageReferenceLimit(spec){
+ const {image,total}=spec.references??{};
+ if(!Number.isSafeInteger(image)||image<0||total!==undefined&&(!Number.isSafeInteger(total)||total<0))throw new ChannelError('cli_model_reference_limits_invalid');
+ return Math.min(image,total??image);
+}
+function cliRejectionCode(out,receipt){
+ if(out?.status!=='error'||out.error?.submitted!==false)return;
+ if(out.error.code==='SUBMIT_REJECTED'&&out.data?.submissionRejected===true&&out.data.submissionStatus==='rejected')return 'cli_submission_rejected';
+ if(out.error.code!=='INVALID_ARGUMENT'||receipt.runId||receipt.threadId)return;
+ if(out.data!=null&&(typeof out.data!=='object'||Array.isArray(out.data)||Object.keys(out.data).length!==0))return;
+ const {referenceNames,unbound}=out.error.details??{};
+ if(Array.isArray(referenceNames)&&referenceNames.every(x=>typeof x==='string')&&
+    Array.isArray(unbound)&&unbound.length>0&&unbound.every(x=>typeof x==='string'&&x.trim()))return 'cli_prompt_reference_unbound';
+}
+function imageParameters(parameters={}){
+ const p={...parameters};
+ for(const [alias,name]of [['resolution','size'],['ratio','aspect_ratio']]){
+  if(p[alias]===undefined)continue;
+  if(p[name]!==undefined&&p[name]!==p[alias])throw new ChannelError('image_parameter_conflict');
+  p[name]=p[alias];delete p[alias];
+ }
+ for(const key of ['output_format','background'])if(p[key]==='auto')delete p[key];
+ return p;
+}
+function cliImageOptions(r){
+ let p;try{p=imageParameters(r.parameters)}catch{return null}
+ for(const key of ['layer_decomposition','web_search'])if(p[key]===false)delete p[key];
+ if(p.sequential_image_generation==='disabled')delete p.sequential_image_generation;
+ if(Object.keys(p).some(k=>!['size','aspect_ratio','watermark'].includes(k)))return null;
+ const resolution=p.size??'2K',ratio=p.aspect_ratio??'adaptive';
+ if(typeof resolution!=='string'||typeof ratio!=='string'||resolution==='custom')return null;
+ return {resolution,ratio:ratio==='adaptive'?undefined:ratio};
+}
+function imageSize(model,p){
+ if(p.layer_decomposition===true)return p.layer_size;
+ const size=p.size??'2K',ratio=p.aspect_ratio??'adaptive';if(size!=='custom'&&ratio==='adaptive')return size;
+ let w,h;if(size==='custom'){w=p.width;h=p.height;}else{const [a,b]=ratio.split(':').map(Number),pixels={'1K':1048576,'1.5K':2359296,'2K':4194304,'3K':9437184,'4K':16777216}[size];w=Math.floor(Math.sqrt(pixels*a/b)/16)*16;h=Math.floor(pixels/w/16)*16;}
+ const modern=/5-5-|5-0-(pro|flash)/.test(model),minimum=modern||model.includes('4-0-')?921600:3686400,maximum=modern?4624220:16777216;
+ if(!Number.isFinite(w)||!Number.isFinite(h)||w*h<minimum||w*h>maximum||w/h<1/16||w/h>16)throw new ChannelError('image_size_invalid');return w+'x'+h;
+}
+export function buildArkBody(r){
+ const parameters=video(r)?r.parameters??{}:imageParameters(r.parameters);
+ const p={...parameters};for(const key of ['input_mode','channel','aspect_ratio','width','height','web_search','layer_size'])delete p[key];
+ if(r.sourceJob) {
+   if(!r.originalDraft?.ticket)throw new ChannelError('draft_source_unavailable');
+   return {model:r.model,content:[{type:'draft_task',draft_task:{id:r.originalDraft.ticket}}],resolution:'1080p',output_format:'mp4',...(p.watermark!==undefined?{watermark:p.watermark}:{})};
+ }
+ if(!video(r)) {
+   const body={model:r.model,...p,size:imageSize(r.model,parameters),response_format:'url',stream:false};
+   if(r.prompt?.trim())body.prompt=r.prompt;
+   if(r.parameters?.web_search===true)body.tools=[{type:'web_search'}];
+   const images=inputs(r).image??[];if(images.length)body.image=images;
+   if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)throw new ChannelError('image_input_invalid');
+   return body;
+ }
+ const content=r.prompt?[{type:'text',text:r.prompt}]:[];
+ for(const kind of ['image','video','audio'])for(const [index,original]of (inputs(r)[kind]??[]).entries()){
+   const url=kind==='video'?(inputs(r).videoURLs?.[index]||original):original;
+   if(kind==='video'&&!url.startsWith('https://'))throw new ChannelError('public_video_reference_required');
+   let role='reference_'+kind;
+   if(kind==='image'&&['first_frame','first_last_frame'].includes(r.parameters?.input_mode))role=index===0?'first_frame':'last_frame';
+   content.push({type:kind+'_url',role,[kind+'_url']:{url}});
+ }
+ if(p.draft===true)p.resolution='480p';
+ if(r.model.startsWith('doubao-seedance-2-5-')){
+   const mode=r.parameters?.input_mode;
+   if(mode==='edit'||mode==='extend')p.omni_reference_task_type=mode;
+   else if(mode?.startsWith('reference'))p.omni_reference_task_type='reference';
+ }
+ return {model:r.model,content,...p,output_format:'mp4'};
+}
+const arkRejectionCodes={
+ 'InputImageSensitiveContentDetected.PrivacyInformation':'ark_input_privacy_rejected',
+ ModelNotOpen:'ark_model_access_denied',
+ ModelIDAccessDisabled:'ark_model_access_denied',
+ 'InvalidEndpointOrModel.NotFound':'ark_model_unavailable',
+ InvalidParameter:'ark_invalid_parameters',
+ MissingParameter:'ark_invalid_parameters',
+ AuthenticationError:'ark_authentication_failed',
+ AccountOverdueError:'ark_payment_required',
+};
+async function jsonResponse(response){
+ const chunks=[];let size=0;const reader=response.body?.getReader();
+ if(!reader)throw new ChannelError('provider_response_unknown');
+ try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>2<<20){await reader.cancel();throw new ChannelError('provider_response_oversize')}chunks.push(value)}}finally{reader.releaseLock()}
+ let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))}catch{throw new ChannelError('provider_response_unknown')}
+ let data;try{data=JSON.parse(text)}catch{throw new ChannelError('provider_response_unknown')}
+ if(!response.ok){
+  const error=new ChannelError(portraitFailure(data.error)?'portrait_input_restricted':'provider_http_'+response.status);
+  error.providerAccepted=!!data.id||Array.isArray(data.data)&&data.data.length>0;
+  error.diagnostic={httpStatus:response.status};
+  for(const [key,value] of [['providerCode',data.error?.code],['requestId',response.headers.get('x-request-id')]])if(typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(value))error.diagnostic[key]=value;
+  throw error;
+ }
+ return data;
+}
+export function arkDriver(key,models,{fetcher=fetch}={}){
+ const identity=sha('ark-key:'+key);
+ return {
+  identity,
+  accountConnections:key?[{purpose:'ark-api',id:identity}]:[],
+  accountPurpose:()=> 'ark-api',
+  supports:r=>!!key&&models.includes(r.model)&&!(inputs(r).video??[]).some((x,i)=>!(inputs(r).videoURLs?.[i]||x).startsWith('https://')),
+  validate(r){ return r.model===seedAudio15Model?buildSeedAudio15Body(r):buildArkBody(r); },
+  async quote(r){
+   if(r.model===seedAudio15Model||!await this.supports(r)||r.sourceJob||(r.count??1)!==1)return {known:false};
+   return quoteArkBody(buildArkBody(r));
+  },
+  async call(method,route,body){
+   const timeoutMS=method==='POST'&&route==='/contents/generations'?600000:method==='POST'&&route==='/contents/generations/tasks'?240000:120000;
+   return jsonResponse(await fetcher(arkOrigin+route,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(timeoutMS)}));
+  },
+  async submit(r){
+   const body=this.validate(r);
+   const audio15=r.model===seedAudio15Model;
+   let out;
+   try{out=await this.call('POST',audio15?'/contents/generations':video(r)?'/contents/generations/tasks':'/images/generations',body);}
+   catch(error){
+     const {httpStatus,providerCode,requestId}=error.diagnostic??{};
+    const errorCode=Object.hasOwn(arkRejectionCodes,providerCode)?arkRejectionCodes[providerCode]:undefined;
+    if(!errorCode||error.providerAccepted||httpStatus<400||httpStatus>=500||httpStatus===408||errorCode==='ark_input_privacy_rejected'&&httpStatus!==400)throw error;
+    return {receipt:{httpStatus,providerCode,requestId},submission:'not_submitted',errorCode};
+   }
+   if(audio15)return seedAudio15Result(out,r);
+   if(video(r)){if(!/^[A-Za-z0-9_-]{1,128}$/.test(out.id??''))throw new ChannelError('task_id_unconfirmed');return {receipt:{id:out.id,createdAt:Date.now()}};}
+   const result=media(out.data,'image');if(!result.length)throw new ChannelError('media_unconfirmed');
+   const metadata={};if(r.parameters?.layer_decomposition===true)metadata.layers=out.data.map(({z_index,name,description,bounding_box,text_recognition})=>({z_index,name,description,bounding_box,text_recognition}));
+   return {receipt:{imageResponse:sha(canonical(out))},observation:{state:'done',media:result,metadata}};
+  },
+  async observe(receipt,r){
+   if(!receipt.id)throw new ChannelError('task_id_unconfirmed');
+   const out=await this.call('GET','/contents/generations/tasks/'+receipt.id);
+   if(out.id!==receipt.id)throw new ChannelError('task_identity_mismatch');
+   if(out.status==='succeeded'){
+    const result={state:'done',media:media([out.content],'video')};
+    const tokens=out.usage?.completion_tokens;
+    if(Number.isSafeInteger(tokens)&&tokens>0)result.metadata={usage:{completion_tokens:tokens}};
+    if(r.parameters?.draft===true){
+     const created=Number(out.created_at)*1000;
+     if(!Number.isFinite(created)||created<1)throw new ChannelError('draft_creation_time_unconfirmed');
+     const days=created>=Date.parse('2026-10-28T10:00:00+08:00')?14:7;
+     result.draft={ticket:receipt.id,createdAt:created,expiresAt:created+days*86400000,model:r.model,route:'api'};
+    }return result;
+   }
+   if(['failed','cancelled','canceled','expired'].includes(out.status))return {state:'failed',errorCode:portraitFailure(out.error)?'portrait_input_restricted':'original_provider_'+out.status};
+   if(['queued','running'].includes(out.status))return {state:'running'};
+   return {state:'unknown',errorCode:'provider_state_unknown'};
+  }
+ };
+}
+export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
+ if(!path.isAbsolute(executable)||!/^[a-f0-9]{64}$/.test(digest)||!/^[0-9]+$/.test(teamId))throw new ChannelError('invalid_cli_binding');
+ const env={};for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'])if(process.env[key])env[key]=process.env[key];env.METRICS_LOG_LEVEL='none';
+ async function command(args){
+  await verifyCLIInstallation(executable,digest,runtimeDigests);
+  let out;
+  const timeoutMS=args[0]==='generate-video'?240000:undefined;
+  try{out=await runCLICommand(executable,[...args,...(args[0]==='watermark'?[]:['--team-id',teamId]),'-j'],{env,cwd:stateRoot},timeoutMS);}
+  catch(error){out={stdout:error.stdout??'',stderr:''};}
+  let data;try{data=JSON.parse(out.stdout)}catch{throw new ChannelError('cli_response_unknown')}
+  return data;
+ }
+ const account=await command(['account','get']);
+ if(account.status!=='success'||typeof account.data?.sec_uid!=='string')throw new ChannelError('cli_account_unavailable');
+ const identity=sha(canonical({account:account.data.sec_uid,teamId}));
+ const watermark=await command(['watermark']);
+ if(watermark.status!=='success'||typeof watermark.data?.enabled!=='boolean')throw new ChannelError('cli_watermark_unconfirmed');
+ async function verifyAccount(){const current=await command(['account','get']);if(current.status!=='success'||sha(canonical({account:current.data?.sec_uid,teamId}))!==identity)throw new ChannelError('cli_account_changed');}
+ return cliProtocol({command,verifyAccount,identity,accountID:account.data.sec_uid,watermark:watermark.data.enabled,teamId,stateRoot});
+}
+
+// The command transport owns binary/account verification; this adapter owns
+// the official CLI's task, node and resource contracts.
+export function cliProtocol({command,verifyAccount,identity,accountID,watermark,teamId,stateRoot}){
+ const priced=item=>Number.isFinite(item?.estimatedCredits)&&item.estimatedCredits>=0&&['available','reference'].includes(item.priceStatus);
+ async function verifyWatermark(){const current=await command(['watermark']);if(current.status!=='success'||current.data?.enabled!==watermark)throw new ChannelError('cli_watermark_changed');}
+ async function readBalance(){
+  const wallet=await command(['credit','get']);await verifyAccount();
+  const w=wallet.data;
+  return wallet.status==='success'&&w?.team_id===teamId&&w.unit==='credit'&&Number.isFinite(w.balance)&&w.balance>=0?w.balance:null;
+ }
+ async function affordability(response,price){
+  const data=response?.data;
+  if(response?.context?.teamId!==teamId||!data||data.team_id!==undefined&&data.team_id!==teamId||!priced(price))return {known:false};
+  // Model-only estimates carry no wallet balance. Their affordable flag is
+  // not evidence about the authenticated space's available credits.
+  if(data.balance!==undefined&&(!Number.isFinite(data.balance)||data.balance<0||typeof data.affordable!=='boolean'||data.affordable!==(data.balance>=price.estimatedCredits)))return {known:false};
+  const balance=await readBalance();
+  if(balance===null)return {known:false};
+  return {known:true,affordable:balance>=price.estimatedCredits,estimatedCredits:price.estimatedCredits,availableCredits:balance,priceStatus:price.priceStatus,priceSource:'credit.estimate',balanceSource:'credit.get',teamId,observedAt:new Date().toISOString()};
+ }
+ async function node(projectId,nodeId){
+  const out=await command(['node','get','--project-id',projectId,'--node-id',nodeId]);
+  if(out.status!=='success'||out.data?.nodeId!==nodeId)throw new ChannelError('cli_node_unconfirmed');
+  return out.data;
+ }
+ async function finalReady(r){
+  assertDraftDeadline(r);
+  if(!r.finalNode?.projectId||!r.finalNode?.nodeId)throw new ChannelError('final_node_unconfirmed');
+  const fresh=await node(r.finalNode.projectId,r.finalNode.nodeId);
+  if(!fresh.config||fresh.state?.runId||sha(canonical(fresh.config))!==r.finalNode.configDigest)throw new ChannelError('cli_final_node_changed');
+  if(fresh.config.generation?.draftTaskId!==r.originalDraft?.ticket)throw new ChannelError('cli_final_node_source_unconfirmed');
+ }
+ function assertDraftDeadline(r){
+  if(!Number.isFinite(r.originalDraft?.expiresAt)||Date.now()>=r.originalDraft.expiresAt)throw new ChannelError('cli_original_draft_expired');
+ }
+ async function videoOptions(r,unsupported=()=>null){
+  const p=r.parameters??{},model=cliModel(r);
+  if(!model)return null;
+  if(Object.keys(p).some(k=>!['duration','ratio','resolution','draft','seed','input_mode','watermark'].includes(k))||p.input_mode&&!['text','reference','reference_image'].includes(p.input_mode))return unsupported('cli_video_mode_unsupported');
+  await verifyAccount();
+  const out=await command(['model','describe','--model-id',model]),s=out.data,d=s?.durations;
+  if(out.status!=='success')throw new ChannelError('cli_model_description_unavailable');
+  if(s?.modelId!==model||s.type!=='video'||s.team_id!==teamId)throw new ChannelError('cli_model_description_mismatch');
+  if(!d||!['min','max','step','default'].every(k=>Number.isSafeInteger(d[k]))||d.min<1||d.max<d.min||d.step<1||d.default<d.min||d.default>d.max||(d.default-d.min)%d.step!==0)throw new ChannelError('cli_model_duration_limits_invalid');
+  if(!Array.isArray(s.ratios)||!s.ratios.every(x=>typeof x==='string')||typeof s.ratioOptional!=='boolean')throw new ChannelError('cli_model_ratio_limits_invalid');
+  const imageLimit=imageReferenceLimit(s);
+  const duration=p.duration??d.default,ratio=p.ratio??'adaptive';
+  if(!Number.isSafeInteger(duration)||duration<d.min||duration>d.max||(duration-d.min)%d.step!==0)return unsupported('cli_video_duration_unsupported');
+  if((inputs(r).image??[]).length>imageLimit)return unsupported('cli_video_image_limit_exceeded');
+  if(ratio==='adaptive'?!s.ratioOptional:!s.ratios.includes(ratio))return unsupported('cli_video_ratio_unsupported');
+  const options={duration,...(ratio==='adaptive'?{}:{ratio}),...(p.seed===undefined?{}:{seed:p.seed}),...(p.input_mode?.startsWith('reference')?{taskType:'reference'}:{})};
+  if(p.draft===true)return {...options,draft:true};
+  if(!Array.isArray(s.resolutions)||!s.resolutions.every(x=>typeof x==='string')||!s.resolutions.includes(s.defaultResolution))throw new ChannelError('cli_model_resolution_limits_invalid');
+  const resolution=p.resolution??s.defaultResolution;
+  return s.resolutions.includes(resolution)?{...options,resolution}:unsupported('cli_video_resolution_unsupported');
+ }
+ function quoteBinding(r,options){return {model:cliModel(r),account:identity,teamId,...(r.sourceJob?{sourceJob:r.sourceJob,ticket:r.originalDraft?.ticket,finalNode:r.finalNode}: {options})};}
+ function assertVideoQuote(r,options){
+  if(r.sourceJob)assertDraftDeadline(r);
+  if(r.cliQuote?.known!==true||r.cliQuote.affordable!==true||!Number.isFinite(r.cliQuote.expiresAt)||Date.now()>=r.cliQuote.expiresAt||canonical(r.cliQuote.binding)!==canonical(quoteBinding(r,options)))throw new ChannelError('cli_video_quote_changed');
+ }
+ async function quotedVideoOptions(r){
+  const options=r.sourceJob?undefined:await videoOptions(r);
+  if(!r.sourceJob&&!options)throw new ChannelError('cli_video_parameters_unavailable');
+  assertVideoQuote(r,options);
+  return options;
+ }
+ return {
+  identity,balance:readBalance,balanceConnection:subscriptionConnection(identity,accountID,teamId),
+  async prepareResource({bytes,mime,digest}){
+   await verifyAccount();const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','image/gif':'.gif'}[mime];if(!ext)throw new ChannelError('input_type_unavailable');
+   const file=path.join(stateRoot,'resource-'+digest+ext);
+   try{await fs.writeFile(file,bytes,{flag:'wx',mode:0o600})}catch(error){if(error.code!=='EEXIST'||sha(await fs.readFile(file))!==digest)throw new ChannelError('cli_resource_unconfirmed')}
+   const response=await command(['resource','upload','--file',file,'--wait','0']);
+   if(response.status!=='success')throw new ChannelError('cli_resource_unconfirmed');return response.data;
+  },
+  async resourceState(assetId){
+   await verifyAccount();const response=await command(['resource','get','--asset-id',assetId]);
+   if(response.status!=='success'||response.data?.assetId!==assetId)throw new ChannelError('cli_resource_unconfirmed');return response.data;
+  },
+  // Video-reference pricing requires its real duration. Until that metadata is
+  // part of this protocol, keep such requests on the existing official API.
+  async supports(r,{explain=false}={}){
+   const unsupported=code=>{if(explain)throw new ChannelError(code);return false;};
+   if(!cliModel(r))return unsupported('cli_model_unavailable');
+   if((r.count??1)!==1)return unsupported('cli_count_unsupported');
+   if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)return unsupported('cli_video_mode_unsupported');
+   if(r.parameters?.watermark!==undefined&&r.parameters.watermark!==watermark)return unsupported('cli_watermark_unsupported');
+   if(r.sourceJob)return r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
+   if(video(r))return !!await videoOptions(r,unsupported);
+   const options=cliImageOptions(r);if(!options)return false;
+   await verifyAccount();const response=await command(['model','describe','--model-id',cliModel(r)]),spec=response.data;
+   if(response.status!=='success'||spec?.modelId!==cliModel(r)||spec.type!=='image'||spec.team_id!==teamId||!Array.isArray(spec.resolutions)||!Array.isArray(spec.ratios))throw new ChannelError('cli_capabilities_unknown');
+   return spec.resolutions.includes(options.resolution)&&(options.ratio?spec.ratios.includes(options.ratio):spec.ratioOptional===true)&&(inputs(r).image??[]).length<=imageReferenceLimit(spec);
+  },
+  async validate(r){if(r.sourceJob)await finalReady(r);if(video(r))await quotedVideoOptions(r);},
+  async quote(r){
+   await verifyWatermark();
+   await verifyAccount();const args=['credit','estimate','--model',cliModel(r)];
+   // Final quotes must use the original successful Draft node. Model-only
+   // sample pricing is not proof of the cost/affordability of finalization.
+   if(r.sourceJob){
+    const source=r.originalDraft;
+    if(!source?.projectId||!source?.nodeId||!source?.ticket||!source?.runId)return {known:false};
+    assertDraftDeadline(r);
+    const original=await node(source.projectId,source.nodeId);
+    if(original.state?.runId!==source.runId||source.threadId&&original.state?.threadId!==source.threadId)throw new ChannelError('cli_original_draft_changed');
+    const finalized=await command(['node','finalize','--project-id',source.projectId,'--node-id',source.nodeId]);
+    const rows=Array.isArray(finalized.data)?finalized.data:finalized.data?.items;
+    if(finalized.status!=='success'||rows?.length!==1||typeof rows[0].nodeId!=='string')return {known:false};
+    const finalNode={projectId:source.projectId,nodeId:rows[0].nodeId};
+    const fresh=await node(finalNode.projectId,finalNode.nodeId);
+    if(!fresh.config||fresh.state?.runId)throw new ChannelError('cli_final_node_already_submitted');
+    if(fresh.config.generation?.draftTaskId!==source.ticket)throw new ChannelError('cli_final_node_source_unconfirmed');
+    finalNode.configDigest=sha(canonical(fresh.config));
+    if(rows[0].created!==true&&!(r.previousFinalNodes??[]).some(x=>x.projectId===finalNode.projectId&&x.nodeId===finalNode.nodeId&&x.configDigest===finalNode.configDigest))throw new ChannelError('cli_final_node_origin_unconfirmed');
+    const expiresAt=Math.min(Date.now()+60000,source.expiresAt);
+    const quote=await command(['credit','estimate','--project-id',finalNode.projectId,'--node-id',finalNode.nodeId]);
+    const data=quote.data;
+    const item=data?.items?.[0];
+    if(quote.status!=='success'||data?.items?.length!==1||item.nodeId!==finalNode.nodeId||item.modelId!==cliModel(r)||data.unknownCount!==0)return {known:false,finalNode};
+    const priced=await affordability(quote,item);
+    if(Date.now()>=expiresAt)return {...priced,known:false,finalNode,binding:quoteBinding({...r,finalNode}),expiresAt};
+    await finalReady({...r,finalNode});
+    return {...priced,...(Date.now()>=expiresAt?{known:false}:{}),finalNode,binding:quoteBinding({...r,finalNode}),expiresAt};
+   }else {
+    if(video(r)){
+     const options=await videoOptions(r);if(!options)return {known:false};
+     for(const key of ['duration','resolution'])if(options[key]!==undefined)args.push('--'+key,String(options[key]));
+     for(const key of ['ratio','taskType'])if(options[key]!==undefined)args.push('--param',key+'='+options[key]);
+     args.push('--count','1');
+     const expiresAt=Date.now()+60000;
+     const out=await command(args),data=out.data;
+     if(out.status!=='success'||data?.modelId!==cliModel(r))return {known:false};
+     const priced=await affordability(out,data);
+     return {...priced,...(Date.now()>=expiresAt?{known:false}:{}),binding:quoteBinding(r,options),expiresAt};
+    }else{
+     const options=cliImageOptions(r);if(!options)return {known:false};
+     args.push('--resolution',options.resolution);if(options.ratio)args.push('--param','ratio='+options.ratio);
+    }
+    args.push('--count','1');
+   }
+   const out=await command(args),d=out.data;
+   if(out.status!=='success'||d?.modelId!==undefined&&d.modelId!==cliModel(r))return {known:false};
+   return affordability(out,d);
+  },
+  async submit(r){
+   let submissionStarted=false,effectiveVideoOptions;
+   try {
+   await verifyAccount();await verifyWatermark();let args=[video(r)?'generate-video':'generate-image','--model',cliModel(r),'--wait','0'];
+   if(r.sourceJob){
+    await finalReady(r);
+    await quotedVideoOptions(r);
+    if(typeof r.originalDraft?.ticket!=='string'||!r.originalDraft.ticket)throw new ChannelError('draft_source_unavailable');
+    // The paid command pins immutable source content. A concurrent editor of
+    // the separate quotation node cannot change this generation's parameters.
+    args=['generate-video','--model','Seedance_2.5_draft','--draft-task-id',r.originalDraft.ticket,'--wait','0'];
+   }
+   else{
+    if(!video(r)){
+     const options=cliImageOptions(r);if(!options)throw new ChannelError('cli_image_parameters_unavailable');
+     args.push('--generate-image-count','1','--resolution',options.resolution);if(options.ratio)args.push('--ratio',options.ratio);
+    }
+    args.push('--prompt',video(r)?cliVideoPrompt(r):r.prompt);
+    if(video(r)){
+     const options=await quotedVideoOptions(r);effectiveVideoOptions=options;
+     for(const key of ['duration','ratio','resolution','seed'])if(options[key]!==undefined)args.push('--'+key,String(options[key]));
+     if(options.draft)args.push('--draft');
+     if(options.taskType)args.push('--task-type',options.taskType);
+    }
+    const directory=path.join(stateRoot,'inputs-'+sha(r.jobId));await fs.mkdir(directory,{mode:0o700});
+    for(const kind of ['image','video','audio'])for(const [i,data]of (inputs(r)[kind]??[]).entries()){
+     const match=/^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]*={0,2})$/.exec(data);
+     if(!match)throw new ChannelError('cli_input_requires_host_bytes');
+     const bytes=Buffer.from(match[2],'base64');if(bytes.toString('base64')!==match[2]||bytes.length>64<<20)throw new ChannelError('input_invalid');
+     const resource=kind==='image'&&r.cliResourceInputs?.[sha(bytes)];
+     if(resource){if(!/^resource:[A-Za-z0-9_-]{1,256}$/.test(resource))throw new ChannelError('cli_resource_unconfirmed');args.push('--image',resource);continue;}
+     const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','video/mp4':'.mp4','audio/wav':'.wav','audio/mpeg':'.mp3'}[match[1]];
+     if(!ext)throw new ChannelError('input_type_unavailable');
+     const file=path.join(directory,kind+'-'+i+ext);await fs.writeFile(file,bytes,{flag:'wx',mode:0o600});args.push('--'+kind,file);
+    }
+   }
+   if(video(r))assertVideoQuote(r,effectiveVideoOptions);
+   // After this boundary, even a typed transport error cannot prove no charge.
+   submissionStarted=true;
+   const out=await command(args),d=out.data;
+   const receipt={threadId:d?.thread_id,runId:d?.run_id,projectId:d?.projectId,nodeId:d?.nodeId,teamId,createdAt:Date.now(),submission:out};
+   const rejection=cliRejectionCode(out,receipt);
+   if(rejection)return {receipt,submission:'not_submitted',errorCode:rejection};
+   if(!['success','running'].includes(out.status)||out.error||d?.submissionRejected===true||d?.submissionStatus==='rejected'||!receipt.threadId||!receipt.runId)return {receipt,submission:'unknown',errorCode:'cli_submission_unconfirmed'};
+   return {receipt};
+   }catch(error){
+    if(submissionStarted)throw error;
+    const errorCode=error instanceof ChannelError?error.code:'cli_preflight_unavailable';
+    return {receipt:{teamId,createdAt:Date.now(),localRejection:{submission:'not_submitted',errorCode}},submission:'not_submitted',errorCode};
+   }
+  },
+  async observe(receipt,r){
+   const rejection=cliRejectionCode(receipt.submission,receipt);
+   if(rejection)return {state:'rejected',submission:'not_submitted',errorCode:rejection};
+   if(!receipt.runId||!receipt.threadId&&(!receipt.projectId||!receipt.nodeId))return {state:'unknown',errorCode:'cli_submission_unconfirmed'};
+   await verifyAccount();let threadId=receipt.threadId;
+   if(!threadId){
+    const original=await node(receipt.projectId,receipt.nodeId);
+    if(original.state?.runId!==receipt.runId||typeof original.state?.threadId!=='string'||!original.state.threadId)throw new ChannelError('cli_original_result_unconfirmed');
+    threadId=original.state.threadId;
+   }
+   // node result follows a mutable node. Only query-result can pin both IDs.
+   const observed={receiptThreadId:threadId};
+   try {
+   const out=await command(['query-result','--thread-id',threadId,'--run-id',receipt.runId,'--wait','0']);
+   if(!['success','running'].includes(out.status)||out.error)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
+   const d=out.data;
+   if(d?.run_id!==undefined&&d.run_id!==receipt.runId||d?.thread_id!==undefined&&d.thread_id!==threadId)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
+   if(['failed','canceled','cancelled'].includes(d?.status))return {...observed,state:'failed',errorCode:'cli_original_failed'};
+   if(d?.completed!==true)return {...observed,state:'running'};
+   const result=[];
+   for(const [key,kind]of [['videos','video'],['images','image']])for(const item of d[key]??[]){
+    let url=item.download_url??item.url??item[kind+'_url'];
+    if(!url){
+     if(typeof item.assetId!=='string'||!item.assetId)throw new ChannelError('cli_media_unconfirmed');
+     const resource=await command(['resource','get','--asset-id',item.assetId]);
+     if(resource.status!=='success'||resource.data?.assetId!==item.assetId||resource.data?.type!==kind)throw new ChannelError('cli_resource_unconfirmed');
+     url=resource.data.previewUrl;
+    }
+    if(typeof url!=='string'||!url.startsWith('https://'))throw new ChannelError('cli_media_unconfirmed');
+    result.push({kind,url});
+   }
+   if(result.length){
+    const observation={...observed,state:'done',media:result};
+    if(r.parameters?.draft===true){
+     if(!receipt.projectId||!receipt.nodeId||!receipt.runId)throw new ChannelError('draft_unconfirmed');
+     const ticket=d.videos?.[0]?.draft_task_id;
+     if(typeof ticket!=='string'||!ticket)throw new ChannelError('draft_unconfirmed');
+     observation.draft={ticket,runId:receipt.runId,threadId,createdAt:receipt.createdAt,expiresAt:receipt.createdAt+7*86400000,projectId:receipt.projectId,nodeId:receipt.nodeId,model:r.model,route:'cli'};
+    }return observation;
+   }
+   return {...observed,state:'unknown',errorCode:'cli_media_unconfirmed'};
+   } catch { return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'}; }
+  }
+ };
+}

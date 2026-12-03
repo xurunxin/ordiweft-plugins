@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 func TestSeedanceDraftFinalUsesOriginalFileAndConfirmedQuote(t *testing.T) {

@@ -1,0 +1,29 @@
+{
+  "model_revision": "c39ce5ba981572cb187443877ff559dfb246ce63",
+  "files": {
+    "chat_template.jinja": {
+      "git_blob_sha1": "d153f82f7ba7ddc6bfb46217304f0b5c8cc96044",
+      "sha256": "a13337ea164ac47b2c1e644b6338d5e7e91cdcb58218511899c083112472730c",
+      "bytes": 550,
+      "source": "https://huggingface.co/IndexTeam/IndexTTS-2.5/blob/c39ce5ba981572cb187443877ff559dfb246ce63/qwen0.6bemo4-merge/chat_template.jinja"
+    },
+    "added_tokens.json": {
+      "git_blob_sha1": "b54f9135e44c1e81047e8d05cb027af8bc039eed",
+      "sha256": "c0284b582e14987fbd3d5a2cb2bd139084371ed9acbae488829a1c900833c680",
+      "bytes": 707,
+      "source": "https://huggingface.co/IndexTeam/IndexTTS-2.5/blob/c39ce5ba981572cb187443877ff559dfb246ce63/qwen0.6bemo4-merge/added_tokens.json"
+    },
+    "generation_config.json": {
+      "git_blob_sha1": "520e468ea8345d57d70ba673ca62c2056c3c616b",
+      "sha256": "6453260cdb41552215d87400ab399a760f25509ec2860ceb07817b195651626d",
+      "bytes": 117,
+      "source": "https://huggingface.co/IndexTeam/IndexTTS-2.5/blob/c39ce5ba981572cb187443877ff559dfb246ce63/qwen0.6bemo4-merge/generation_config.json"
+    },
+    "special_tokens_map.json": {
+      "git_blob_sha1": "17305b3603dfb19ccc0f658ec2cd2cd3adff4a58",
+      "sha256": "6676f091c8bc4d1b50146427cfde92073402866b87b6e39223227931b70083e9",
+      "bytes": 616,
+      "source": "https://huggingface.co/IndexTeam/IndexTTS-2.5/blob/c39ce5ba981572cb187443877ff559dfb246ce63/qwen0.6bemo4-merge/special_tokens_map.json"
+    }
+  }
+}

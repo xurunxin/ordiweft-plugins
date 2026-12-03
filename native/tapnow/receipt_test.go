@@ -4,7 +4,7 @@ import (
 	"sync"
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
 func TestReceiptConcurrentReadAndReplace(t *testing.T) {

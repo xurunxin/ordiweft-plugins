@@ -23,7 +23,7 @@ func TestEncryptedMediaDNSRefreshAndPublicOnly(t *testing.T) {
 	old := http.DefaultTransport
 	http.DefaultTransport = s.Client().Transport
 	t.Cleanup(func() { http.DefaultTransport = old })
-	t.Setenv("IMGCANVAS_MEDIA_DNS_URL", s.URL)
+	t.Setenv("ORDIWEFT_MEDIA_DNS_URL", s.URL)
 	for _, ip := range []string{"8.8.8.8", "1.1.1.1"} {
 		address = ip
 		got, e := lookupMediaIPs(context.Background(), "media.example")
@@ -46,7 +46,7 @@ func TestEncryptedMediaDNSRefreshAndPublicOnly(t *testing.T) {
 		t.Fatal("DNS error fell back")
 	}
 	for _, bad := range []string{"http://resolver.example/dns-query", "https://user:pass@resolver.example/dns-query", "https://resolver.example/dns-query?x=y"} {
-		t.Setenv("IMGCANVAS_MEDIA_DNS_URL", bad)
+		t.Setenv("ORDIWEFT_MEDIA_DNS_URL", bad)
 		if _, e := lookupMediaIPs(context.Background(), "media.example"); e == nil {
 			t.Fatal("invalid resolver", bad)
 		}
