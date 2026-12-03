@@ -88,4 +88,19 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
 
-TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。用 Go 工作区将宿主与三个 native 模块加入同一构建，再运行各模块测试。TapNow Web 的目录解析器使用同目录的 npm 锁文件，运行 `npm ci && npm test`。独立推理服务的部署入口为 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。
+TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
+
+```sh
+host_src=/absolute/path/to/Ordiweft
+plugin_src=/absolute/path/to/ordiweft-plugins
+go work init "$host_src" "$plugin_src/native/tapnow" "$plugin_src/native/tapnow-web" "$plugin_src/native/dashscope"
+go work edit -replace="gitea.nkit.top/xurx/Ordiweft@v0.0.0=$host_src"
+export GOWORK="$PWD/go.work"
+go -C "$plugin_src/native/tapnow" test ./...
+go -C "$plugin_src/native/tapnow-web" test ./...
+go -C "$plugin_src/native/dashscope" test ./...
+npm --prefix "$plugin_src/native/tapnow-web" ci
+npm --prefix "$plugin_src/native/tapnow-web" test
+```
+
+独立推理服务的部署入口见 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。
