@@ -10,7 +10,7 @@ import (
 	"os"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 // Access is stored with a workflow revision. It contains a credential

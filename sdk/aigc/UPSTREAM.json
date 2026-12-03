@@ -1,0 +1,103 @@
+{
+  "repository": "https://github.com/xurunxin/ordiweft-plugins",
+  "sourceRef": "c7ffea7510330b54ac434268a3c2559877f09a8b",
+  "sourceDirectory": "examples/plugin-video-depth/sdk/pkg/aigc",
+  "files": [
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/LICENSE",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/NOTICE",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/NOTICE",
+      "sha256": "06f58a68d24cbe46029a090e3275b5147fb37026b1fed7ad5f07d52b5ef6c840",
+      "bytes": 197
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/catalog.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/catalog.go",
+      "sha256": "fbcf080f780362fcb2bec30d84badaa54c5340f939eac62bdaa49206fb178fca",
+      "bytes": 2236
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/input_modes.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/input_modes.go",
+      "sha256": "572a94ba8cbbd85bba2d31725b82a904a4a4714334d4f28c5d82994e25e50368",
+      "bytes": 3422
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/input_roles.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/input_roles.go",
+      "sha256": "3bc48091cdc548334d57dbd0257a8ec27c8fdc73c6af0e0190c4a2fb80b1f389",
+      "bytes": 1964
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/media_result.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/media_result.go",
+      "sha256": "82c6d6688f2770144de9cbd1d63aba50ef797eb1ce1510b0661c814a9ac147d5",
+      "bytes": 874
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/model_generation_mode.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/model_generation_mode.go",
+      "sha256": "057f71a13771c50a76dbc9c98bca49fa97648bc58644cb117d0fa6a53485c51f",
+      "bytes": 3793
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/options.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/options.go",
+      "sha256": "0b4f2a31986cd5107be6b713ae176d07cda51692407ab946e49f834bd238004f",
+      "bytes": 3897
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/output_count.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/output_count.go",
+      "sha256": "ac53eae6e57010a6765198330083a20b40478fc9979acf042bacfb1d00eff0b0",
+      "bytes": 3238
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/pricing.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/pricing.go",
+      "sha256": "ebfd7340bd2b88c6774f6c75f8e1bd7c87d494b87e9aca428e6895b4ed8406c3",
+      "bytes": 3196
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/prompt_references.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/prompt_references.go",
+      "sha256": "b408cfce5ef3c21cdeb58e375342cebbc9a0d6f55abfbe768e2a4a5a5c408b36",
+      "bytes": 1349
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/schema.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/schema.go",
+      "sha256": "af9841bac95d2e67f5986ceac7a37cfae5ccc272caaa8df2d26177d16e7462c1",
+      "bytes": 7112
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/sdk.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/sdk.go",
+      "sha256": "07d9e3b0a5b6ba35e0e249844e1f1a21b6030c1480e650078b667afbb6093d8c",
+      "bytes": 26518
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/task_continuation.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/task_continuation.go",
+      "sha256": "37ebead8628e5c2bc63cfbc69f8a48c697254bae6aedd68f72855b1a8486de5b",
+      "bytes": 4107
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/transcription.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/transcription.go",
+      "sha256": "95e3d9eb1785f43bdb8c8cfbac9cf90dbb2ec1d60dc6860ce5e07146c73c8e1e",
+      "bytes": 3905
+    },
+    {
+      "path": "examples/plugin-video-depth/sdk/pkg/aigc/video_draft.go",
+      "url": "https://raw.githubusercontent.com/xurunxin/ordiweft-plugins/c7ffea7510330b54ac434268a3c2559877f09a8b/examples/plugin-video-depth/sdk/pkg/aigc/video_draft.go",
+      "sha256": "2ca1c07b570939f164e7b663236c7008eba28892eab710b66b7fbe5e0b24484c",
+      "bytes": 1871
+    }
+  ]
+}

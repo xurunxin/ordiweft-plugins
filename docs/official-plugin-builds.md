@@ -110,3 +110,16 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 `ordiweft-migrations/product-skills` 仅包含声明式技能、发布描述和许可。首个包与宿主离线基线使用同一份正文。发布新稳定版本时保留已有技能 ID、作用域及模型绑定，更新文档版本和文件摘要，使用宿主 CLI 打包后将新制品列入 npm 候选。核对已发布包后再更新正式版本清单，已订阅的宿主随后在线采用该版。私有的第三方技能库、预览及素材由部署方分发。
 
 后续版本在本仓库的 `plugins/ordiweft-migrations/product-skills/<版本>/source` 编辑。先提交正文与更新后的 `release.json` 文件清单，再将该提交及目录写入同版本的 `recipe.json`，并在 `repository.json` 中登记包。执行 `node scripts/registry.mjs check` 后，使用 “Prepare official npm release” 流程提交候选，按上文的 npm 审批和已发布摘要登记流程上线。
+
+
+### ComfyUI 独立 SDK 候选
+
+`native/comfyui` 直接固定本公开仓的独立 `sdk/aigc` module，正常 Go proxy/sumdb
+可解析精确伪版本，不需宿主源码或私有访问。来源、许可、无凭据消费者验证入口
+及离线拒绝反证见 [ComfyUI 说明](../native/comfyui/README.md)。
+权威实现只维护在 `sdk/aigc`；已发布版本内的 SDK 快照保持原字节。
+合并顺序为本仓 SDK/ComfyUI 候选、宿主 SDK 兼容、宿主 ComfyUI 固定候选。
+公开候选的固定伪版本可在合并前验证，不打 tag、不自行发布或变更 npm 暂存。
+
+当前 ComfyUI 仍静态链接：适配器实现更新仍需宿主 PR、重编和新宿主版本。
+数据/目录包切换不是执行代码切换，后续 process 边界需独立验收。
