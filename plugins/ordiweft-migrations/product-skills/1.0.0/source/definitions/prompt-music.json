@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-music",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-music/SKILL.md"
+  }
+}

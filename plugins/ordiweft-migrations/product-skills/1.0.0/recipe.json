@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/product-skills",
+  "releaseVersion": "1.0.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/Ordiweft",
+    "commit": "18f59f5c5bf11cc376f529de7cc8a4429d399a3e",
+    "path": "internal/agentskills/skills"
+  }
+}

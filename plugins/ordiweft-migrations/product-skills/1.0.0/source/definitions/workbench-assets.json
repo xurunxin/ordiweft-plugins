@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workbench-assets",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workbench-assets/SKILL.md"
+  }
+}

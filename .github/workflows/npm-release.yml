@@ -9,6 +9,7 @@ on:
         required: true
         default: ordiweft-migrations/dashscope
         options:
+          - ordiweft-migrations/product-skills
           - ordiweft-migrations/dashscope
           - ordiweft-examples/doubao-audio
           - ordiweft-migrations/doubao-speech
