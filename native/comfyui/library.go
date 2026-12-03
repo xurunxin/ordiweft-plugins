@@ -1,6 +1,6 @@
 package comfyui
 
-import "github.com/xurunxin/Ordiweft/sdk/aigc"
+import "github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 
 const Provider = "comfyui"
 

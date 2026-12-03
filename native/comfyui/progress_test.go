@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 	"golang.org/x/net/websocket"
 )
 

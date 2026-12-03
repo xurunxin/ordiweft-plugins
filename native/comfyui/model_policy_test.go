@@ -3,7 +3,7 @@ package comfyui
 import (
 	"context"
 	"encoding/json"
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 	"testing"
 )
 

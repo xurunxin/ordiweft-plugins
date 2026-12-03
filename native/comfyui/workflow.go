@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 type Node struct {

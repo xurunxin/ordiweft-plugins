@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 // ExpectedWait is advisory host policy, never a failure deadline. A status-aware

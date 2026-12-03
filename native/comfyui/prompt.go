@@ -3,7 +3,7 @@ package comfyui
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 	"regexp"
 	"sort"
 	"strconv"

@@ -1,5 +1,6 @@
-// Offline regression for the ComfyUI module boundary. No install hooks, host
-// checkout, network proxy, workspace, local replace or provider configuration.
+// Clean-consumer regression for the ComfyUI module boundary. Public proxy and
+// sumdb by default; optional fixed file proxy for repeatable offline refusal.
+// No host checkout, workspace, local replace or provider configuration.
 import assert from 'node:assert/strict'
 import {spawnSync, execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
@@ -8,9 +9,9 @@ import path from 'node:path'
 import {fileURLToPath, pathToFileURL} from 'node:url'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const [proxyArg, evidenceArg] = process.argv.slice(2)
-if (!proxyArg || !evidenceArg) throw Error('Usage: node scripts/check-comfyui-boundary.mjs <offline module proxy> <new external evidence directory>')
-const proxy = fs.realpathSync(proxyArg), evidence = path.resolve(evidenceArg)
+const [first, second] = process.argv.slice(2)
+if (!first) throw Error('Usage: node scripts/check-comfyui-boundary.mjs [offline module proxy] <new external evidence directory>')
+const proxy = second ? fs.realpathSync(first) : null, evidence = path.resolve(second ?? first)
 const relative = path.relative(root, evidence)
 if (!path.isAbsolute(relative) && relative.split(path.sep)[0] !== '..') throw Error('Evidence must be outside the repository')
 fs.mkdirSync(evidence) // Preserve every attempt.
@@ -24,6 +25,7 @@ function run(name, args, cwd, env) {
  return result.stdout
 }
 try {
+ if (proxy) {
  const inventory = JSON.parse(fs.readFileSync(path.join(proxy, 'inventory.json')))
  assert.ok(inventory.files.length > 0)
  for (const file of inventory.files) {
@@ -32,6 +34,7 @@ try {
   assert.equal(hash(fs.readFileSync(target)), file.sha256, 'offline input digest: ' + file.path)
  }
  report.proxyInventorySHA256 = hash(fs.readFileSync(path.join(proxy, 'inventory.json')))
+ }
  report.sourceHead = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim()
  assert.equal(execFileSync('git', ['status', '--porcelain', '--', 'native/comfyui'], {cwd: root, encoding: 'utf8'}).trim(), '', 'Commit the candidate source before boundary verification')
  const archive = execFileSync('git', ['archive', '--format=tar', 'HEAD', 'native/comfyui'], {cwd: root, maxBuffer: 16 << 20})
@@ -41,9 +44,12 @@ try {
  report.sourceArchiveSHA256 = hash(archive)
  const cwd = path.join(consumer, 'native/comfyui')
  assert.doesNotMatch(fs.readFileSync(path.join(cwd, 'go.mod'), 'utf8'), /^replace\s/m)
- const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|SystemRoot|WINDIR|TEMP|TMP|TMPDIR|GOROOT)$/i.test(key)))
- Object.assign(env, {GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off', GOPATH: path.join(evidence, 'gopath'), GOCACHE: path.join(evidence, 'build-cache'), GOMODCACHE: path.join(evidence, 'module-cache'), GOPROXY: pathToFileURL(proxy).href, GOSUMDB: 'off', GOVCS: '*:off', CGO_ENABLED: '0'})
- report.environment = {GOWORK: env.GOWORK, GOENV: env.GOENV, GOPROXY: env.GOPROXY, GOSUMDB: env.GOSUMDB, GOVCS: env.GOVCS, cleanCaches: true, hostCheckout: false, localReplace: false}
+ const emptyGitConfig = path.join(evidence, 'empty-gitconfig')
+ fs.writeFileSync(emptyGitConfig, '')
+ fs.mkdirSync(path.join(evidence, 'home'), {recursive: true})
+ const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => /^(PATH|SystemRoot|WINDIR|TEMP|TMP|TMPDIR|GOROOT|HTTP_PROXY|HTTPS_PROXY|ALL_PROXY|NO_PROXY|SSL_CERT_FILE|SSL_CERT_DIR|CURL_CA_BUNDLE|GIT_SSL_CAINFO)$/i.test(key)))
+ Object.assign(env, {GOENV: 'off', GOTOOLCHAIN: 'local', GOWORK: 'off', GOPATH: path.join(evidence, 'gopath'), GOCACHE: path.join(evidence, 'build-cache'), GOMODCACHE: path.join(evidence, 'module-cache'), GOPROXY: proxy ? pathToFileURL(proxy).href : 'https://proxy.golang.org', GOSUMDB: proxy ? 'off' : 'sum.golang.org', GOVCS: '*:off', CGO_ENABLED: '0', HOME: path.join(evidence, 'home'), XDG_CONFIG_HOME: path.join(evidence, 'home/.config'), GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: emptyGitConfig, GIT_TERMINAL_PROMPT: '0'})
+ report.environment = {GOWORK: env.GOWORK, GOENV: env.GOENV, GOPROXY: env.GOPROXY, GOSUMDB: env.GOSUMDB, GOVCS: env.GOVCS, clientCredentials: 'absent; fresh HOME and empty global Git config', cleanCaches: true, hostCheckout: false, localReplace: false}
  run('build', ['build', '-buildvcs=false', '-mod=readonly', './...'], cwd, env)
  run('test', ['test', '-buildvcs=false', '-mod=readonly', '-count=1', '-v', './...'], cwd, env)
  const modules = run('modules', ['list', '-m', '-mod=readonly', '-f', '{{.Path}}|{{.Version}}|{{if .Replace}}{{.Replace.Path}}{{end}}', 'all'], cwd, env).trim().split('\n')
@@ -51,7 +57,7 @@ try {
  for (const line of modules) {
   const [id,, replacement] = line.split('|')
   assert.notEqual(id, 'gitea.nkit.top/xurx/Ordiweft')
-  assert.notEqual(id, 'github.com/xurunxin/Ordiweft')
+  assert.ok(!id.startsWith('github.com/xurunxin/Ordiweft'), 'host source dependency: ' + id)
   assert.equal(replacement, '')
  }
  for (const line of packages) assert.doesNotMatch(line, /(?:gitea\.nkit\.top\/xurx|github\.com\/xurunxin)\/Ordiweft\/internal\//)

@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 func TestPresentationUpgradesSavedWorkflowWithoutChangingExecution(t *testing.T) {

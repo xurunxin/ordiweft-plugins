@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 const fixtureGraph = `{"load":{"class_type":"LoadImage","inputs":{"image":"original.png"}},"save":{"class_type":"SaveImage","inputs":{"images":["load",0],"filename_prefix":"test"}}}`

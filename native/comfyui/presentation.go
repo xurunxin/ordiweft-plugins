@@ -3,7 +3,7 @@ package comfyui
 import (
 	"strings"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 // present also upgrades persisted definitions in memory. Bindings, defaults and

@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 func TestExpectedVideoWaitIncludesColdStartAndSlowSeconds(t *testing.T) {

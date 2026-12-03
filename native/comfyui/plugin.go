@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/xurunxin/Ordiweft/sdk/aigc"
+	"github.com/xurunxin/ordiweft-plugins/sdk/aigc"
 )
 
 type Plugin struct {
