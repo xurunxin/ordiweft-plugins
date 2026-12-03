@@ -59,7 +59,9 @@ async function repository(){
     ['higgsfield','apimart'].includes(name) && recipe.source.path === 'native/'+name)
   const comfyLibrary = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/comfyui' && recipe.source.path === 'native/comfyui'
   const arkJimeng = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/volcengine' && recipe.source.path === 'examples/plugin-projects/ark-jimeng'
-  const productSkills = recipe.packageId === 'ordiweft-migrations/product-skills' && recipe.source.repository === config.hostSource.repository && recipe.source.path === 'internal/agentskills/skills'
+  const productSkills = recipe.packageId === 'ordiweft-migrations/product-skills' && (
+   maintainedInRepository && recipe.source.path === `plugins/${key}/source` ||
+   version === '1.0.0' && recipe.source.repository === config.hostSource.repository && recipe.source.path === 'internal/agentskills/skills')
   requireValue((productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||arkJimeng)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
   const source=await anchored(`plugins/${key}/source`)
   const descriptor=JSON.parse((await regular(path.join(source,'release.json'),1<<20)).toString('utf8'))

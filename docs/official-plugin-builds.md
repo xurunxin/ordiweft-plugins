@@ -108,3 +108,5 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 ### 产品技能
 
 `ordiweft-migrations/product-skills` 仅包含声明式技能、发布描述和许可。首个包与宿主离线基线使用同一份正文。发布新稳定版本时保留已有技能 ID、作用域及模型绑定，更新文档版本和文件摘要，使用宿主 CLI 打包后将新制品列入 npm 候选。核对已发布包后再更新正式版本清单，已订阅的宿主随后在线采用该版。私有的第三方技能库、预览及素材由部署方分发。
+
+后续版本在本仓库的 `plugins/ordiweft-migrations/product-skills/<版本>/source` 编辑。先提交正文与更新后的 `release.json` 文件清单，再将该提交及目录写入同版本的 `recipe.json`，并在 `repository.json` 中登记包。执行 `node scripts/registry.mjs check` 后，使用 “Prepare official npm release” 流程提交候选，按上文的 npm 审批和已发布摘要登记流程上线。
