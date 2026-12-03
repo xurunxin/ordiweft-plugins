@@ -15,7 +15,7 @@ import (
 	"strings"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/Ordiweft/sdk/aigc"
 )
 
 type Plugin struct {

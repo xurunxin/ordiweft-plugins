@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/Ordiweft/sdk/aigc"
 )
 
 // ExpectedWait is advisory host policy, never a failure deadline. A status-aware

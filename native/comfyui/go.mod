@@ -3,6 +3,6 @@ module gitea.nkit.top/xurx/Ordiweft/pkg/comfyui
 go 1.27.0
 
 require (
-    gitea.nkit.top/xurx/Ordiweft v0.0.0
-    golang.org/x/net v0.60.0
+	github.com/xurunxin/Ordiweft/sdk/aigc v0.0.0-20261203135806-e4a5e315b38a
+	golang.org/x/net v0.60.0
 )

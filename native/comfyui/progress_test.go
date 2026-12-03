@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/Ordiweft/sdk/aigc"
 	"golang.org/x/net/websocket"
 )
 

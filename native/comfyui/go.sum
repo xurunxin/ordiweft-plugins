@@ -1,2 +1,4 @@
+github.com/xurunxin/Ordiweft/sdk/aigc v0.0.0-20261203135806-e4a5e315b38a h1:YKGghzQO6pJ02cxW2HgAoBB3+i6l1rulPPi9k27vMEY=
+github.com/xurunxin/Ordiweft/sdk/aigc v0.0.0-20261203135806-e4a5e315b38a/go.mod h1:2CZvl3D5TyvzLZ2EOoODPrNqGhuNKMgPEi34RpaDvCs=
 golang.org/x/net v0.60.0 h1:79p50tfZlm0J9YfoDsSi639qSXNGVwEzOPLCxM2FsYU=
 golang.org/x/net v0.60.0/go.mod h1:2DA/G1UfVbCpQPeWTmMPGY7Cs2PkBkwu743bVX5PIVg=

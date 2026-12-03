@@ -5,7 +5,7 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/Ordiweft/sdk/aigc"
 )
 
 func TestPresentationUpgradesSavedWorkflowWithoutChangingExecution(t *testing.T) {

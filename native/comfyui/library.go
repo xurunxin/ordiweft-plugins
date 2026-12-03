@@ -1,6 +1,6 @@
 package comfyui
 
-import "gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+import "github.com/xurunxin/Ordiweft/sdk/aigc"
 
 const Provider = "comfyui"
 

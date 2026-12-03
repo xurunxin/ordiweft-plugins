@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	"github.com/xurunxin/Ordiweft/sdk/aigc"
 )
 
 func TestExpectedVideoWaitIncludesColdStartAndSlowSeconds(t *testing.T) {
