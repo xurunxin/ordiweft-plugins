@@ -1,6 +1,15 @@
-name: Prepare official npm release
+name: Release official npm plugins
 
 on:
+  pull_request:
+    paths:
+      - .github/workflows/npm-release.yml
+      - repository/npm-auto-release-requests.json
+      - scripts/npm-auto-release*
+      - scripts/npm-catalog-pr.sh
+  push:
+    branches: [main]
+    paths: [repository/npm-auto-release-requests.json]
   workflow_dispatch:
     inputs:
       package_id:
@@ -22,21 +31,50 @@ on:
           - ordiweft-migrations/comfyui
           - ordiweft-migrations/higgsfield
           - ordiweft-migrations/apimart
+          - ordiweft-migrations/volcengine
       version:
         description: Reviewed release version
         type: string
-        required: true
+        required: false
       verify_oidc:
         description: Verify npm OIDC authentication without staging
         type: boolean
         default: false
 
+      reconcile_automatic:
+        description: Reconcile explicit auto-release requests instead of manual staging
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+concurrency:
+  group: official-npm-releases-${{ github.event_name == 'pull_request' && github.ref || 'main' }}
+  cancel-in-progress: false
 
 jobs:
+  dry-run:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.20.0"
+          package-manager-cache: false
+      - name: Check publish selection and negative controls without OIDC
+        run: |
+          node scripts/registry.mjs check
+          node --test scripts/npm-auto-release.test.mjs
+          node scripts/npm-auto-release.mjs check
+          bash -n scripts/npm-catalog-pr.sh
+
   stage:
-    if: github.repository == 'xurunxin/ordiweft-plugins' && github.ref == 'refs/heads/main'
+    if: github.repository == 'xurunxin/ordiweft-plugins' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && !inputs.reconcile_automatic
     runs-on: ubuntu-latest
     environment: npm-release
     permissions:
@@ -79,3 +117,50 @@ jobs:
           fi
           cd "$RUNNER_TEMP/npm-plugin"
           npm stage publish --ignore-scripts --access public --loglevel verbose
+
+  publish:
+    if: github.repository == 'xurunxin/ordiweft-plugins' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.reconcile_automatic)
+    runs-on: ubuntu-latest
+    environment: npm-release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version: "1.27.0"
+          cache: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.20.0"
+          package-manager-cache: false
+      - name: Publish explicit reviewed requests
+        run: |
+          node scripts/registry.mjs check
+          node scripts/npm-auto-release.mjs publish
+
+  catalog:
+    needs: publish
+    if: always() && (needs.publish.result == 'success' || needs.publish.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: "24.20.0"
+          package-manager-cache: false
+      - name: Verify public bytes and propose catalog update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/npm-catalog-pr.sh
