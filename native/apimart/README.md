@@ -172,6 +172,8 @@ node native/apimart/build-catalog.mjs <上一步价格JSON> <核对日期YYYY-MM
 
 ## 1.3.11 素材准入
 
+旧画布直接选择的 `pixverse-v6` 可继续仅使用首帧，提交时沿用 `image_urls`。接入首尾两帧时分别提交 `first_frame_image` 和 `last_frame_image`，只接尾帧会在提交前被拒绝。 [APIMart PixVerse V6](https://docs.apimart.ai/en/api-reference/videos/pixverse-v6/generation)
+
 Seedance 2.0、Fast、Mini 的参考音频合计最多 15 秒。Seedance 2.5 和 Flash 的参考音频和参考视频分别最多合计 30 秒，视频编辑型号的参考视频至少 4 秒。各模型在目录里独立声明，使用包含 `Model.ReferenceMedia` 的宿主和 Go SDK 构建。 [APIMart Seedance 2.0](https://docs.apimart.ai/en/api-reference/videos/seedance-2-0/generation) · [Seedance 2.5](https://docs.apimart.ai/en/api-reference/videos/seedance-2-5/generation) · [Seedance 2.5 Flash](https://docs.apimart.ai/en/api-reference/videos/seedance-2-5-flash/generation)
 
 ## 1.3.10 渠道版本和续作来源

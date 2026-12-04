@@ -378,7 +378,7 @@ const pixFields = {...pix,size:ratio(),negative_prompt:line(2048,{control:'texta
 const multiClip = flag(undefined,{label:'连续多片段'})
 add('video','pixverse-v6',{...pixFields,generate_multi_clip_switch:multiClip},frames(),{
   maxPrompt:5000,fixed:{motion_mode:'normal'},
-  ...generationMode('first_last_frame','首尾帧过渡',{textLabel:'文生视频',mediaImagesMin:2}),usage:'按首帧和尾帧生成过渡。',
+  ...generationMode('first_last_frame','首帧或首尾帧',{textLabel:'文生视频',mediaImagesMin:1}),usage:'可单独使用首帧。添加尾帧后按两个画面生成过渡。',
 })
 add('video','pixverse-v6-i2v',{...pixFields,generate_multi_clip_switch:multiClip},img(1,false,1),{
   maxPrompt:5000,
