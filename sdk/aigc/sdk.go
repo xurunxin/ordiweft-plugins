@@ -68,31 +68,32 @@ type PromptSpec struct {
 	ReferenceSyntax string `json:"referenceSyntax,omitempty"`
 }
 type Model struct {
-	GenerationMode   *ModelGenerationMode  `json:"generationMode,omitempty"`
-	DefaultDisabled  bool                  `json:"defaultDisabled,omitempty"`
-	UsageNote        string                `json:"usageNote,omitempty"`
-	Pricing          *PricingSpec          `json:"pricing,omitempty"`
-	Transcription    *TranscriptionSpec    `json:"transcription,omitempty"`
-	OutputCount      []OutputCountRule     `json:"outputCount,omitempty"`
-	DraftOutput      *VideoDraftOutput     `json:"draftOutput,omitempty"`
-	FromDraft        *VideoDraftSource     `json:"fromDraft,omitempty"`
-	TaskContinuation *TaskContinuationSpec `json:"taskContinuation,omitempty"`
-	VoiceCloneInput  string                `json:"voiceCloneInput,omitempty"`
-	MaxVoices        int                   `json:"maxVoices,omitempty"`
-	VoiceOutput      string                `json:"voiceOutput,omitempty"` // none: stateless voice-design audio candidates
-	OutputKinds      []string              `json:"outputKinds,omitempty"`
-	Hidden           bool                  `json:"hidden,omitempty"`
-	VoiceModels      []string              `json:"voiceModels,omitempty"`
-	VoiceKinds       []string              `json:"voiceKinds,omitempty"`
-	QueueLimit       *ModelQueueLimit      `json:"queueLimit,omitempty"`
-	InputRoles       map[string]InputRole  `json:"inputRoles,omitempty"`
-	Prompt           *PromptSpec           `json:"prompt,omitempty"`
-	ID               string                `json:"id"`
-	Label            string                `json:"label"`
-	Capability       string                `json:"capability"`
-	InputKinds       []string              `json:"inputKinds"`
-	MaxInputs        int                   `json:"maxInputs"`
-	Fields           map[string]Field      `json:"fields"`
+	GenerationMode   *ModelGenerationMode            `json:"generationMode,omitempty"`
+	DefaultDisabled  bool                            `json:"defaultDisabled,omitempty"`
+	UsageNote        string                          `json:"usageNote,omitempty"`
+	Pricing          *PricingSpec                    `json:"pricing,omitempty"`
+	Transcription    *TranscriptionSpec              `json:"transcription,omitempty"`
+	OutputCount      []OutputCountRule               `json:"outputCount,omitempty"`
+	DraftOutput      *VideoDraftOutput               `json:"draftOutput,omitempty"`
+	FromDraft        *VideoDraftSource               `json:"fromDraft,omitempty"`
+	TaskContinuation *TaskContinuationSpec           `json:"taskContinuation,omitempty"`
+	VoiceCloneInput  string                          `json:"voiceCloneInput,omitempty"`
+	MaxVoices        int                             `json:"maxVoices,omitempty"`
+	VoiceOutput      string                          `json:"voiceOutput,omitempty"` // none: stateless voice-design audio candidates
+	OutputKinds      []string                        `json:"outputKinds,omitempty"`
+	Hidden           bool                            `json:"hidden,omitempty"`
+	VoiceModels      []string                        `json:"voiceModels,omitempty"`
+	VoiceKinds       []string                        `json:"voiceKinds,omitempty"`
+	QueueLimit       *ModelQueueLimit                `json:"queueLimit,omitempty"`
+	InputRoles       map[string]InputRole            `json:"inputRoles,omitempty"`
+	Prompt           *PromptSpec                     `json:"prompt,omitempty"`
+	ID               string                          `json:"id"`
+	Label            string                          `json:"label"`
+	Capability       string                          `json:"capability"`
+	InputKinds       []string                        `json:"inputKinds"`
+	ReferenceMedia   map[string]ReferenceMediaLimits `json:"referenceMedia,omitempty"`
+	MaxInputs        int                             `json:"maxInputs"`
+	Fields           map[string]Field                `json:"fields"`
 
 	AudioRequiresVisual bool `json:"audioRequiresVisual,omitempty"`
 
@@ -358,6 +359,9 @@ func (m Manifest) Validate() error {
 			if kind != "image" && kind != "video" && kind != "audio" && kind != "voice" {
 				return fmt.Errorf("invalid input kind")
 			}
+		}
+		if err := validateReferenceMedia(model); err != nil {
+			return err
 		}
 		for key, f := range model.Fields {
 			if key == "" || validateFieldSchema(f, 0) != nil {
