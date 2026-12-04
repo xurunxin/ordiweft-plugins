@@ -40,6 +40,22 @@ test('Ark privacy rejection is terminal only for an explicit HTTP 400 without an
  await assert.rejects(driver.submit(request),/provider_http_429/);
 });
 
+test('Ark reports an explicit reference audio duration rejection without retaining provider text',async()=>{
+ const model='doubao-seedance-2-0-260128';
+ let response={error:{code:'InvalidParameter',message:'The audio_url duration must be between 2 and 15 seconds. PRIVATE context.'}};
+ const driver=arkDriver('synthetic-only',[model],{fetcher:async()=>Response.json(response,{status:400})});
+ const request={model,capability:'video.generate',prompt:'fixture',parameters:{duration:5},inputs:{audio:['data:audio/wav;base64,YXVkaW8=']}};
+ const rejection=await driver.submit(request);
+ assert.equal(rejection.errorCode,'ark_audio_duration_invalid');
+ assert.equal(rejection.submission,'not_submitted');
+ assert.equal(JSON.stringify(rejection).includes('PRIVATE'),false);
+ assert.equal((await driver.submit({...request,inputs:{}})).errorCode,'ark_invalid_parameters');
+ response={error:{code:'InvalidParameter',message:'Video duration exceeds the model limit.'}};
+ assert.equal((await driver.submit(request)).errorCode,'ark_invalid_parameters');
+ response={id:'accepted-task',error:{code:'InvalidParameter',message:'Reference audio duration is too long.'}};
+ await assert.rejects(driver.submit(request),/provider_http_400/);
+});
+
 test('CLI generation reuses a prepared resource reference instead of uploading the original image again',async()=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-cli-resource-')),calls=[];
  const cli=cliProtocol({stateRoot:root,identity:'cli',watermark:true,teamId:'0',verifyAccount:async()=>{},command:async args=>{calls.push(args);return args[0]==='watermark'?success({enabled:true}):success({thread_id:'original',run_id:'original'})}});

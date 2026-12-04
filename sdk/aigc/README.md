@@ -14,3 +14,11 @@ Pin an exact reviewed module version. Consumers must not require the host root
 module, use a host checkout, or add a local path replace. Build with
 `GOWORK=off go build ./...`. The repository root has multiple modules; checks
 must explicitly include this directory and each affected adapter.
+
+Each model can declare `referenceMedia` per input kind (`image`, `video`, or
+`audio`). The declaration supports exact MIME types, a byte cap, minimum and
+maximum side length and pixel area, aspect ratio, a per-file duration range
+and a total duration cap. Durations are in milliseconds. Omitted limits are
+unrestricted. The host checks the original files before admission. Declare
+`generation.reference-media-limits@1` in the package's host compatibility when
+the package requires this preflight.

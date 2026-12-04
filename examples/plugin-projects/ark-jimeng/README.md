@@ -1,5 +1,20 @@
 # 火山方舟独立生成包
 
+2.2.5 候选按模型 ID 声明 Seedance 2.0、Fast、Mini、2.5 和 2.5 Flash 的参考图、视频和音频规格，要求宿主支持 `generation.reference-media-limits@1`。2.0 系列的参考音频单段为 2–15 秒，合计最多 15 秒。2.5 系列的单段与合计上限为 30 秒。渠道 0.5.16 会将明确的方舟参考音频时长拒绝传回原任务。 [火山方舟视频生成文档](https://console.volcengine.com/ark/region%3Acn-beijing/docs/create-video-generation-task-api)
+
+## Seed Audio
+
+| 模型 | 渠道 | 输入与输出 |
+| --- | --- | --- |
+| Seed Audio 1.0 | 中国区火山语音 | 文本、文本加一张图或最多三条 WAV/MP3 参考音频。返回一条混音。 |
+| Seed Audio 1.5 | 中国区火山方舟 API | 纯文本、参考图、参考音频或音色、参考视频、音视频联合参考。分轨模式输入一段混音和提示词，按原顺序返回最多六条命名音轨。视频翻配输入一条视频和目标语言，输出翻配音轨。 |
+
+2.2.4 候选在现有音频节点增加 `doubao-seed-audio-1-5-261128`。方舟账号开通该模型后，将模型 ID 加入渠道的 `models` 配置，沿用 `ARK_API_KEY` 或 `VOLCENGINE_API_KEY`。连接需要渠道 0.5.15 与 `channel.seed-audio-1-5@1`，宿主需要 `connections.input-url-fallback@1` 和 `outputs.audio-track-name@1`。装配 `connection.json` 及其中绑定的所有 JSON 策略，保留 1.0 的 `VOLCENGINE_SPEECH_API_KEY`、`seedAudio.enabled` 和原任务取件策略。[方舟接入文档](https://ark.volcengine.com/region:cn-beijing/docs/seed-audio-1-5)
+
+1.5 参考视频需要宿主签发的 HTTPS CDN 原件地址。参考录音可与 `speaker://` 或已注册的 `file://file-…` 一起使用，合计最多六项。提示词用「@音频1」等序号引用，连线音频在前，手填音色 ID 按行追加。图片独立参考。分轨及翻配提供 WAV/MP3，长分轨优先使用 MP3 以满足宿主的单文件与单任务容量约束。翻配仅产出可剪辑的音频，复用节点的音轨能力。
+
+浏览画布产物可单轨试听、下载或固定版本后连线。剪辑工作台使用「导入同批音轨」将整批轨道对齐放入时间线。验收使用 `fixtures/verification-audio.json` 和 `fixtures/verification-audio15-stems.json` 核对原回执、轨道顺序、名称和音频摘要，默认 `fixtures/verification.json` 继续覆盖既有视频入口。
+
 2.2.2 候选通过支持素材续写的宿主提供 Seedance 2.5 和 2.5 Flash 的「用视频续写」。新节点固定原视频并选择 extend，比例保持 adaptive，使用已有方舟 API 延长路径。Seedance 2.5 的「草稿转正片」沿用原样片回执和对应渠道，输出 1080p。此版本使用 fromDraft.actionLabel 声明按钮文案。
 当前 2.2.1 候选增加 Seedance 2.5 Flash（`doubao-seedance-2-5-flash-261115`）。模型支持 4–30 秒、480p/720p，首尾帧、视频编辑和延长由方舟 API 执行。需要为方舟 API 启用时，将该模型 ID 加入渠道的 `models` 配置。
 

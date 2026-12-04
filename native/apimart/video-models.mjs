@@ -67,9 +67,10 @@ const seedance2 = {
 }
 const seedance2Prompt = {...withLastFrame,maxPrompt:4000,referenceSyntax:'cn-numbered'}
 const seedance2Reference = {audioRequiresVisual:true,usage:'参考音频需搭配图片或视频。'}
-add('video','seedance-2.0 seedance-2.0-fast',{...seedance2,web_search:webSearch},multimodal(9,3,3),{...seedance2Prompt,...seedance2Reference,...textAndReference()})
+const seedance2Media = {audio:{maxTotalDurationMs:15000}}
+add('video','seedance-2.0 seedance-2.0-fast',{...seedance2,web_search:webSearch},multimodal(9,3,3),{...seedance2Prompt,...seedance2Reference,...textAndReference(),referenceMedia:seedance2Media})
 add('video','seedance-2.0-mini',{...seedance2,resolution:res('480p 720p'),web_search:webSearch},multimodal(9,3,3),{
-  ...seedance2Prompt,...seedance2Reference,...textAndReference(),maxPrompt:undefined,
+  ...seedance2Prompt,...seedance2Reference,...textAndReference(),maxPrompt:undefined,referenceMedia:seedance2Media,
 })
 add('video','seedance-2.0-face seedance-2.0-fast-face',seedance2,multimodal(9,3,3),{...seedance2Prompt,...seedance2Reference})
 for (const id of ['seedance-2.0','seedance-2.0-fast','seedance-2.0-mini']) {
@@ -82,17 +83,20 @@ const seedance25 = {...seedance2,duration:automaticSeconds(4,30),resolution:res(
   size:ratio('adaptive '+videoRatios,'adaptive'),watermark,web_search:webSearch,output_format:videoFormat}
 const seedance25Prompt = {...withLastFrame,referenceSyntax:'cn-at-numbered'}
 const seedance25Output = {watermark,return_last_frame:lastFrame,output_format:videoFormat}
+const seedance25Video = {minDurationMs:2000,maxDurationMs:30000,maxTotalDurationMs:30000}
+const seedance25Media = {video:seedance25Video,audio:{mimeTypes:['audio/wav','audio/mpeg'],maxBytes:15000000,minDurationMs:2000,maxDurationMs:30000,maxTotalDurationMs:30000}}
 for (const id of ['seedance-2.5','seedance-2-5-flash']) {
   const flash = id.endsWith('flash')
   const fields = {...seedance25,resolution:flash?res('480p 720p'):seedance25.resolution}
-  add('video',id,fields,multimodal(flash?10:30,flash?5:10,flash?5:10),{...seedance25Prompt,...textAndReference()})
+  add('video',id,fields,multimodal(flash?10:30,flash?5:10,flash?5:10),{...seedance25Prompt,...textAndReference(),referenceMedia:seedance25Media})
   add('video',id+'-frames',{...fields,size:undefined},taggedFrames(),{...mention(id,id+' · 首尾帧',{size:'adaptive'},'首帧必填，尾帧可选。'),...imageVideo(),...seedance25Prompt})
-  add('video',id+'-edit',{resolution:fields.resolution,generate_audio:fields.generate_audio,...seedance25Output,web_search:webSearch},videoOnly('video_urls'),{...mention(id,id+' · 视频编辑',{omni_reference_task_type:'edit',size:'adaptive'},'时长和画幅跟随源视频。'),...editVideo,...seedance25Prompt})
-  add('video',id+'-extend',{duration:fields.duration,resolution:fields.resolution,generate_audio:fields.generate_audio,...seedance25Output,web_search:webSearch},videoOnly('video_urls'),{...mention(id,id+' · 视频续写',{omni_reference_task_type:'extend',size:'adaptive'}),...extendVideo,...seedance25Prompt})
+  add('video',id+'-edit',{resolution:fields.resolution,generate_audio:fields.generate_audio,...seedance25Output,web_search:webSearch},videoOnly('video_urls'),{...mention(id,id+' · 视频编辑',{omni_reference_task_type:'edit',size:'adaptive'},'时长和画幅跟随源视频。'),...editVideo,...seedance25Prompt,referenceMedia:{video:{...seedance25Video,minDurationMs:4000}}})
+  add('video',id+'-extend',{duration:fields.duration,resolution:fields.resolution,generate_audio:fields.generate_audio,...seedance25Output,web_search:webSearch},videoOnly('video_urls'),{...mention(id,id+' · 视频续写',{omni_reference_task_type:'extend',size:'adaptive'}),...extendVideo,...seedance25Prompt,referenceMedia:{video:seedance25Video}})
 }
 const seedanceDraftFields = {...seedance25,resolution:undefined}
 add('video','seedance-2.5-draft',seedanceDraftFields,multimodal(30,10,10),{
   ...seedance25Prompt,upstream:'seedance-2.5',name:'Seedance 2.5 · 480p 草稿',fixed:{draft:true,resolution:'480p'},...generationMode('reference','480p 草稿',{manualOnly:true}),
+  referenceMedia:seedance25Media,
   usage:'先生成 480p 草稿，满意后可在该版本创建 1080p 或 4K 正式片。草稿从上游创建起保留 3 天的续作资格。',
 })
 add('video','seedance-2.5-draft-frames',{...seedanceDraftFields,size:undefined},taggedFrames(),{
@@ -374,7 +378,7 @@ const pixFields = {...pix,size:ratio(),negative_prompt:line(2048,{control:'texta
 const multiClip = flag(undefined,{label:'连续多片段'})
 add('video','pixverse-v6',{...pixFields,generate_multi_clip_switch:multiClip},frames(),{
   maxPrompt:5000,fixed:{motion_mode:'normal'},
-  ...generationMode('first_last_frame','首尾帧过渡',{textLabel:'文生视频',mediaImagesMin:2}),usage:'按首帧和尾帧生成过渡。',
+  ...generationMode('first_last_frame','首帧或首尾帧',{textLabel:'文生视频',mediaImagesMin:1}),usage:'可单独使用首帧。添加尾帧后按两个画面生成过渡。',
 })
 add('video','pixverse-v6-i2v',{...pixFields,generate_multi_clip_switch:multiClip},img(1,false,1),{
   maxPrompt:5000,

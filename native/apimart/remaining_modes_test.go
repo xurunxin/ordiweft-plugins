@@ -15,6 +15,7 @@ import (
 
 func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 	image := aigc.Input{Kind: "image", URL: "https://example.com/actor.png"}
+	lastFrame := aigc.Input{Kind: "image", Role: "last_frame", URL: "https://example.com/last.png"}
 	video := aigc.Input{Kind: "video", URL: "https://example.com/motion.mp4"}
 	audio := aigc.Input{Kind: "audio", URL: "https://example.com/beat.wav"}
 	actor := []any{map[string]any{"tag": "@Image1", "type": "image", "image_urls": []any{image.URL}}}
@@ -27,6 +28,7 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 		want                map[string]any
 		skip                []string
 		ticket              bool
+		rejection           string
 	}{
 		{name: "Veo text omits routing field", model: "veo3.1-fast", params: map[string]any{"generation_type": "text-to-video"}, skip: []string{"generation_type", "image_urls"}},
 		{name: "Veo frame uses documented routing value", model: "veo3.1-fast", params: map[string]any{"generation_type": "image-to-video"},
@@ -44,8 +46,13 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 			want: map[string]any{"audio_url": audio.URL}, skip: []string{"image_urls", "video_urls"}},
 		{name: "PixVerse single image", model: "pixverse-v6-i2v", inputs: []aigc.Input{image},
 			want: map[string]any{"image_urls": []any{image.URL}}, skip: []string{"first_frame_image", "last_frame_image"}},
+		{name: "PixVerse text-only", model: "pixverse-v6", skip: []string{"image_urls", "first_frame_image", "last_frame_image"}},
 		{name: "PixVerse legacy first frame remains usable", model: "pixverse-v6", inputs: []aigc.Input{image},
-			want: map[string]any{"image_urls": []any{image.URL}}, skip: []string{"first_frame_image"}},
+			want: map[string]any{"image_urls": []any{image.URL}}, skip: []string{"first_frame_image", "last_frame_image"}},
+		{name: "PixVerse transition keeps both frame fields", model: "pixverse-v6", inputs: []aigc.Input{image, lastFrame},
+			want: map[string]any{"first_frame_image": image.URL, "last_frame_image": lastFrame.URL}, skip: []string{"image_urls"}},
+		{name: "PixVerse rejects a tail frame without a first frame", model: "pixverse-v6", inputs: []aigc.Input{lastFrame},
+			rejection: "PixVerse V6 transition requires both first and last frames"},
 		{name: "PixVerse bound task accepts new prompt", model: "pixverse-v6-extend", prompt: "The paper boat approaches the shore", ticket: true,
 			want: map[string]any{"extend_from_task_id": "task_original", "prompt": "The paper boat approaches the shore"}, skip: []string{"video_urls", "image_urls"}},
 		{name: "Gemini 1.1 uses the metadata task", model: "gemini-omni-1.1-flash-task-extend", prompt: "Add snowfall", ticket: true,
@@ -99,7 +106,14 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 			if tc.ticket {
 				request.SourceTask = &aigc.SourceTask{Ticket: "task_original"}
 			}
-			if _, err := p.Execute(t.Context(), request, nil); err != nil {
+			_, err = p.Execute(t.Context(), request, nil)
+			if tc.rejection != "" {
+				if err == nil || err.Error() != tc.rejection || submitted.Load() != 0 {
+					t.Fatalf("expected rejection before submission, got err=%v, submissions=%d", err, submitted.Load())
+				}
+				return
+			}
+			if err != nil {
 				t.Fatal(err)
 			}
 			if submitted.Load() != 1 {
