@@ -114,6 +114,12 @@ const arkRejectionCodes={
  AuthenticationError:'ark_authentication_failed',
  AccountOverdueError:'ark_payment_required',
 };
+function audioDurationRejection(error){
+ const message=error?.message;
+ return error?.code==='InvalidParameter'&&typeof message==='string'&&
+  /(?:\baudio(?:_url)?\b|参考音频|音频)/i.test(message)&&/(?:\bduration\b|时长)/i.test(message)&&
+  /(?:\btoo (?:long|short)\b|\bexceed(?:s|ed)?\b|\b(?:must|should) be (?:between|within|at (?:least|most))\b|\bout of range\b|超出|不得超过|过长|过短|时长.{0,12}范围)/i.test(message);
+}
 async function jsonResponse(response){
  const chunks=[];let size=0;const reader=response.body?.getReader();
  if(!reader)throw new ChannelError('provider_response_unknown');
@@ -124,6 +130,7 @@ async function jsonResponse(response){
   const error=new ChannelError(portraitFailure(data.error)?'portrait_input_restricted':'provider_http_'+response.status);
   error.providerAccepted=!!data.id||Array.isArray(data.data)&&data.data.length>0;
   error.diagnostic={httpStatus:response.status};
+  if(response.status===400&&audioDurationRejection(data.error))error.diagnostic.reason='audio_duration';
   for(const [key,value] of [['providerCode',data.error?.code],['requestId',response.headers.get('x-request-id')]])if(typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(value))error.diagnostic[key]=value;
   throw error;
  }
@@ -151,8 +158,10 @@ export function arkDriver(key,models,{fetcher=fetch}={}){
    let out;
    try{out=await this.call('POST',audio15?'/contents/generations':video(r)?'/contents/generations/tasks':'/images/generations',body);}
    catch(error){
-     const {httpStatus,providerCode,requestId}=error.diagnostic??{};
-    const errorCode=Object.hasOwn(arkRejectionCodes,providerCode)?arkRejectionCodes[providerCode]:undefined;
+    const {httpStatus,providerCode,requestId,reason}=error.diagnostic??{};
+    const errorCode=reason==='audio_duration'&&video(r)&&inputs(r).audio?.length
+     ? 'ark_audio_duration_invalid'
+     : Object.hasOwn(arkRejectionCodes,providerCode)?arkRejectionCodes[providerCode]:undefined;
     if(!errorCode||error.providerAccepted||httpStatus<400||httpStatus>=500||httpStatus===408||errorCode==='ark_input_privacy_rejected'&&httpStatus!==400)throw error;
     return {receipt:{httpStatus,providerCode,requestId},submission:'not_submitted',errorCode};
    }

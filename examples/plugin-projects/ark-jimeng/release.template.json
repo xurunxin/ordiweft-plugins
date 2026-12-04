@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -42,6 +42,10 @@
       },
       {
         "id": "outputs.audio-track-name",
+        "version": 1
+      },
+      {
+        "id": "generation.reference-media-limits",
         "version": 1
       }
     ],
@@ -182,7 +186,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.4",
+    "version": "2.2.5",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -544,7 +548,47 @@
           "parameter": "draft",
           "finalModel": "seedance-2.5-final"
         },
-        "hidden": true
+        "hidden": true,
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
+        }
       },
       {
         "outputKinds": [
@@ -1862,6 +1906,46 @@
         "draftOutput": {
           "parameter": "draft",
           "finalModel": "seedance-2.5-final"
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
         }
       },
       {
@@ -2114,6 +2198,46 @@
               "api": "方舟 API"
             }
           }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
         }
       },
       {
@@ -2340,6 +2464,46 @@
               "api": "方舟 API"
             }
           }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
         }
       },
       {
@@ -2564,6 +2728,46 @@
               "api": "方舟 API"
             }
           }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
         }
       },
       {
@@ -2787,6 +2991,46 @@
               "cli": "即梦 CLI",
               "api": "方舟 API"
             }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
           }
         }
       },

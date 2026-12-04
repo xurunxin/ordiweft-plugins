@@ -170,6 +170,10 @@ node native/apimart/build-catalog.mjs <上一步价格JSON> <核对日期YYYY-MM
 | 音频素材续写 | Suno 使用 uploadExtend，固定音频作为 source_audio |
 | H3 视频参考续写 | MiniMax-H3／H3-Max 使用已有多模态参考输入和可编辑的续写提示词。标准 H3 的合格 768P 原任务可升为 2K。 |
 
+## 1.3.11 素材准入
+
+Seedance 2.0、Fast、Mini 的参考音频合计最多 15 秒。Seedance 2.5 和 Flash 的参考音频和参考视频分别最多合计 30 秒，视频编辑型号的参考视频至少 4 秒。各模型在目录里独立声明，使用包含 `Model.ReferenceMedia` 的宿主和 Go SDK 构建。 [APIMart Seedance 2.0](https://docs.apimart.ai/en/api-reference/videos/seedance-2-0/generation) · [Seedance 2.5](https://docs.apimart.ai/en/api-reference/videos/seedance-2-5/generation) · [Seedance 2.5 Flash](https://docs.apimart.ai/en/api-reference/videos/seedance-2-5-flash/generation)
+
 ## 1.3.10 渠道版本和续作来源
 
 模型菜单和参数面板会标明 Ext 与官方版的输入、输出和计费差异。Veo 3.1 Fast／Quality 仅在原回执确认关闭过官方兜底时提供原任务续写。Gemini Omni 1.2 Flash Ext 以源视频素材编辑和续写时可接入参考图。Grok Imagine 2.0 Image Ext 的分辨率跟随上游结果，历史像素档位参数在提交时省略。[模型能力、版本和原任务核对](../../docs/media-capabilities.md)
