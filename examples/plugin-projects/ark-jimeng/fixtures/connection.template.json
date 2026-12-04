@@ -60,6 +60,32 @@
         "operation": "quote",
         "digest": "REQUIRES_QUOTE_POLICY_DIGEST"
       }
+    },
+    "audio-result": {
+      "method": "GET",
+      "path": "/v1/audio",
+      "effect": "query",
+      "timeoutMs": 120000,
+      "maxRequestBytes": 0,
+      "maxResponseBytes": 67108864,
+      "receiptPath": {
+        "ref": "original-submit",
+        "pointer": "/id"
+      }
+    },
+    "generate-audio15": {
+      "method": "POST",
+      "path": "/v1/tasks",
+      "effect": "submit",
+      "slot": "generate",
+      "contentType": "application/json",
+      "timeoutMs": 30000,
+      "maxRequestBytes": 67108864,
+      "maxResponseBytes": 65536,
+      "jsonPolicy": {
+        "operation": "generate-audio15",
+        "digest": "REQUIRES_AUDIO15_POLICY_DIGEST"
+      }
     }
   },
   "downloads": {
@@ -691,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.0",
+      "minimumVersion": "0.5.15",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -747,6 +773,14 @@
         },
         {
           "id": "channel.image-review",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio-1-5",
           "version": 1
         }
       ]
