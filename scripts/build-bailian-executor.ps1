@@ -14,6 +14,7 @@ $bundle = Join-Path $Out 'source'
 New-Item -ItemType Directory -Path $bundle | Out-Null
 $mod = Join-Path $Out 'build.mod'
 Copy-Item -LiteralPath (Join-Path $source 'go.mod') -Destination $mod
+Copy-Item -LiteralPath (Join-Path $sdk 'go.sum') -Destination (Join-Path $Out 'build.sum')
 
 function Run-Go {
   & go @args
@@ -26,9 +27,9 @@ try {
   $env:GOOS = 'linux'
   $env:GOARCH = 'amd64'
   $env:CGO_ENABLED = '0'
-  Run-Go build "-modfile=$mod" -trimpath -buildvcs=false "-ldflags=-buildid= -s -w -X main.adapterVersion=$Version" -o (Join-Path $bundle 'adapter') .
+  Run-Go build "-modfile=$mod" -mod=mod -trimpath -buildvcs=false "-ldflags=-buildid= -s -w -X main.adapterVersion=$Version" -o (Join-Path $bundle 'adapter') .
   $env:GOOS = 'windows'
-  Run-Go build "-modfile=$mod" -trimpath -buildvcs=false "-ldflags=-X main.adapterVersion=$Version" -o (Join-Path $Out 'manifest.exe') .
+  Run-Go build "-modfile=$mod" -mod=mod -trimpath -buildvcs=false "-ldflags=-X main.adapterVersion=$Version" -o (Join-Path $Out 'manifest.exe') .
 } finally {
   Pop-Location
 }

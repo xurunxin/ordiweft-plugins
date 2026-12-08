@@ -1,6 +1,11 @@
 package dashscope
 
-import "gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+import (
+	"strconv"
+	"strings"
+
+	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+)
 
 // The channel owns region and model rules; the host supplies verified public
 // rates and freezes the resulting tariff before admission. Missing rates stay unknown.
@@ -26,6 +31,19 @@ func modelPricing(model, region string) *aigc.PricingSpec {
 		for _, resolution := range []string{"480P", "720P", "1080P"} {
 			dimension := region + "/" + map[string]string{"480P": "480p", "720P": "720p", "1080P": "1080p"}[resolution]
 			rule(map[string]string{"resolution": resolution, "reference_video_count": "0"}, component("video_second", "1", dimension))
+		}
+	case "happywan", "happywan-prime":
+		p.SourceURL += "#happywan-video-pricing"
+		// The price sheet bills input and output separately at the output
+		// resolution. A zero-input rule has only the output component.
+		for _, resolution := range []string{"480P", "720P", "1080P"} {
+			dimension := region + "/" + strings.ToLower(resolution)
+			output := component("video_second", "1", dimension)
+			input := component("input_video_second", "1", dimension)
+			rule(map[string]string{"resolution": resolution, "reference_video_count": "0"}, output)
+			for n := 1; n <= 10; n++ {
+				rule(map[string]string{"resolution": resolution, "reference_video_count": strconv.Itoa(n)}, output, input)
+			}
 		}
 	case "qwen3-tts-flash", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.0-tts-plus":
 		rule(nil, component("character", "10000", region))

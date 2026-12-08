@@ -36,6 +36,30 @@ func (p *Plugin) uploadAudio(ctx context.Context, base, key, model string, b []b
 	if err != nil {
 		return "", err
 	}
+	return p.uploadTemporary(ctx, base, key, model, ext, b)
+}
+
+// UploadHappyWanReference uses the custodian's credentials and the MIME type
+// verified when the original asset was admitted.
+func (p *Plugin) UploadHappyWanReference(ctx context.Context, secrets map[string]string, model, mediaType string, data []byte) (string, error) {
+	extensions := map[string]string{
+		"image/jpeg": ".jpg", "image/png": ".png", "image/bmp": ".bmp", "image/webp": ".webp",
+		"image/heic": ".heic", "image/heif": ".heif", "image/tiff": ".tiff", "image/gif": ".gif",
+		"video/mp4": ".mp4", "video/quicktime": ".mov",
+		"audio/wav": ".wav", "audio/wave": ".wav", "audio/x-wav": ".wav", "audio/mpeg": ".mp3",
+	}
+	ext := extensions[mediaType]
+	if p.managed != nil || !IsHappyWan(model) || ext == "" || len(data) == 0 {
+		return "", &Failure{kind: "input"}
+	}
+	base, err := p.endpoint(secrets)
+	if err != nil {
+		return "", err
+	}
+	return p.uploadTemporary(ctx, base, secrets["API_KEY"], model, ext, data)
+}
+
+func (p *Plugin) uploadTemporary(ctx context.Context, base, key, model, ext string, b []byte) (string, error) {
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, base+"/uploads?action=getPolicy&model="+url.QueryEscape(model), nil)
 	req.Header.Set("Authorization", "Bearer "+key)
 	res, err := p.Client.Do(req)

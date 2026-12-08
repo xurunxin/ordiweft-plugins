@@ -78,6 +78,7 @@ func catalog() aigc.Manifest {
 		"language_type": enum("语言", "Auto", "Auto", "Chinese", "English", "German", "Italian", "Portuguese", "Spanish", "Japanese", "Korean", "French", "Russian"),
 	}})
 	addVoiceModels(&m)
+	m.Models = append(m.Models, happyWanModel("happywan", "HappyWan"), happyWanModel("happywan-prime", "HappyWan Prime（优速版）"))
 	for i := range m.Models {
 		id := m.Models[i].ID
 		v := &aigc.ModelQueueLimit{Bucket: id, Concurrency: aigc.RemoteHostConcurrency}

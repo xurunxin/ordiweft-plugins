@@ -113,6 +113,9 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 		}
 	}
 	if g.Capability == "video.generate" {
+		if IsHappyWan(g.Model) {
+			return ValidateHappyWanInput(g, r.Inputs)
+		}
 		switch params["input_mode"] {
 		case "first_frame":
 			if len(r.Inputs) != 1 {
@@ -167,11 +170,12 @@ type response struct {
 			Format     string `json:"response_format"`
 			SampleRate int    `json:"sample_rate"`
 		} `json:"preview_audio"`
-		TaskID     string `json:"task_id"`
-		TaskStatus string `json:"task_status"`
-		VideoURL   string `json:"video_url"`
-		Code       string `json:"code"`
-		Audio      struct {
+		TaskID       string `json:"task_id"`
+		TaskStatus   string `json:"task_status"`
+		VideoURL     string `json:"video_url"`
+		LastFrameURL string `json:"last_frame_url"`
+		Code         string `json:"code"`
+		Audio        struct {
 			URL  string `json:"url"`
 			Data string `json:"data"`
 		} `json:"audio"`
@@ -210,7 +214,14 @@ func (p *Plugin) call(ctx context.Context, method, base, path, key string, body 
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+key)
-	if bytes.Contains(data, []byte("oss://")) {
+	resolve := bytes.Contains(data, []byte("oss://"))
+	if request, ok := body.(map[string]any); ok {
+		if model, _ := request["model"].(string); IsHappyWan(model) {
+			input, _ := request["input"].(map[string]any)
+			resolve = input["media"] != nil
+		}
+	}
+	if resolve {
 		req.Header.Set("X-DashScope-OssResourceResolve", "enable")
 	}
 	if async {
@@ -274,7 +285,9 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	if err != nil {
 		return aigc.Result{}, err
 	}
-	g.Prompt = imageMarker.ReplaceAllString(g.Prompt, "图${1}")
+	if !IsHappyWan(g.Model) {
+		g.Prompt = imageMarker.ReplaceAllString(g.Prompt, "图${1}")
+	}
 	queueContext := ctx
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 	defer cancel()
@@ -311,7 +324,14 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	}
 	input := map[string]any{}
 	path := multimodalPath
-	if g.Capability == "speech.generate" {
+	var body map[string]any
+	if IsHappyWan(g.Model) {
+		path = videoPath
+		body, err = p.happyWanRequest(ctx, g, r)
+		if err != nil {
+			return aigc.Result{}, err
+		}
+	} else if g.Capability == "speech.generate" {
 		input = map[string]any{"text": g.Prompt, "voice": params["voice"], "language_type": params["language_type"]}
 		if r.Voice != nil {
 			input["voice"] = r.Voice.ID
@@ -366,7 +386,10 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 			}
 		}
 	}
-	out, err := p.call(ctx, http.MethodPost, base, path, r.Secrets["API_KEY"], map[string]any{"model": g.Model, "input": input, "parameters": params}, g.Capability == "video.generate")
+	if body == nil {
+		body = map[string]any{"model": g.Model, "input": input, "parameters": params}
+	}
+	out, err := p.call(ctx, http.MethodPost, base, path, r.Secrets["API_KEY"], body, g.Capability == "video.generate")
 	if err != nil {
 		return aigc.Result{}, err
 	}
@@ -386,7 +409,7 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 		for {
 			switch out.Output.TaskStatus {
 			case "SUCCEEDED":
-				return videoResult(out, g.Model, path, taskID)
+				return videoResult(out, g.Model, path, taskID, params["return_last_frame"] == true)
 			case "FAILED", "CANCELED", "UNKNOWN":
 				if out.Output.TaskStatus == "UNKNOWN" {
 					return aigc.Result{}, &PendingTaskError{}
@@ -442,12 +465,20 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	}
 	return result, nil
 }
-func videoResult(out response, model, path, taskID string) (aigc.Result, error) {
+func videoResult(out response, model, path, taskID string, lastFrame bool) (aigc.Result, error) {
 	u, err := mediaURL(out.Output.VideoURL)
 	if err != nil {
 		return aigc.Result{}, err
 	}
-	return aigc.Result{Media: []aigc.Media{{URL: u}}, Metadata: metadata(out, model, path, taskID)}, nil
+	result := aigc.Result{Media: []aigc.Media{{URL: u}}, Metadata: metadata(out, model, path, taskID)}
+	if lastFrame {
+		frame, err := mediaURL(out.Output.LastFrameURL)
+		if err != nil {
+			return aigc.Result{}, err
+		}
+		result.Media = append(result.Media, aigc.Media{Kind: "image", URL: frame})
+	}
+	return result, nil
 }
 func mediaURL(raw string) (string, error) {
 	u, err := url.Parse(raw)
@@ -475,6 +506,13 @@ func metadata(out response, model, path, taskID string) json.RawMessage {
 	for _, k := range []string{"input_tokens", "output_tokens", "total_tokens", "image_count", "output_width", "output_height", "input_image_count", "output_image_count", "characters", "duration", "video_count", "count"} {
 		if v, ok := out.Usage[k].(float64); ok {
 			usage[k] = v
+		}
+	}
+	if IsHappyWan(model) {
+		for _, k := range []string{"input_video_duration", "output_video_duration"} {
+			if v, ok := out.Usage[k].(float64); ok {
+				usage[k] = v
+			}
 		}
 	}
 	m["usage"] = usage
