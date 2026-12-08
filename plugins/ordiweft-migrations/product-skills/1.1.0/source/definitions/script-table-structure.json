@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "script-table-structure",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/script-table-structure/SKILL.md"
+  }
+}

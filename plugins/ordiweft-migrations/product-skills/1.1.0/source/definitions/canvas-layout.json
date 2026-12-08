@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "canvas-layout",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/canvas-layout/SKILL.md"
+  }
+}

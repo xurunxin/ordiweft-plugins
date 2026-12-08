@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-happywan",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-happywan/SKILL.md"
+  }
+}

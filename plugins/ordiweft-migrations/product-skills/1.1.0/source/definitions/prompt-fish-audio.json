@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-fish-audio",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-fish-audio/SKILL.md"
+  }
+}
