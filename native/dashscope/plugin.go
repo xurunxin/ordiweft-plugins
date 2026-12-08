@@ -116,6 +116,12 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 		if IsHappyWan(g.Model) {
 			return ValidateHappyWanInput(g, r.Inputs)
 		}
+		if IsKlingV4(g.Model) {
+			if p.region != "cn-beijing" {
+				return errors.New("百炼可灵 V4 仅支持华北 2（北京）")
+			}
+			return ValidateKlingV4Input(klingV4Model(g.Model, g.Model), g, r.Inputs)
+		}
 		switch params["input_mode"] {
 		case "first_frame":
 			if len(r.Inputs) != 1 {
@@ -170,12 +176,13 @@ type response struct {
 			Format     string `json:"response_format"`
 			SampleRate int    `json:"sample_rate"`
 		} `json:"preview_audio"`
-		TaskID       string `json:"task_id"`
-		TaskStatus   string `json:"task_status"`
-		VideoURL     string `json:"video_url"`
-		LastFrameURL string `json:"last_frame_url"`
-		Code         string `json:"code"`
-		Audio        struct {
+		TaskID            string `json:"task_id"`
+		TaskStatus        string `json:"task_status"`
+		VideoURL          string `json:"video_url"`
+		WatermarkVideoURL string `json:"watermark_video_url"`
+		LastFrameURL      string `json:"last_frame_url"`
+		Code              string `json:"code"`
+		Audio             struct {
 			URL  string `json:"url"`
 			Data string `json:"data"`
 		} `json:"audio"`
@@ -219,6 +226,8 @@ func (p *Plugin) call(ctx context.Context, method, base, path, key string, body 
 		if model, _ := request["model"].(string); IsHappyWan(model) {
 			input, _ := request["input"].(map[string]any)
 			resolve = input["media"] != nil
+		} else if IsKlingV4(model) {
+			resolve = false
 		}
 	}
 	if resolve {
@@ -285,7 +294,7 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	if err != nil {
 		return aigc.Result{}, err
 	}
-	if !IsHappyWan(g.Model) {
+	if !IsHappyWan(g.Model) && !IsKlingV4(g.Model) {
 		g.Prompt = imageMarker.ReplaceAllString(g.Prompt, "图${1}")
 	}
 	queueContext := ctx
@@ -328,6 +337,17 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	if IsHappyWan(g.Model) {
 		path = videoPath
 		body, err = p.happyWanRequest(ctx, g, r)
+		if err != nil {
+			return aigc.Result{}, err
+		}
+	} else if IsKlingV4(g.Model) {
+		path = videoPath
+		body, err = KlingV4Request(klingV4Model(g.Model, g.Model), g, r.Inputs, func(index int, input aigc.Input) (string, error) {
+			if p.managed != nil {
+				return KlingV4BoundReference(index), nil
+			}
+			return mediaURL(input.URL)
+		})
 		if err != nil {
 			return aigc.Result{}, err
 		}
@@ -395,6 +415,10 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	}
 	taskID := ""
 	if g.Capability == "video.generate" {
+		pollInterval := p.pollInterval
+		if IsKlingV4(g.Model) {
+			pollInterval = max(pollInterval, 15*time.Second)
+		}
 		taskID = out.Output.TaskID
 		if !safeID.MatchString(taskID) {
 			return aigc.Result{}, &Failure{}
@@ -409,6 +433,9 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 		for {
 			switch out.Output.TaskStatus {
 			case "SUCCEEDED":
+				if IsKlingV4(g.Model) && params["watermark"] == true {
+					out.Output.VideoURL = out.Output.WatermarkVideoURL
+				}
 				return videoResult(out, g.Model, path, taskID, params["return_last_frame"] == true)
 			case "FAILED", "CANCELED", "UNKNOWN":
 				if out.Output.TaskStatus == "UNKNOWN" {
@@ -419,7 +446,7 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 			default:
 				return aigc.Result{}, &PendingTaskError{}
 			}
-			timer := time.NewTimer(p.pollInterval)
+			timer := time.NewTimer(pollInterval)
 			select {
 			case <-ctx.Done():
 				timer.Stop()
@@ -508,7 +535,7 @@ func metadata(out response, model, path, taskID string) json.RawMessage {
 			usage[k] = v
 		}
 	}
-	if IsHappyWan(model) {
+	if IsHappyWan(model) || IsKlingV4(model) {
 		for _, k := range []string{"input_video_duration", "output_video_duration"} {
 			if v, ok := out.Usage[k].(float64); ok {
 				usage[k] = v

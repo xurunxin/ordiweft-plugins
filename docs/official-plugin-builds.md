@@ -37,6 +37,8 @@ pwsh.exe -NoProfile -File scripts/build-bailian-executor.ps1 -HostSource <受审
 
 完整百炼 1.3.0 增加 HappyWan 和 HappyWan Prime。使用支持 HappyWan 参考素材、回执时长与地区费率的宿主构建，按活动版本单独启用两个模型。旧版发行仍按原清单验证。[模型说明](../native/dashscope/README.md#happywan)
 
+完整百炼 1.4.0 增加 Kling V4 视频生成和全能参考。宿主为已授权素材提供签名 HTTPS 地址，并从官方表读取分辨率和视频输入计费规则。[模型说明](../native/dashscope/README.md#kling-v4)
+
 准备从上述宿主提交导出的公开 Go SDK，核对 `sdk-export.json`，安装与快照一致的 Go。分别运行下列命令，构建器创建新的仓外目录，编译 Linux amd64 静态适配器，记录 SDK、源码、构建工具和制品摘要。
 
 ```powershell

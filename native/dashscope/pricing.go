@@ -45,6 +45,23 @@ func modelPricing(model, region string) *aigc.PricingSpec {
 				rule(map[string]string{"resolution": resolution, "reference_video_count": strconv.Itoa(n)}, output, input)
 			}
 		}
+	case KlingV4Video, KlingV4Omni:
+		if region != "cn-beijing" {
+			return nil
+		}
+		// The catalog key uses the product name without Kling's namespace so
+		// the host can attach the checked date to the correct model.
+		p.Model = strings.TrimPrefix(model, "kling/")
+		p.SourceURL = "https://help.aliyun.com/zh/model-studio/" + p.Model
+		for _, resolution := range []string{"720P", "1080P", "4K"} {
+			dimension := region + "/" + strings.ToLower(resolution)
+			rule(map[string]string{"resolution": resolution, "reference_video_count": "0"}, component("video_second", "1", dimension+"/text"))
+			if model == KlingV4Omni {
+				for count := 1; count <= 5; count++ {
+					rule(map[string]string{"resolution": resolution, "reference_video_count": strconv.Itoa(count)}, component("video_second", "1", dimension+"/video"))
+				}
+			}
+		}
 	case "qwen3-tts-flash", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.0-tts-plus":
 		rule(nil, component("character", "10000", region))
 	case "qwen-audio-3.1-tts-flash":
