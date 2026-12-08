@@ -35,6 +35,8 @@ pwsh.exe -NoProfile -File scripts/build-bailian-executor.ps1 -HostSource <受审
 
 构建使用 Go 1.27，产出适配器、版本化模型清单和文件摘要。用可信宿主 CLI 打包并核对原 SHA-256，再按 `registry.mjs check`、`build`、`prepare` 收集候选审阅材料。万相 2.7 ZIP 保留为独立示例。
 
+完整百炼 1.3.0 增加 HappyWan 和 HappyWan Prime。使用支持 HappyWan 参考素材、回执时长与地区费率的宿主构建，按活动版本单独启用两个模型。旧版发行仍按原清单验证。[模型说明](../native/dashscope/README.md#happywan)
+
 准备从上述宿主提交导出的公开 Go SDK，核对 `sdk-export.json`，安装与快照一致的 Go。分别运行下列命令，构建器创建新的仓外目录，编译 Linux amd64 静态适配器，记录 SDK、源码、构建工具和制品摘要。
 
 ```powershell
