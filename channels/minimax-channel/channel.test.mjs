@@ -89,6 +89,44 @@ async function fixture(t,options={}){
  return {root,drivers,calls,get channel(){return channel;},async restart(){await channel.close();channel=await Channel.open({root,drivers});return channel;}};
 }
 
+test('official H3 limits active polling and serves completed status without a provider request after restart',async t=>{
+ const f=await fixture(t);
+ t.mock.timers.enable({apis:['Date']});
+ let queries=0;
+ f.drivers.api=officialDriver({videoKey:'synthetic',fetcher:async(url,init)=>{
+  if(init.method==='POST')return Response.json({task_id:'h3-original'});
+  queries++;
+  const status=queries===1?'running':'succeeded';
+  return Response.json({task:{id:'h3-original',status,content:{url:'https://example.net/original.mp4'}}});
+ }});
+ const input={...request('h3-polling'),channel:'api'};
+ await f.channel.submit(input);
+ assert.equal((await f.channel.observe(input.jobId)).state,'running');
+ t.mock.timers.tick(9999);
+ assert.equal((await f.channel.observe(input.jobId)).state,'running');
+ assert.equal(queries,1);
+ t.mock.timers.tick(1);
+ assert.equal((await f.channel.observe(input.jobId)).state,'done');
+ await f.restart();
+ t.mock.timers.tick(60_000);
+ assert.equal((await f.channel.observe(input.jobId)).state,'done');
+ assert.equal(queries,2);
+});
+
+test('official H3 fills 30 video slots and admits the next job when a slot is released',async t=>{
+ const f=await fixture(t);
+ const inputs=Array.from({length:31},(_,n)=>({...request('official-video-'+n),channel:'api'}));
+ const results=await Promise.all(inputs.map(input=>f.channel.submit(input)));
+ assert.equal(results.filter(out=>out.state==='dispatching').length,30);
+ assert.equal(results[30].errorCode,'api_capacity');
+ assert.equal(results[30].submission,'not_submitted');
+ assert.equal(f.calls.length,30);
+ assert.equal((await f.channel.observe(inputs[0].jobId)).state,'done');
+ const next=await f.channel.submit({...inputs[30],jobId:'official-video-later'});
+ assert.equal(next.state,'dispatching');
+ assert.equal(f.calls.length,32);
+});
+
 test('official concurrency and subscription admission are independent and survive restart',async t=>{
  const f=await fixture(t,{autoApiFallback:true});
  await f.channel.subscriptionSettings.update({revision:2,concurrency:1,apiConcurrency:1});

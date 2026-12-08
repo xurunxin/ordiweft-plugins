@@ -1,3 +1,4 @@
+import {setTimeout as delay} from 'node:timers/promises';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import {hash,canonical,ChannelError,capability,modelID,httpsURL} from './contract.mjs';
 import {designModel,validateDesignRequest,designBody} from './design-models.mjs';
@@ -19,7 +20,7 @@ function transport(origin,headers,fetcher,commonParameters={}){return async(meth
  const url=new URL(origin+path);for(const [key,value]of Object.entries(commonParameters))url.searchParams.set(key,value);
  const response=await fetcher(url.toString(),{method,headers:{...headers,...extra},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(timeout)});
  const data=await responseJSON(response);
- return {status:response.status,data,requestId:response.headers.get('x-request-id')};
+ return {status:response.status,data,requestId:response.headers.get('x-request-id'),headers:response.headers};
 };}
 function ok(reply){if(reply.status<200||reply.status>=300||reply.data?.base?.code||reply.data?.base_resp?.status_code)throw new ChannelError('provider_http_'+reply.status);return reply.data;}
 function credits(value){
@@ -46,6 +47,66 @@ const officialHTTPRejections={
  400:'official_invalid_parameters',401:'official_authentication_failed',402:'official_payment_required',
  403:'official_access_denied',422:'official_invalid_parameters',429:'official_rate_limited'
 };
+const videoRequestsPerMinute=300;
+const videoRateWindowMs=60_000;
+const videoDefaultCooldownMs=10_000;
+
+function officialErrorCode(data){
+ const code=data?.base_resp?.status_code??data?.error?.code;
+ if(Number.isSafeInteger(code))return code;
+ if(typeof code==='string'&&/^\d{4}$/.test(code))return Number(code);
+ const match=typeof data?.error?.message==='string'&&data.error.message.match(/\((\d{4})\)\s*$/);
+ return match?Number(match[1]):undefined;
+}
+
+function officialRejection(reply){
+ const data=reply.data;
+ if(reply.status>=500||reply.status===408)return;
+ const accepted=data?.task_id||data?.task?.id||data?.voice_id||data?.trial_audio||data?.data?.audio||Array.isArray(data?.data)&&data.data.length;
+ if(accepted)return;
+ const code=officialErrorCode(data),type=data?.error?.type;
+ const rateLimitType=type==='rate_limit_error'&&code===undefined;
+ const confirmedRateLimit=reply.status===429&&(code===1002||rateLimitType)||reply.status===200&&code===1002;
+ const errorCode=officialRejectionCodes[code]??officialHTTPRejections[reply.status];
+ if(!errorCode)return;
+ const requestId=data?.request_id??reply.requestId;
+ const retryAfter=reply.headers.get('retry-after');
+ const retryAt=retryAfter&&(/^\d{1,10}$/.test(retryAfter)?Date.now()+Number(retryAfter)*1000:Date.parse(retryAfter));
+ const retryAfterMs=Number.isFinite(retryAt)?Math.max(0,retryAt-Date.now()):undefined;
+ const receipt={status:reply.status,code,...safeID(type)?{type}:{},...safeID(requestId)?{requestId}:{},...retryAfterMs!==undefined?{retryAfterMs}:{}};
+ for(const [header,field] of [['x-ratelimit-limit','rateLimit'],['x-ratelimit-remaining','rateRemaining']]){
+  const value=reply.headers.get(header);
+  if(value&&/^\d{1,9}$/.test(value))receipt[field]=Number(value);
+ }
+ return {errorCode,receipt,confirmedRateLimit};
+}
+
+// Creation, regeneration and status reads all use the same video credential.
+function officialVideoRateWindow(){
+ const starts=[];
+ let cooldownUntil=0;
+ function readyAt(now){
+  while(starts.length&&starts[0]+videoRateWindowMs<=now)starts.shift();
+  const windowEnd=starts.length>=videoRequestsPerMinute?starts[0]+videoRateWindowMs:now;
+  return Math.max(cooldownUntil,windowEnd);
+ }
+ return {
+  throttled(receipt){
+   const now=Date.now();
+   readyAt(now);
+   cooldownUntil=Math.max(cooldownUntil,now+(receipt.retryAfterMs??videoDefaultCooldownMs));
+   return {...receipt,channelRequestsLastMinute:starts.length};
+  },
+  async reserve(deadline){
+   while(true){
+    const now=Date.now(),at=readyAt(now);
+    if(at<=now){starts.push(now);return true;}
+    if(at>deadline)return false;
+    await delay(at-now);
+   }
+  },
+ };
+}
 export function officialBody(r){
  const p=bodyParameters(r),kind=capability(r),model=modelID(r),inputs=refs(r);
  if(model==='MiniMax-H3-Regeneration'){
@@ -84,6 +145,7 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
  const identityFor=r=>identities[capability(r)==='video'?'video':'imageAudio'];
  const calls={};
  for(const kind of Object.keys(keys))calls[kind]=transport(['speech','music','voice'].includes(kind)?'https://api.minimaxi.com':'https://api.minimax.cn',{'Content-Type':'application/json',Authorization:'Bearer '+keys[kind]},fetcher);
+ const videoRate=officialVideoRateWindow();
  return {
   identity,identityFor,matchesAccount:(account,r)=>account===identityFor(r)||account===identity,regenerationSource,
   accountConnections:[
@@ -91,6 +153,7 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    ...(videoKey?[{purpose:'minimax-video',id:identities.video}]:[]),
   ],
   accountPurpose:r=>capability(r)==='video'?'minimax-video':'minimax-image-audio',
+  observationIntervalMs:r=>capability(r)==='video'?10_000:0,
   quote:officialQuote,
   supports(r){return !designModel(modelID(r))&&!!keys[capability(r)]&&voiceScope(r,'api',identityFor(r),identity)&&r.parameters?.input_mode!=='extend'&&r.parameters?.generate_audio!==false;},
   async validate(r){
@@ -106,13 +169,29 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
   async submit(r){
    if(capability(r)==='transcription')return submitTranscription(r,imageAudioKey,fetcher);
    const kind=capability(r),body=officialBody(r),path=modelID(r)==='MiniMax-H3-Regeneration'?'/v2/video_regeneration':kind==='video'?'/v2/video_generation':kind==='image'?(refs(r).image?.length?'/v1/images/edits':'/v1/images/generations'):kind==='voice'?'/v1/voice_design':kind==='speech'?'/v1/t2a_v2':'/v1/music_generation';
-   const reply=await calls[kind]('POST',path,body,{'X-Submission-Id':r.jobId},kind==='video'?240000:undefined);
+   const headers={'X-Submission-Id':r.jobId};
+   const video=kind==='video',deadline=Date.now()+videoRateWindowMs;
+   if(video&&!await videoRate.reserve(deadline))return {submission:'not_submitted',receipt:{reason:'local_rate_window'},errorCode:'api_rate_capacity'};
+   let reply=await calls[kind]('POST',path,body,headers,video?240000:undefined);
+   let refusal=officialRejection(reply);
+   let initialRateLimit;
+   if(video&&refusal?.errorCode==='official_rate_limited'){
+    refusal.receipt=videoRate.throttled(refusal.receipt);
+    if(refusal.confirmedRateLimit&&Date.now()<=deadline&&await videoRate.reserve(deadline)){
+     initialRateLimit=refusal.receipt;
+     try{
+      reply=await calls.video('POST',path,body,headers,240000);
+     }catch{
+      throw Object.assign(new ChannelError('submission_unconfirmed'),{rateLimit:initialRateLimit});
+     }
+     refusal=officialRejection(reply);
+     if(refusal?.errorCode==='official_rate_limited')refusal.receipt=videoRate.throttled(refusal.receipt);
+    }
+   }
+   const retry=initialRateLimit?{initialRateLimit}:{};
    const taskID=reply.data?.task_id??reply.data?.task?.id;
-   if(kind==='video'&&safeID(taskID))return {receipt:{id:taskID,kind,input:body}};
-   const accepted=taskID||reply.data?.voice_id||reply.data?.trial_audio||reply.data?.data?.audio||Array.isArray(reply.data?.data)&&reply.data.data.length;
-   const code=reply.data?.base_resp?.status_code;
-   const errorCode=(Number.isSafeInteger(code)?officialRejectionCodes[code]:undefined)??officialHTTPRejections[reply.status];
-   if(!accepted&&reply.status<500&&reply.status!==408&&errorCode)return {submission:'not_submitted',receipt:{status:reply.status,code},errorCode};
+   if(video&&safeID(taskID))return {receipt:{id:taskID,kind,input:body,...retry}};
+   if(refusal)return {submission:'not_submitted',receipt:{...refusal.receipt,...retry},errorCode:refusal.errorCode};
    const out=ok(reply);
    if(kind==='video'){
     const id=out.task_id??out.task?.id;
@@ -129,7 +208,13 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
   async observe(receipt,r){
    if(capability(r)==='transcription')return transcriptionObservation(receipt,r.parameters?.source_duration_ms);
    if(!safeID(receipt.id)||receipt.kind!=='video')throw new ChannelError('task_id_unconfirmed');
-   const out=ok(await calls.video('GET','/v2/query/video_generation/'+receipt.id)),task=out.task??out;
+   if(!await videoRate.reserve(Date.now()))throw new ChannelError('official_rate_limited');
+   const reply=await calls.video('GET','/v2/query/video_generation/'+receipt.id);
+   const refusal=officialRejection(reply);
+   if(refusal?.errorCode==='official_rate_limited'){
+    throw Object.assign(new ChannelError(refusal.errorCode),{rateLimit:videoRate.throttled(refusal.receipt)});
+   }
+   const out=ok(reply),task=out.task??out;
    const regeneration=modelID(r)==='MiniMax-H3-Regeneration';
    if(task.id!==receipt.id||task.model&&task.model!==(regeneration?'MiniMax-H3':modelID(r))||regeneration&&task.task_type!=='regeneration')throw new ChannelError('task_identity_mismatch');
    if(task.status==='succeeded')return {state:'done',media:[media(task.content?.url,'video')],metadata:{model:modelID(r),endpoint:regeneration?'/v2/video_regeneration':'/v2/video_generation',taskId:receipt.id,usage:task.usage??{}}};
