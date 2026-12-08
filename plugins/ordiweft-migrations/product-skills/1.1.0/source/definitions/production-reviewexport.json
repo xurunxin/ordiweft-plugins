@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-reviewexport",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-reviewexport/SKILL.md"
+  }
+}

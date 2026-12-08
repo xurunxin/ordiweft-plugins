@@ -119,6 +119,8 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 
 后续版本在本仓库的 `plugins/ordiweft-migrations/product-skills/<版本>/source` 编辑。先提交正文与更新后的 `release.json` 文件清单，再将该提交及目录写入同版本的 `recipe.json`，并在 `repository.json` 中登记包。执行 `node scripts/registry.mjs check` 后，使用 “Prepare official npm release” 流程提交候选，按上文的 npm 审批和已发布摘要登记流程上线。
 
+1.1.0 增加 `prompt-happywan`，供百炼 HappyWan 和 HappyWan Prime 共用。画布节点优化读取 `Quick rewrite`，Agent 按实际输入模式读取完整指南。写作依据见 [HappyWan 模型使用指南](https://alidocs.dingtalk.com/i/nodes/gvNG4YZ7Jnxop15OCoMx7Ye7W2LD0oRE)。
+
 
 ### ComfyUI 独立 SDK 候选
 

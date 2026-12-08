@@ -1,0 +1,670 @@
+{
+  "formatVersion": 1,
+  "hostProtocol": 1,
+  "packageId": "ordiweft-migrations/product-skills",
+  "version": "1.1.0",
+  "license": "Apache-2.0",
+  "runtime": "data",
+  "requirements": [],
+  "contributions": [
+    {
+      "id": "admin-operations",
+      "kind": "content"
+    },
+    {
+      "id": "canvas-layout",
+      "kind": "content"
+    },
+    {
+      "id": "canvas-planning",
+      "kind": "content"
+    },
+    {
+      "id": "canvas-tool-recovery",
+      "kind": "content"
+    },
+    {
+      "id": "production-brief",
+      "kind": "content"
+    },
+    {
+      "id": "production-captionsaudio",
+      "kind": "content"
+    },
+    {
+      "id": "production-refine",
+      "kind": "content"
+    },
+    {
+      "id": "production-reviewexport",
+      "kind": "content"
+    },
+    {
+      "id": "production-roughcut",
+      "kind": "content"
+    },
+    {
+      "id": "production-selectassets",
+      "kind": "content"
+    },
+    {
+      "id": "production-storyboard",
+      "kind": "content"
+    },
+    {
+      "id": "project-style",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-fish-audio",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-flux",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-gemini-image",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-gpt-image",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-h3",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-happywan",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-image",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-kling-video",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-magi",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-music",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-music3",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-qwen-image",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-seedance",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-speech",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-text",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-veo",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-video",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-voice-design",
+      "kind": "content"
+    },
+    {
+      "id": "prompt-wan",
+      "kind": "content"
+    },
+    {
+      "id": "review-comments",
+      "kind": "content"
+    },
+    {
+      "id": "script-outline",
+      "kind": "content"
+    },
+    {
+      "id": "script-source-check",
+      "kind": "content"
+    },
+    {
+      "id": "script-structuring",
+      "kind": "content"
+    },
+    {
+      "id": "script-table-structure",
+      "kind": "content"
+    },
+    {
+      "id": "script-to-storyboard",
+      "kind": "content"
+    },
+    {
+      "id": "storyboard-material-understanding",
+      "kind": "content"
+    },
+    {
+      "id": "storyboard-planning",
+      "kind": "content"
+    },
+    {
+      "id": "storyboard-prompt-design",
+      "kind": "content"
+    },
+    {
+      "id": "task-brief",
+      "kind": "content"
+    },
+    {
+      "id": "workbench-assets",
+      "kind": "content"
+    },
+    {
+      "id": "workbench-editing",
+      "kind": "content"
+    }
+  ],
+  "definitions": {
+    "admin-operations": "definitions/admin-operations.json",
+    "canvas-layout": "definitions/canvas-layout.json",
+    "canvas-planning": "definitions/canvas-planning.json",
+    "canvas-tool-recovery": "definitions/canvas-tool-recovery.json",
+    "production-brief": "definitions/production-brief.json",
+    "production-captionsaudio": "definitions/production-captionsaudio.json",
+    "production-refine": "definitions/production-refine.json",
+    "production-reviewexport": "definitions/production-reviewexport.json",
+    "production-roughcut": "definitions/production-roughcut.json",
+    "production-selectassets": "definitions/production-selectassets.json",
+    "production-storyboard": "definitions/production-storyboard.json",
+    "project-style": "definitions/project-style.json",
+    "prompt-fish-audio": "definitions/prompt-fish-audio.json",
+    "prompt-flux": "definitions/prompt-flux.json",
+    "prompt-gemini-image": "definitions/prompt-gemini-image.json",
+    "prompt-gpt-image": "definitions/prompt-gpt-image.json",
+    "prompt-h3": "definitions/prompt-h3.json",
+    "prompt-happywan": "definitions/prompt-happywan.json",
+    "prompt-image": "definitions/prompt-image.json",
+    "prompt-kling-video": "definitions/prompt-kling-video.json",
+    "prompt-magi": "definitions/prompt-magi.json",
+    "prompt-music": "definitions/prompt-music.json",
+    "prompt-music3": "definitions/prompt-music3.json",
+    "prompt-qwen-image": "definitions/prompt-qwen-image.json",
+    "prompt-seedance": "definitions/prompt-seedance.json",
+    "prompt-speech": "definitions/prompt-speech.json",
+    "prompt-text": "definitions/prompt-text.json",
+    "prompt-veo": "definitions/prompt-veo.json",
+    "prompt-video": "definitions/prompt-video.json",
+    "prompt-voice-design": "definitions/prompt-voice-design.json",
+    "prompt-wan": "definitions/prompt-wan.json",
+    "review-comments": "definitions/review-comments.json",
+    "script-outline": "definitions/script-outline.json",
+    "script-source-check": "definitions/script-source-check.json",
+    "script-structuring": "definitions/script-structuring.json",
+    "script-table-structure": "definitions/script-table-structure.json",
+    "script-to-storyboard": "definitions/script-to-storyboard.json",
+    "storyboard-material-understanding": "definitions/storyboard-material-understanding.json",
+    "storyboard-planning": "definitions/storyboard-planning.json",
+    "storyboard-prompt-design": "definitions/storyboard-prompt-design.json",
+    "task-brief": "definitions/task-brief.json",
+    "workbench-assets": "definitions/workbench-assets.json",
+    "workbench-editing": "definitions/workbench-editing.json"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 108,
+      "sha256": "5c4da7a2265bc075af5870c4ee60bc2249f0fe0b3ae85e2fac317478cc938494"
+    },
+    {
+      "path": "definitions/admin-operations.json",
+      "bytes": 163,
+      "sha256": "208dec0e05edbe0c4346bbf866d828cce4e4deb4dbc7494ce1594294eb189b8b"
+    },
+    {
+      "path": "definitions/canvas-layout.json",
+      "bytes": 157,
+      "sha256": "5379d01d35cca787da03b01c67bcd5fa7f869ececc600bcd3d310d3fe2ee8243"
+    },
+    {
+      "path": "definitions/canvas-planning.json",
+      "bytes": 161,
+      "sha256": "46bbaa328c8f8b4e6658326ce043936ee5b6158825e9a7a806994a77905aa732"
+    },
+    {
+      "path": "definitions/canvas-tool-recovery.json",
+      "bytes": 171,
+      "sha256": "a4c468b018634572a685f7a4768b90c5da8e0e94d7f528651e225e03fef553d6"
+    },
+    {
+      "path": "definitions/production-brief.json",
+      "bytes": 163,
+      "sha256": "e4be973a843abc4a733df82237534cd51bea828a7ff1b7737b787ac182f7cec0"
+    },
+    {
+      "path": "definitions/production-captionsaudio.json",
+      "bytes": 179,
+      "sha256": "768829906147160ae4c08b36721a3891a64661da8d2b66ac744eb4bd091eb838"
+    },
+    {
+      "path": "definitions/production-refine.json",
+      "bytes": 165,
+      "sha256": "640c22c3cba13ae86010e35e16ba51e9ff0b507f12714bb96e38d1d1695ae2d1"
+    },
+    {
+      "path": "definitions/production-reviewexport.json",
+      "bytes": 177,
+      "sha256": "ef6b24508a81bb280633bd6273a1aec6bfb284e550763b063d324ce6f5762cc4"
+    },
+    {
+      "path": "definitions/production-roughcut.json",
+      "bytes": 169,
+      "sha256": "b9c97130949584efe08e57e478a5495931288fe243a2d2af6d7d3c413e3846bb"
+    },
+    {
+      "path": "definitions/production-selectassets.json",
+      "bytes": 177,
+      "sha256": "215dfcabf70261f2b3ef6d81951ed1c60ee932e065868acae122be3ea2190396"
+    },
+    {
+      "path": "definitions/production-storyboard.json",
+      "bytes": 173,
+      "sha256": "70b1a29d5d33d17db362108f5b48977bc453b1ba320e25db44505477e7918577"
+    },
+    {
+      "path": "definitions/project-style.json",
+      "bytes": 157,
+      "sha256": "dbd08a26c8678a70162a57d79089f67881ac13f1a5138e823ada07aa33d31507"
+    },
+    {
+      "path": "definitions/prompt-fish-audio.json",
+      "bytes": 165,
+      "sha256": "d738c8a5840ca89560960a33f74d7d0cc877d767abfe013635e386568b22481d"
+    },
+    {
+      "path": "definitions/prompt-flux.json",
+      "bytes": 153,
+      "sha256": "8e61fd859d443ff722e7cb86132fccdbe61811d1ab4a2c0a6dd7ecaf1caea2a5"
+    },
+    {
+      "path": "definitions/prompt-gemini-image.json",
+      "bytes": 169,
+      "sha256": "35f2f9349b73aa92dbf5e9843fdba962104729346e50ed486aa0916f48923f4c"
+    },
+    {
+      "path": "definitions/prompt-gpt-image.json",
+      "bytes": 163,
+      "sha256": "60f8a7e257fb82cd486c2d76957f1b2665bf35b7cf65a6c64787f3d18b821f8e"
+    },
+    {
+      "path": "definitions/prompt-h3.json",
+      "bytes": 149,
+      "sha256": "bd8a77375ee6a98541a9b52b119b8eace216c06536c9ea79d32e7a33b68e9d2f"
+    },
+    {
+      "path": "definitions/prompt-happywan.json",
+      "bytes": 161,
+      "sha256": "105c973e73aadaa1e101166474ad2a8dd814b1456316b98d2241eb93a13a225b"
+    },
+    {
+      "path": "definitions/prompt-image.json",
+      "bytes": 155,
+      "sha256": "5cb6f3c7894c4bcd92a4360694420ad5ea898314e43ce9772b5d7a462e00e46c"
+    },
+    {
+      "path": "definitions/prompt-kling-video.json",
+      "bytes": 167,
+      "sha256": "e11fc19557ee36237f5b4aa34bd7857da0a7c27659d34f69073c0a0d3ddcd17b"
+    },
+    {
+      "path": "definitions/prompt-magi.json",
+      "bytes": 153,
+      "sha256": "da71986e8ff14721f30731f9893c841c9d350d0f890f8b4c83da03348e5b8a82"
+    },
+    {
+      "path": "definitions/prompt-music.json",
+      "bytes": 155,
+      "sha256": "746d9aa2ae6046230ca16fe6fd22ea77365a72ed2e394b9e47e435226840a5cc"
+    },
+    {
+      "path": "definitions/prompt-music3.json",
+      "bytes": 157,
+      "sha256": "c69fe712953e91db3f4ef8a9c15cc37c3cfdfe8cdd82d329f866507ddc9938fb"
+    },
+    {
+      "path": "definitions/prompt-qwen-image.json",
+      "bytes": 165,
+      "sha256": "d24e53b583dfefe342a7bdf7ef889383d0147110b52b539d82664278f666c717"
+    },
+    {
+      "path": "definitions/prompt-seedance.json",
+      "bytes": 161,
+      "sha256": "54b034aedcb848059234daecf020c24d39129e0083111f5f7b3fec9ac9b665bd"
+    },
+    {
+      "path": "definitions/prompt-speech.json",
+      "bytes": 157,
+      "sha256": "4716ec0f2f68fc95f88a143a54d038b37f20d1732a09ce7475b8878979f38939"
+    },
+    {
+      "path": "definitions/prompt-text.json",
+      "bytes": 153,
+      "sha256": "03bea2dbe520b878076d99a46aabdabf412b61c97b89fa6310168ec49844cc90"
+    },
+    {
+      "path": "definitions/prompt-veo.json",
+      "bytes": 151,
+      "sha256": "c62b7dd8ae986f4ee716ac4eaa7f62bc8c1f2e0b07aad413a631174f959d2b19"
+    },
+    {
+      "path": "definitions/prompt-video.json",
+      "bytes": 155,
+      "sha256": "800272801f550208a03a3b909437224c04fbceb5ac3036de9c6c8fad4c225a3e"
+    },
+    {
+      "path": "definitions/prompt-voice-design.json",
+      "bytes": 169,
+      "sha256": "a9aa2327d0fbf0398b8fa42cc2df32a6d2553126f87b843c4ab381f431f2cb78"
+    },
+    {
+      "path": "definitions/prompt-wan.json",
+      "bytes": 151,
+      "sha256": "69c5d6752d01058827f0fb8502b73914344b4e2591c6b7e00a5f2e89e249cb61"
+    },
+    {
+      "path": "definitions/review-comments.json",
+      "bytes": 161,
+      "sha256": "b165619cbd1ee5a2e100a33bd5f8369617b34d8245e56b71af47834fc9d9a7b7"
+    },
+    {
+      "path": "definitions/script-outline.json",
+      "bytes": 159,
+      "sha256": "5658c94c11808912be74433be691a1b32a6db0b660fdd49dc04247ee7473ae73"
+    },
+    {
+      "path": "definitions/script-source-check.json",
+      "bytes": 169,
+      "sha256": "cc280e9ae2faa8513288619096f7d9c3c20ad58e4a2f72c51a9bc75f34e4fbd5"
+    },
+    {
+      "path": "definitions/script-structuring.json",
+      "bytes": 167,
+      "sha256": "1db53d6c5000cad4501364974fcc65d9d9d7d50009a201d9e4621694c9181f91"
+    },
+    {
+      "path": "definitions/script-table-structure.json",
+      "bytes": 175,
+      "sha256": "1105f331ea2725d0a17a97f9d817c5b04a120177dc688901905423046ddc2753"
+    },
+    {
+      "path": "definitions/script-to-storyboard.json",
+      "bytes": 171,
+      "sha256": "5649beec172932726e449bc7aca9efe7606adef507f0148fcb4f0fd4328a1053"
+    },
+    {
+      "path": "definitions/storyboard-material-understanding.json",
+      "bytes": 197,
+      "sha256": "064b7e42888bafd5af6d2cb3fe74e4928d522f73b1cd75261778d18fcac49945"
+    },
+    {
+      "path": "definitions/storyboard-planning.json",
+      "bytes": 169,
+      "sha256": "7f2e52670d937476cfa65b5ca5e7025e0c7d16dbff7609ebacee760a202addc5"
+    },
+    {
+      "path": "definitions/storyboard-prompt-design.json",
+      "bytes": 179,
+      "sha256": "1a801f78cf5c7882e64f9a69a02d7a2eac130d5c5d90680aaa2506d68965fc68"
+    },
+    {
+      "path": "definitions/task-brief.json",
+      "bytes": 151,
+      "sha256": "0ad9715a038e2007a51e555d4efccbfdcd9d9cea77139c6636475c85d828eaf4"
+    },
+    {
+      "path": "definitions/workbench-assets.json",
+      "bytes": 163,
+      "sha256": "e1a96a305fa4d9bfc8ac0e14eaa4611df68779ab5f10b2c66b7496825d5c5971"
+    },
+    {
+      "path": "definitions/workbench-editing.json",
+      "bytes": 165,
+      "sha256": "c7e5e7809ab161ef8e3be99741ecf73627b459c551f4a8caa25c7c008860d57b"
+    },
+    {
+      "path": "skills/admin-operations/SKILL.md",
+      "bytes": 2283,
+      "sha256": "6fd9ed3a3fb972136725cadeafc6673a96f447d0957c0b4784c92c7b83262b25"
+    },
+    {
+      "path": "skills/canvas-layout/SKILL.md",
+      "bytes": 5059,
+      "sha256": "8b4b7dde5fb9eb9f5fbafff728fe8e47eb3b11cb4386e8ed782c4d8da17f79e9"
+    },
+    {
+      "path": "skills/canvas-planning/SKILL.md",
+      "bytes": 10187,
+      "sha256": "74f0d3538d583ed712da86133c70dff4ec8541c0c847af091cf844837f2dff85"
+    },
+    {
+      "path": "skills/canvas-tool-recovery/SKILL.md",
+      "bytes": 1596,
+      "sha256": "18f54eaf9b5b8b34ecb545bd4299fc122b95722da64b0679b3152946418d493b"
+    },
+    {
+      "path": "skills/production-brief/SKILL.md",
+      "bytes": 1736,
+      "sha256": "746fd0f4703c975ca96542ea887a349808cdb47cf3cf425b3504f0fb0c12cfed"
+    },
+    {
+      "path": "skills/production-captionsaudio/SKILL.md",
+      "bytes": 3178,
+      "sha256": "e0ffe1f2948d72cd8102134089865ce0c064be05424af7e5237f576dbb13025a"
+    },
+    {
+      "path": "skills/production-refine/SKILL.md",
+      "bytes": 2083,
+      "sha256": "b5d67c8ad3e020e0d3738148ba55d3f4d7eb21cf090dfe0ed4ca352460768fcb"
+    },
+    {
+      "path": "skills/production-reviewexport/SKILL.md",
+      "bytes": 2707,
+      "sha256": "7b93caf7c41b54a30cb0465b40e04b2f57b5d5f1873b1f53e466253cf5e0c4aa"
+    },
+    {
+      "path": "skills/production-roughcut/SKILL.md",
+      "bytes": 1663,
+      "sha256": "e079b2adbca154e001a39a84b3747b0729834b03b732953920e7b7a5819d97bc"
+    },
+    {
+      "path": "skills/production-selectassets/SKILL.md",
+      "bytes": 2703,
+      "sha256": "3fdd8d2f5e8393566f40e692b361b16f86796a14ab2ff52f512b73e3f3ff6554"
+    },
+    {
+      "path": "skills/production-storyboard/SKILL.md",
+      "bytes": 1730,
+      "sha256": "efe5cf28fb7bd840f75c3a187a5615092db3dd48b91185550c185ede92bddefd"
+    },
+    {
+      "path": "skills/project-style/SKILL.md",
+      "bytes": 1860,
+      "sha256": "c294b5775e04016192991d36d2c080e4676e48b3d125453b70dca85b00f03250"
+    },
+    {
+      "path": "skills/prompt-fish-audio/SKILL.md",
+      "bytes": 5666,
+      "sha256": "7bd9616913b159ae460c8a064747c00ef0fce53b5b7975bd5662295902e691c3"
+    },
+    {
+      "path": "skills/prompt-flux/SKILL.md",
+      "bytes": 512,
+      "sha256": "1f06230c19a1d29a91b3b024a07f4d3816398610e86ddcff43145702cab2d904"
+    },
+    {
+      "path": "skills/prompt-gemini-image/SKILL.md",
+      "bytes": 532,
+      "sha256": "ce0cd57bd0e6e23f5bb93261aac6cf0b9bb480c30f53f12f4cd11ec967288b93"
+    },
+    {
+      "path": "skills/prompt-gpt-image/SKILL.md",
+      "bytes": 2021,
+      "sha256": "358c7bf903c61f9c6ea7372a39c409d8d679afab7f4cdacd71a55e7e9c2feab0"
+    },
+    {
+      "path": "skills/prompt-h3/SKILL.md",
+      "bytes": 11956,
+      "sha256": "2d416dcaee0df69d24b5a8aa6ddb55ea334ac138c1d667ecdc8f60613d880207"
+    },
+    {
+      "path": "skills/prompt-happywan/SKILL.md",
+      "bytes": 3642,
+      "sha256": "49a5676a012e1e3a044e1b2b705927a7883d85b56d1b0129b86a239427e7f368"
+    },
+    {
+      "path": "skills/prompt-image/SKILL.md",
+      "bytes": 4169,
+      "sha256": "874f9009cdbf0290e97ea72892df300c065e2519e93c375b0cc36175dd315c83"
+    },
+    {
+      "path": "skills/prompt-kling-video/SKILL.md",
+      "bytes": 677,
+      "sha256": "187e081162875bca396a62f7980ee4b8093bf7914c9c490bd7acca74e139d131"
+    },
+    {
+      "path": "skills/prompt-magi/SKILL.md",
+      "bytes": 6370,
+      "sha256": "6dc463149734e627fc7439b35061ec5bc1f0f36f9e5e9f3bf17820be757c12c3"
+    },
+    {
+      "path": "skills/prompt-music/SKILL.md",
+      "bytes": 2999,
+      "sha256": "e4bcf63e242c63ef24af86dffe8d535b51987c952fefdad96e19c04ffdc82019"
+    },
+    {
+      "path": "skills/prompt-music3/SKILL.md",
+      "bytes": 1375,
+      "sha256": "7bab8f1b5978429187876b0eb87207819c19175848ef3b99c8795415db7dbac8"
+    },
+    {
+      "path": "skills/prompt-qwen-image/SKILL.md",
+      "bytes": 1054,
+      "sha256": "51161618501b4bdb97eaa33715c003c7d7c8289b8c19482ebe0ffee2a3c65c73"
+    },
+    {
+      "path": "skills/prompt-seedance/SKILL.md",
+      "bytes": 11310,
+      "sha256": "bfb63d97c2cc6a76674c710ee6741cca35a653738b98a87585a438f4add78f27"
+    },
+    {
+      "path": "skills/prompt-speech/SKILL.md",
+      "bytes": 5461,
+      "sha256": "5b025dd6873bf14fbf8fd663b6d154277b39f5a63bb0ec55586d59dc933a2aa4"
+    },
+    {
+      "path": "skills/prompt-text/SKILL.md",
+      "bytes": 1797,
+      "sha256": "4b2bf62c52b08957b267a8d5db9fa93d79f560a4fcdf1441ec19232d3cfdfc3f"
+    },
+    {
+      "path": "skills/prompt-veo/SKILL.md",
+      "bytes": 544,
+      "sha256": "de5b3a6c4a32d1d7f4a8eeeda2774b6a3113be728c4266f2ee27268539045a87"
+    },
+    {
+      "path": "skills/prompt-video/SKILL.md",
+      "bytes": 7374,
+      "sha256": "9a5e1f8633a269db2dace1d9739b2d56252bef04af24942e7b8b379b4ebaffd3"
+    },
+    {
+      "path": "skills/prompt-voice-design/SKILL.md",
+      "bytes": 3348,
+      "sha256": "b6664956af4007bb190e151839acbfb31e44b94890d2fb73ff588c014f16fa38"
+    },
+    {
+      "path": "skills/prompt-wan/SKILL.md",
+      "bytes": 1994,
+      "sha256": "ea08567001d34a089f76b7629c534e7d0bc0b3f4ee425bb99a374ff6ab18232b"
+    },
+    {
+      "path": "skills/review-comments/SKILL.md",
+      "bytes": 1962,
+      "sha256": "8cfa7e8b74af3dfa4f816652f3b1f1f6f344bab3be4b7df8d7d52afccef53aca"
+    },
+    {
+      "path": "skills/script-outline/SKILL.md",
+      "bytes": 1159,
+      "sha256": "b19e56c8b91129e22178005473a31d14fd9f721d102d02353c6090fc0b042794"
+    },
+    {
+      "path": "skills/script-source-check/SKILL.md",
+      "bytes": 1092,
+      "sha256": "762e0151b0d3c6f7dc8dd4e7b0829320f3e2bd7e5b8af5a63c0bbbbce329d669"
+    },
+    {
+      "path": "skills/script-structuring/SKILL.md",
+      "bytes": 2909,
+      "sha256": "f33cb83e033dbf2cb742fe7a8c0ffe9ecbbe10409914888577723ce8d2e6f747"
+    },
+    {
+      "path": "skills/script-table-structure/SKILL.md",
+      "bytes": 1200,
+      "sha256": "dc7f8b5ed8547957c046f44310bf54af1e8c1e9c7a299af54acce0e49cb96599"
+    },
+    {
+      "path": "skills/script-to-storyboard/SKILL.md",
+      "bytes": 944,
+      "sha256": "de19f76f025260602400afb4af19463a193873c934b6668401a4f5b50f4a7517"
+    },
+    {
+      "path": "skills/storyboard-material-understanding/SKILL.md",
+      "bytes": 1760,
+      "sha256": "477f99a6e50f15bc4e58bf876aac63d2ab59389dc0c025d577492d899c07be02"
+    },
+    {
+      "path": "skills/storyboard-planning/SKILL.md",
+      "bytes": 4612,
+      "sha256": "a381f8d7049ecdeb9351d94ea149baff79eb47ce42d481d6cc9d0473b367ecd4"
+    },
+    {
+      "path": "skills/storyboard-prompt-design/SKILL.md",
+      "bytes": 1738,
+      "sha256": "e5ad9a074c79f379a1e73bc516cf533cef45b8bfdc995a35b9ace698000f059c"
+    },
+    {
+      "path": "skills/task-brief/SKILL.md",
+      "bytes": 6943,
+      "sha256": "f0f75ada287eb76bd2b459f06782d16140c25c83b612ff102066e6630e299342"
+    },
+    {
+      "path": "skills/workbench-assets/SKILL.md",
+      "bytes": 1981,
+      "sha256": "275e4c65c8ec3da2dab045d7da465ab84bab1dc25a95574e4f28e1ec9d4e6f6d"
+    },
+    {
+      "path": "skills/workbench-editing/SKILL.md",
+      "bytes": 6162,
+      "sha256": "bac60430a06722393498b5bb773239a562119ea985a3d5045161652cb09bfeef"
+    }
+  ]
+}

@@ -121,6 +121,7 @@
     "ordiweft-migrations/higgsfield/1.1.0",
     "ordiweft-migrations/apimart/1.2.0",
     "ordiweft-migrations/volcengine/2.2.4",
-    "ordiweft-migrations/product-skills/1.0.0"
+    "ordiweft-migrations/product-skills/1.0.0",
+    "ordiweft-migrations/product-skills/1.1.0"
   ]
 }

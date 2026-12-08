@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-captionsaudio",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-captionsaudio/SKILL.md"
+  }
+}

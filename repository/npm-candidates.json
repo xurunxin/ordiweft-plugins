@@ -208,6 +208,15 @@
       "target": "packages/ordiweft-migrations/product-skills/1.0.0/1fec5e515ec315a9ea1e59c11f55f522a94424b558159415ac09592dfe919d1f.zip",
       "sha256": "34561c9e92f32edef1a3d4860f068f4ee3f381014f6e9240aeabdf4c360a87d2",
       "bytes": 99963
+    },
+    {
+      "packageId": "ordiweft-migrations/product-skills",
+      "version": "1.1.0",
+      "npmPackage": "@daoxialiuren/ordiweft-product-skills",
+      "releaseDigest": "49a5c93611c4900ae4a41d662be0109ed77838e2d8275d54907e2d39d0ae89fc",
+      "target": "packages/ordiweft-migrations/product-skills/1.1.0/49a5c93611c4900ae4a41d662be0109ed77838e2d8275d54907e2d39d0ae89fc.zip",
+      "sha256": "0d21c053a150ede46017e914e7bb429afc77d3161d5d91e909c35c79d0beb708",
+      "bytes": 102733
     }
   ],
   "revision": null

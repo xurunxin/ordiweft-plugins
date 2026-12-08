@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-storyboard",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-storyboard/SKILL.md"
+  }
+}
