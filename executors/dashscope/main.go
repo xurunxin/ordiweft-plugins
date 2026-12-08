@@ -120,7 +120,7 @@ func run(ctx context.Context) error {
 	request := aigc.Request{Payload: payload, Voice: env.Voice,
 		Secrets: map[string]string{"API_KEY": "provider-bridge", "WORKSPACE_ID": pluginhost.BailianBridgeWorkspace}}
 	for i, input := range task.Start.Inputs {
-		if dashscope.IsHappyWan(task.Start.Generation.Model) {
+		if dashscope.IsHappyWan(task.Start.Generation.Model) || dashscope.IsKlingV4(task.Start.Generation.Model) {
 			request.Inputs = append(request.Inputs, aigc.Input{Kind: input.Kind, Role: input.Role})
 			continue
 		}

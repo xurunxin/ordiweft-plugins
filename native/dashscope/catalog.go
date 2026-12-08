@@ -79,6 +79,7 @@ func catalog() aigc.Manifest {
 	}})
 	addVoiceModels(&m)
 	m.Models = append(m.Models, happyWanModel("happywan", "HappyWan"), happyWanModel("happywan-prime", "HappyWan Prime（优速版）"))
+	m.Models = append(m.Models, klingV4Model(KlingV4Omni, "Kling V4 全能参考"), klingV4Model(KlingV4Video, "Kling V4 视频生成"))
 	for i := range m.Models {
 		id := m.Models[i].ID
 		v := &aigc.ModelQueueLimit{Bucket: id, Concurrency: aigc.RemoteHostConcurrency}
@@ -96,6 +97,11 @@ func catalog() aigc.Manifest {
 			v.RPS = 5
 			v.IntervalMS = 200
 			v.Concurrency = 5
+		case KlingV4Omni, KlingV4Video:
+			v.Bucket = "kling"
+			v.RPS = 5
+			v.IntervalMS = 200
+			v.Concurrency = 10
 		case "qwen3-tts-flash", "qwen-audio-3.1-tts-flash", "qwen-voice-enrollment":
 			v.RPM = 180
 			v.IntervalMS = 334

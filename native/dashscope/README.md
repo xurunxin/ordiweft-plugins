@@ -36,3 +36,11 @@ Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自�
 供应商费率按运行地域和输出分辨率选择，参考视频和输出视频分别计量。参考图片、参考音频和可选尾帧没有单独计价组件。智能时长按最长 45 秒预留，实际账单优先使用成功回执的输入和输出视频时长。
 
 [API 文档](https://help.aliyun.com/zh/model-studio/happywan-video-generation-api-reference) · [官方计费](https://help.aliyun.com/zh/model-studio/model-pricing#happywan-video-pricing)
+
+## Kling V4
+
+百炼完整渠道 1.4.0 增加「Kling V4 全能参考」和「Kling V4 视频生成」。两种模型均仅支持百炼华北 2（北京）地域，固定输出有声 MP4，提供 720P、1080P 和 4K。可以指定首帧、中间帧、尾帧或只输入提示词。全能参考版额外支持参考图、特征参考视频、待编辑视频和官方主体及音色 ID。
+
+素材使用宿主为已授权原文件签发的 HTTPS CDN 链接。全能参考有视频素材或视频主体时按 `max(输入视频总时长, 生成时长) + 生成时长` 计费，无视频输入时按生成时长计费。使用视频主体时按 30 秒输入上限预估，成功回执提供实际输入和生成时长。
+
+[API 文档](https://help.aliyun.com/zh/model-studio/kling-video-generation-api-reference) · [主体和音色 ID](https://help.aliyun.com/zh/model-studio/kling-object-ids)
