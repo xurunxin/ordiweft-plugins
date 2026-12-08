@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/dashscope",
+  "releaseVersion": "1.3.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "310de110d6e4c4927635af40eb5a47b207ae4317",
+    "path": "executors/dashscope"
+  },
+  "runtimeImage": "sha256:c567b231f65614688711a75f31518a064258a51d442117a3e771a3a8fdba78ef"
+}
