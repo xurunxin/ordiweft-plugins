@@ -90,6 +90,8 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
 
+MiniMax 渠道 0.4.3 将官方 H3 的创建、再生和状态查询纳入同一请求窗口，并留存 429 的上游诊断字段。切换前等候使用旧渠道协商指纹的任务结束，再由宿主协商新版本。
+
 TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
 
 ```sh

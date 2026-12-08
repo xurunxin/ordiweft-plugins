@@ -170,6 +170,74 @@ test('official preflight errors preserve the confirmed reason without following 
  }
 });
 
+test('H3 retries a confirmed 429 once after Retry-After with the same command and retains its diagnostics',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout']});
+ const calls=[];
+ const driver=officialDriver({videoKey:'synthetic',fetcher:async(url,init)=>{
+  calls.push({url,submission: init.headers['X-Submission-Id'],body:init.body});
+  if(calls.length===1)return Response.json({
+   error:{type:'rate_limit_error',message:'rate limit, please retry later (1002)'},request_id:'fixture-rate-request',
+  },{status:429,headers:{'Retry-After':'2','X-RateLimit-Limit':'300','X-RateLimit-Remaining':'0'}});
+  return reply({task_id:'h3-accepted'});
+ }});
+ const pending=driver.submit(request());
+ await new Promise(setImmediate);
+ t.mock.timers.tick(1999);
+ await new Promise(setImmediate);
+ assert.equal(calls.length,1);
+ t.mock.timers.tick(1);
+ const out=await pending;
+ assert.deepEqual(calls,[calls[0],calls[0]]);
+ assert.equal(calls[0].submission,'original');
+ assert.equal(out.receipt.id,'h3-accepted');
+ assert.deepEqual(out.receipt.initialRateLimit,{status:429,code:1002,type:'rate_limit_error',requestId:'fixture-rate-request',retryAfterMs:2000,rateLimit:300,rateRemaining:0,channelRequestsLastMinute:1});
+});
+
+test('H3 retains an unknown outcome when the one allowed retry loses its response',async()=>{
+ let attempts=0;
+ const driver=officialDriver({videoKey:'synthetic',fetcher:async()=>{
+  attempts++;
+  if(attempts===1)return Response.json({error:{type:'rate_limit_error'},request_id:'first-rate-response'},{status:429,headers:{'Retry-After':'0'}});
+  throw new TypeError('synthetic interrupted response');
+ }});
+ await assert.rejects(driver.submit(request()),{
+  code:'submission_unconfirmed',
+  rateLimit:{status:429,code:undefined,type:'rate_limit_error',requestId:'first-rate-response',retryAfterMs:0,channelRequestsLastMinute:1},
+ });
+ assert.equal(attempts,2);
+});
+
+test('H3 keeps a V2 concurrency refusal distinct from an unclassified 429 and submits each only once',async()=>{
+ for(const [data,reason,code] of [
+  [{error:{type:'rate_limit_error',message:'too many concurrent tasks (1045)'}},'official_concurrency_limited',1045],
+  [{},'official_rate_limited',undefined],
+ ]){
+  let attempts=0;
+  const driver=officialDriver({videoKey:'synthetic',fetcher:async()=>{attempts++;return reply(data,429);}});
+  const out=await driver.submit(request());
+  assert.equal(out.submission,'not_submitted');
+  assert.equal(out.errorCode,reason);
+  assert.equal(out.receipt.code,code);
+  assert.equal(attempts,1);
+ }
+});
+
+test('H3 creation and status share a 300-request rolling window',async t=>{
+ t.mock.timers.enable({apis:['Date']});
+ let requests=0;
+ const driver=officialDriver({videoKey:'synthetic',fetcher:async(url,init)=>{
+  requests++;
+  return init.method==='POST'?reply({task_id:'h3-running'}):reply({task:{id:'h3-running',status:'running'}});
+ }});
+ const input=request(),{receipt}=await driver.submit(input);
+ for(let i=0;i<299;i++)assert.equal((await driver.observe(receipt,input)).state,'running');
+ await assert.rejects(driver.observe(receipt,input),{code:'official_rate_limited'});
+ assert.equal(requests,300);
+ t.mock.timers.tick(60_000);
+ assert.equal((await driver.observe(receipt,input)).state,'running');
+ assert.equal(requests,301);
+});
+
 test('malformed, fractional and unsafe credit strings stop before submission',async()=>{
  for(const value of ['1.5','-1','9007199254740993','',null]){
   const f=cloud({'/api/v1/credit/balance':()=>reply({total_credit:value})});

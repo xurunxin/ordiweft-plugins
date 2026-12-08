@@ -6,11 +6,12 @@ import {subscriptionQuote} from './pricing.mjs';
 import {designModel} from './design-models.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,occupiesSubscriptionSlot} from '../subscription-settings.mjs';
 
-const stableFields=['request','receipt','regeneration','originalObservation'];
+const stableFields=['request','receipt','regeneration','originalObservation','submitRateLimit','pollRateLimit'];
 const accountFor=(driver,request)=>driver.identityFor?.(request)??driver.identity;
 const matchesAccount=(driver,account,request)=>driver.matchesAccount?.(account,request)??driver.identity===account;
 const quotaBlock=code=>code==='subscription_credits'||code==='subscription_capacity';
 const quotaRejection=code=>code==='insufficient_balance'||code==='concurrency_limit';
+const officialVideoConcurrency=30;
 // ASR uploads are transient. Keep an exact request digest and safe routing
 // metadata, so restart/readback never needs to retain the microphone recording.
 const retainedRequest=request=>capability(request)==='transcription'?{jobId:request.jobId,actor:request.actor,model:request.model,count:request.count,channel:request.channel,parameters:{language:request.parameters?.language,source_duration_ms:request.parameters?.source_duration_ms},inputRetention:'hash-only',sourceRequestHash:hash(canonical(request))}:request;
@@ -39,7 +40,7 @@ export class Channel{
    return channel;
   }catch(e){if(channel)channel.db.close();mutex.close();throw e;}
  }
- constructor(db,mutex,drivers){this.subscriptionRoute='subscription';this.db=db;this.mutex=mutex;this.drivers=drivers;this.records=new Map();this.preparing=new Set();this.pending=new Map();this.observing=new Map();this.serial=Promise.resolve();}
+ constructor(db,mutex,drivers){this.subscriptionRoute='subscription';this.db=db;this.mutex=mutex;this.drivers=drivers;this.records=new Map();this.preparing=new Set();this.pending=new Map();this.observing=new Map();this.nextObservation=new Map();this.serial=Promise.resolve();}
  save(record,change){
   const next={...record,...change,version:1,sequence:(record.sequence??0)+1,previous:record.journalHash??null,observedAt:Date.now()};
   const {journalHash,...wire}=next;
@@ -88,8 +89,12 @@ export class Channel{
  async subscriptionBalance(expected){return this.subscriptionBalances.observe(()=>this.drivers.subscription,'MINIMAX_CREDIT',expected);}
  subscriptionActive(){return activeChannelSlots(this.records.values(),'subscription',this.pending,id=>this.subscriptionSettings.released(id));}
  apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}
- checkApiCapacity(){
+ checkApiCapacity(request){
   if(this.apiActive()>=this.subscriptionSettings.get().apiConcurrency)throw new ChannelError('api_capacity');
+  if(capability(request)==='video'){
+   const videos=this.records.values().filter(record=>capability(record.request)==='video');
+   if(activeChannelSlots(videos,'api',this.pending)>=officialVideoConcurrency)throw new ChannelError('api_capacity');
+  }
  }
  subscriptionBlockReason(quote){
   if(!quote.available)return quote.reason??'subscription_unavailable';
@@ -171,7 +176,7 @@ export class Channel{
    const driver=this.drivers[route];
    if(!driver||!await driver.supports(request))throw new ChannelError(reason==='explicit'?'official_channel_unavailable':reason);
    await driver.validate(request);
-   if(route==='api')this.checkApiCapacity();
+   if(route==='api')this.checkApiCapacity(request);
    let designCreditQuote;
    if(route==='subscription'&&designModel(modelID(request))){
     if(modelID(request)==='elevenlabs-music-v2'&&request.parameters?.duration==null){
@@ -199,14 +204,18 @@ export class Channel{
     const api=this.drivers.api;
     if(!fallback||!api||!await api.supports(request))return;
     await api.validate(request);
-    this.checkApiCapacity();
+    this.checkApiCapacity(request);
     record=this.save(record,{state:'dispatching',route:'api',account:accountFor(api,request),receipt:null,rejection:{route:'subscription',receipt:record.receipt,code:result.errorCode},selectionReason:result.errorCode,errorCode:null,submission:'unknown'});
     result=await api.submit(request);
    }
    if(!result?.receipt){this.save(record,{state:'unknown',errorCode:'submission_unconfirmed'});return;}
    record=this.save(record,{receipt:result.receipt,originalObservation:result.observation??null,submission:result.submission??'accepted',state:result.submission==='not_submitted'?'rejected':'running',errorCode:result.errorCode??null});
    if(result.observation)this.apply(record,result.observation);
-  }catch(e){this.save(record,record.submission==='not_submitted'?{state:'rejected',submission:'not_submitted',errorCode:e.code??'fallback_unavailable'}:{state:'unknown',submission:'unknown',errorCode:'submission_unconfirmed'});}
+  }catch(e){
+   this.save(record,record.submission==='not_submitted'
+    ?{state:'rejected',submission:'not_submitted',errorCode:e.code??'fallback_unavailable'}
+    :{state:'unknown',submission:'unknown',errorCode:'submission_unconfirmed',...e.rateLimit?{submitRateLimit:e.rateLimit}:{}});
+  }
  }
  apply(record,out){
   if(!out||!['running','done','failed','unknown'].includes(out.state))throw new ChannelError('observation_invalid');
@@ -232,7 +241,25 @@ export class Channel{
   const driver=this.drivers[record.route];
   if(!driver||!matchesAccount(driver,record.account,record.request))throw new ChannelError('original_account_unavailable');
   if(this.observing.has(id))return this.observing.get(id);
-  const work=(async()=>{try{const cached=record.originalObservation;const observation=capability(record.request)==='transcription'&&cached?.state==='unknown'?await driver.observe(record.receipt,record.request):cached??await driver.observe(record.receipt,record.request);return this.view(this.apply(record,observation));}catch{return this.view(record);}})().finally(()=>this.observing.delete(id));
+  const interval=driver.observationIntervalMs?.(record.request)??0;
+  const now=Date.now();
+  if(interval){
+   if(now<(this.nextObservation.get(id)??0))return this.view(record);
+   this.nextObservation.set(id,now+interval);
+  }
+  const work=(async()=>{
+   try{
+    const cached=record.originalObservation;
+    const observation=capability(record.request)==='transcription'&&cached?.state==='unknown'?await driver.observe(record.receipt,record.request):cached??await driver.observe(record.receipt,record.request);
+    return this.view(this.apply(record,observation));
+   }catch(error){
+    const current=error.code==='official_rate_limited'&&error.rateLimit?this.save(record,{pollRateLimit:error.rateLimit}):record;
+    return this.view(current);
+   }
+  })().finally(()=>{
+   this.observing.delete(id);
+   if(terminal(this.records.get(id).state))this.nextObservation.delete(id);
+  });
   this.observing.set(id,work);return work;
  }
  startReconciliation(intervalMS=15000){
