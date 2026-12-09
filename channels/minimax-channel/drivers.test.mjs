@@ -207,9 +207,10 @@ test('H3 retains an unknown outcome when the one allowed retry loses its respons
  assert.equal(attempts,2);
 });
 
-test('H3 keeps a V2 concurrency refusal distinct from an unclassified 429 and submits each only once',async()=>{
+test('H3 distinguishes plan usage and concurrency refusals from an unclassified 429 without resubmitting',async()=>{
  for(const [data,reason,code] of [
   [{error:{type:'rate_limit_error',message:'too many concurrent tasks (1045)'}},'official_concurrency_limited',1045],
+  [{error:{type:'rate_limit_error',message:'usage limit exceeded (2056)'},request_id:'fixture-plan-limit'},'official_plan_usage_limit',2056],
   [{},'official_rate_limited',undefined],
  ]){
   let attempts=0;
