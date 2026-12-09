@@ -25,7 +25,7 @@
       "maxResponseBytes": 65536,
       "jsonPolicy": {
         "operation": "generate",
-        "digest": "690df09900fa3d25de60da0ce78a681438033c68153acbe25769f93d6e859840"
+        "digest": "445c79f8e0c802b114e8c69e9edc9420557b6f1650621b21dc692a8481c9c817"
       }
     },
     "observe": {
@@ -70,7 +70,7 @@
       "maxResponseBytes": 65536,
       "jsonPolicy": {
         "operation": "quote",
-        "digest": "ad5d4706d0ce08fb0e1a0f773c15f36ecc7ced0331f9ea973485db04afdabcc1"
+        "digest": "e48b002e113d96c8a662d0682cf82aada480ba9a2ab1639326098ff967b934a9"
       }
     }
   },
@@ -163,7 +163,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.4.0",
+      "minimumVersion": "0.4.5",
       "capabilities": [
         {
           "id": "channel.tasks",

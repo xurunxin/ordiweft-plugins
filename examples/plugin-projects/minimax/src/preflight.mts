@@ -3,6 +3,49 @@ interface Fact {mime?:unknown;width?:unknown;height?:unknown;durationMs?:unknown
 function supportsVideoDimensions(width:number,height:number):boolean {
  return width>=256&&height>=256&&width<=5760&&height<=5760&&width/height>=0.4&&width/height<=2.5;
 }
+
+const imageTypes=['image/jpeg','image/png','image/webp'];
+const audioTypes=['audio/wav','audio/x-wav','audio/mpeg'];
+
+function validateDesignMedia(model:string,parameters:Record<string,unknown>,inputs:Input[],facts:Fact[]):boolean{
+ const wan=model==='wan3.0-video'||model==='wan3.0-video-prime';
+ const kling=model==='kling-v3-omni-video',avatar=model==='kling-avatar',seed=model==='seed-audio-1.0',cover=model==='music-cover';
+ if(!wan&&!kling&&!avatar&&!seed&&!cover)return false;
+ const count=(kind:string)=>inputs.filter(input=>input.kind===kind).length;
+ const images=count('image'),videos=count('video'),audio=count('audio');
+ const invalid=()=>{throw Error('MiniMax Design reference combination unsupported')};
+ if(wan){
+  const mode=parameters.input_mode;
+  if(mode==='text'){if(inputs.length)invalid();}
+  else if(mode==='first_frame'||mode==='first_last_frame'){if(images!==(mode==='first_frame'?1:2)||videos||audio)invalid();}
+  else if(mode!=='reference'||!inputs.length||images>10||videos>5||audio>5||videos&&parameters.reference_ratio!=='adaptive')invalid();
+ }
+ if(kling&&(videos>1||images>(videos?4:7)||audio||parameters.input_mode==='text'&&inputs.length))invalid();
+ if(avatar&&(images!==1||audio!==1||inputs.length!==2||!inputs.some(input=>input.kind==='audio'&&input.role==='avatar_audio')))invalid();
+ if(seed&&(images>1||audio>3||images&&audio||videos))invalid();
+ if(cover&&(audio!==1||inputs.length!==1))invalid();
+ let totalVideo=0,totalAudio=0;
+ for(const [i,input]of inputs.entries()){
+  const fact=facts[i],bytes=input.asset.bytes,duration=Number(fact.durationMs);
+  if(fact.sha256!==input.asset.sha256||fact.bytes!==bytes||!Number.isSafeInteger(bytes)||bytes<=0)throw Error('Original media facts mismatch');
+  if(input.kind==='image'&&imageTypes.includes(String(fact.mime))&&bytes<=10*1024*1024)continue;
+  if(input.kind==='video'&&fact.mime==='video/mp4'&&bytes<=64*1024*1024&&Number.isFinite(duration)&&duration>0&&duration<=15000&&
+     (!wan||duration>=1000)&&(!kling||Number(fact.width)<=2160&&Number(fact.height)<=2160)){
+   totalVideo+=duration;
+   continue;
+  }
+  if(input.kind==='audio'&&audioTypes.includes(String(fact.mime))&&bytes<=(seed?10:15)*1024*1024&&
+     (cover||Number.isFinite(duration)&&duration>0&&(avatar||duration<=(seed?30000:15000))&&(!wan||duration>=1000))){
+   totalAudio+=duration;
+   continue;
+  }
+  throw Error('Original MiniMax Design reference unsupported');
+ }
+ const output=Number(parameters.duration)*1000;
+ if(wan&&(totalVideo>15000||totalAudio>15000||Math.max(totalVideo,totalAudio)+output>30000))invalid();
+ return true;
+}
+
 export function validateInputs(generation:Record<string,unknown>,inputs:Input[],facts:Fact[]):void{
  if(facts.length!==inputs.length)throw Error('Original media facts missing');
  const capability=generation.capability,parameters=(generation.parameters??{}) as Record<string,unknown>;
@@ -15,9 +58,11 @@ export function validateInputs(generation:Record<string,unknown>,inputs:Input[],
   if(inputs.length||generation.prompt||typeof parameters.sourceJob!=='string'||!parameters.sourceJob)throw Error('Original draft required');
   return;
  }
+ const model=String(generation.model??'');
+ if(validateDesignMedia(model,parameters,inputs,facts))return;
  const video=capability==='video.generate',image=capability==='image.generate';
  if(!image&&!video&&inputs.length)throw Error('This MiniMax model does not accept reference audio; select an audio-reference model');
- const model=String(generation.model??''),multimodal=video&&['MiniMax-H3','MiniMax-H3-auto'].includes(model)&&parameters.input_mode==='reference';
+ const multimodal=video&&['MiniMax-H3','MiniMax-H3-auto'].includes(model)&&parameters.input_mode==='reference';
  const max=model==='midjourney-8.2'?4:model.startsWith('nano_banana_2')?10:multimodal?12:video?9:16;
  if(inputs.length>max)throw Error('Too many references');
  let audioDuration=0,videoDuration=0;

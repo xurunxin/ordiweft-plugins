@@ -1,7 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import {hash,canonical,ChannelError,capability,modelID,httpsURL} from './contract.mjs';
-import {designModel,validateDesignRequest,designBody} from './design-models.mjs';
+import {designModel,validateDesignRequest,designBody,designTask} from './design-models.mjs';
 import {officialQuote} from './pricing.mjs';
 import {transcriptionInput,submitTranscription,transcriptionObservation} from './transcription.mjs';
 
@@ -315,9 +315,9 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
    try{await this.validate(r);}catch(error){if(!(error instanceof ChannelError))throw error;return {available:false,reason:error.code};}
    const item=await mapped(r);
    if(!item)return {available:false,reason:'subscription_model_unavailable'};
-   const kind=capability(r),p=r.parameters??{},bucket=modelID(r);
+   const kind=capability(r),p=r.parameters??{},bucket=modelID(r),design=designModel(bucket);
    const originalVoice=voice(r),known=originalVoice?.channel==='subscription'&&originalVoice.account===identity&&knownVoiceIDs.includes(originalVoice.id);
-   if(kind==='speech'&&!known&&!catalogOptions(item,'voice_id')?.includes(selectedVoice(r))){
+   if(kind==='speech'&&!design&&!known&&!catalogOptions(item,'voice_id')?.includes(selectedVoice(r))){
     let found=false;
     for(let page=1;page<=20;page++){
      const out=ok(await call('GET','/api/v1/audio/voices?page='+page+'&page_size=200'));
@@ -326,20 +326,28 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
     }
     if(!found)return {available:false,reason:'subscription_voice_unavailable'};
    }
-   const options=kind==='video'?{resolution:p.resolution,duration:p.duration,aspect_ratio:videoRatio(p)}:
+   const options=kind==='video'?{resolution:p.resolution,duration:p.duration,aspect_ratio:videoRatio(p),mode:p.mode,sound:p.sound}:
     kind==='image'?{resolution:p.resolution??p.area,aspect_ratio:designImageRatio(p,bucket)}:{duration:p.duration};
    for(const [name,value]of Object.entries(options)){
     if(value==null)continue;
     const allowed=catalogOptions(item,name);
     if(allowed&&!allowed.includes(String(value)))return {available:false,reason:'subscription_'+name+'_unsupported'};
    }
-   const pricingModel=({'midjourney-8.2':'midjourney','elevenlabs-music-v2':'music_v2'})[modelID(r)]??bucket;
+   const pricingModel=({'midjourney-8.2':'midjourney','elevenlabs-music-v2':'music_v2'})[bucket]??(design?(item.pricingId||item.model_name||bucket):bucket);
    const input=refs(r),imageCount=input.image?.length??0;
+   const seconds=design?.[1]==='kling_avatar'?input.avatarAudioDurationMs[0]/1000:p.duration;
    const videoPricing=input.video?.length?{seconds:p.duration,has_reference_video:true,reference_video_durations_ms:input.videoDurationMs,...imageCount?{image_count:imageCount}:{}}:{};
+   const pricing=kind==='voice'?{media_type:'voice',operation:'voice_design',quantity:1}:
+    design?.[1]==='seedaudio'?{media_type:'voice',operation:'seed_audio',model:pricingModel,seconds:50}:
+    {media_type:kind,model:pricingModel,quantity:bucket==='midjourney-8.2'?1:r.count??1,
+     resolution:p.resolution??p.area??(design&&kind==='video'?p.mode:undefined),duration:seconds||undefined,
+     ...design&&kind==='video'?{seconds,...p.sound==='on'&&!input.video?.length?{has_sound:true}:{},...imageCount?{image_count:imageCount}:{}}:{},
+     ...bucket==='elevenlabs-music-v2'&&p.duration?{seconds:p.duration}:{},...kind==='speech'?{char_count:r.prompt.length}:{},
+     ...imageCount?{ref_count:imageCount}:{},...videoPricing};
    const [balance,limits,usage,cost]=await Promise.all([
     readBalance(),call('GET','/api/v1/models/concurrency/limits').then(ok),
     call('POST','/api/v1/models/concurrency/usage',{models:[bucket]}).then(ok),
-    call('POST','/api/v1/credit/calculate-cost',kind==='voice'?{media_type:'voice',operation:'voice_design',quantity:1}:{media_type:kind,model:pricingModel,quantity:modelID(r)==='midjourney-8.2'?1:r.count??1,resolution:p.resolution??p.area,duration:p.duration||undefined,...modelID(r)==='elevenlabs-music-v2'&&p.duration?{seconds:p.duration}:{},...kind==='speech'?{char_count:r.prompt.length}:{},...imageCount?{ref_count:imageCount}:{},...videoPricing}).then(ok)
+    call('POST','/api/v1/credit/calculate-cost',pricing).then(ok)
    ]);
    const estimated=credits(cost.estimated_credits);
    if(!Array.isArray(limits.items)||!Array.isArray(usage.items)||limits.items.some(x=>!x||typeof x.model!=='string')||usage.items.some(x=>!x||typeof x.model!=='string'))throw new ChannelError('subscription_capacity_unknown');
@@ -352,13 +360,13 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
   },
   async submit(r){
    await this.validate(r);
-   const kind=capability(r),p=r.parameters??{},model=modelID(r);let body,priorEffect=false,preparedLyrics;
-   if(designModel(model))body=await designBody(r,upload);
+   const kind=capability(r),p=r.parameters??{},model=modelID(r),design=designModel(model);let body,priorEffect=false,preparedLyrics;
+   if(design)body=await designBody(r,upload);
    else if(kind==='video'){
     const input=refs(r),images=await Promise.all((input.image??[]).map(v=>upload(v,'image')));
     const audios=await Promise.all((input.audio??[]).map(v=>upload(v,'audio')));
     body={model,prompt:r.prompt,resolution:p.resolution,duration:p.duration,ratio:videoRatio(p)};
-    if(model!=='MiniMax-H3-Max')body.generate_audio=true;
+    if(model!=='MiniMax-H3-Max')body.generate_audio=p.generate_audio??true;
     if(p.input_mode==='first_frame')body.first_frame_image=images[0];
     else if(p.input_mode==='last_frame')body.last_frame_image=images[0];
     else if(p.input_mode==='first_last_frame'){body.first_frame_image=images[0];body.last_frame_image=images[1];}
@@ -383,9 +391,9 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
     body={model,prompt:r.prompt,is_instrumental:p.is_instrumental,...p.is_instrumental?{}:{lyrics}};
    }
    else body={prompt:r.prompt,preview_text:p.preview_text};
-   body.aigc_watermark=p.aigc_watermark??false;
+   if(!design)body.aigc_watermark=p.aigc_watermark??false;
    const reply=await call('POST',subscriptionPath(kind,model),body,{'X-Submission-Id':r.jobId,'X-Client-Task-Id':r.jobId},kind==='video'?240000:undefined);
-   const taskID=reply.data?.task_id??reply.data?.task?.id;
+   const taskID=reply.data&&designTask(reply.data,model).id;
    if(safeID(taskID))return {receipt:{id:taskID,kind,queryPath:queryPath(kind,model),endpoint:subscriptionPath(kind,model),...preparedLyrics?{preparedLyrics}:{},...kind==='video'?{input:body}:{}}};
    const blocked=reply.status===451;
    const rejected=blocked?null:rejection(reply);
@@ -400,13 +408,21 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
    if(!safeID(receipt.id))throw new ChannelError('task_id_unconfirmed');
    const expected=queryPath(receipt.kind,modelID(r)),original=receipt.queryPath??expected;
    if(original!==expected)throw new ChannelError('original_endpoint_unavailable');
-   const out=ok(await call('GET',original+'/'+receipt.id));
-   if(out.task_id&&out.task_id!==receipt.id)throw new ChannelError('task_identity_mismatch');
-   if(['processing','pending','queued','running'].includes(out.status?.toLowerCase()))return {state:'running'};
-   if(['failed','fail','cancelled'].includes(out.status?.toLowerCase()))return {state:'failed',errorCode:'original_task_'+out.status};
-   if(!['success','succeeded','completed'].includes(out.status?.toLowerCase()))throw new ChannelError('task_state_unknown');
+   const reply=await call('GET',original+'/'+receipt.id);
+   const design=designModel(modelID(r));
+   const task=designTask(reply.data??{},modelID(r)),status=task.status?.toLowerCase();
+   if(task.id&&task.id!==receipt.id)throw new ChannelError('task_identity_mismatch');
+   if(reply.status<200||reply.status>=300)ok(reply);
+   if(['failed','fail','cancelled','canceled'].includes(status)){
+    if(!design)ok(reply);
+    return {state:'failed',errorCode:'original_task_'+status};
+   }
+   const out=ok(reply);
+   if(['processing','pending','queued','running','submitted'].includes(status))return {state:'running'};
+   if(!['success','succeed','succeeded','completed'].includes(status))throw new ChannelError('task_state_unknown');
    let outputs;
-   if(receipt.kind==='video'){
+   if(receipt.kind==='video'&&design)outputs=[media(task.url,'video')];
+   else if(receipt.kind==='video'){
     const file=ok(await call('GET','/api/v1/video/minimax/files/'+encodeURIComponent(out.file_id)));
     outputs=[media(file.file?.download_url,'video')];
    }else if(receipt.kind==='image'&&modelID(r)==='midjourney-8.2')outputs=(out.image_urls??(out.image_url?[out.image_url]:[])).map(url=>media(url,'image'));
