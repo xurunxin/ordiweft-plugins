@@ -32,6 +32,7 @@ on:
           - ordiweft-migrations/higgsfield
           - ordiweft-migrations/apimart
           - ordiweft-migrations/volcengine
+          - ordiweft-migrations/minimax
       version:
         description: Reviewed release version
         type: string

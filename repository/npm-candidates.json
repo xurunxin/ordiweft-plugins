@@ -226,6 +226,15 @@
       "target": "packages/ordiweft-migrations/product-skills/1.1.0/49a5c93611c4900ae4a41d662be0109ed77838e2d8275d54907e2d39d0ae89fc.zip",
       "sha256": "0d21c053a150ede46017e914e7bb429afc77d3161d5d91e909c35c79d0beb708",
       "bytes": 102733
+    },
+    {
+      "packageId": "ordiweft-migrations/minimax",
+      "version": "2.2.8",
+      "npmPackage": "@daoxialiuren/ordiweft-minimax",
+      "releaseDigest": "5fcc45388ae95a424a33acf230271dc45b86f56b3fa6f2c6381be900a139fec3",
+      "target": "packages/ordiweft-migrations/minimax/2.2.8/5fcc45388ae95a424a33acf230271dc45b86f56b3fa6f2c6381be900a139fec3.zip",
+      "sha256": "3cfacdf7e4d47e6ed05d6d9e252f3b19e167b91159df32b7f9233d034c9a7fc6",
+      "bytes": 43273
     }
   ],
   "revision": null
