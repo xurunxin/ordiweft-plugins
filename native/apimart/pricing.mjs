@@ -146,6 +146,11 @@ export function modelPricing(entry, row, checkedAt) {
       const input = videos === 0 ? [] : [component('input_video_second', rate, path)]
       add({reference_video_count: String(videos)}, component('video_second', rate, path), ...input)
     }
+  } else if (id === 'gemini-nano-banana-3' && row.precharge_billing_type === 'resolution_fixed') {
+    // Quote the documented submission hold. Final billing uses the upstream task receipt.
+    for (const resolution of fields.resolution.enum) {
+      add({resolution}, use('resolution_paid_prices', row.resolution_paid_prices?.[resolution], resolution))
+    }
   } else if (row.billing_type === 'tiered_token') {
     const rates = row.pricing?.effective_rates
     if (rates && row.pricing.unit === 'usd_per_million_tokens' && row.pricing.tier_count === 1) {
