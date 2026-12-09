@@ -82,7 +82,7 @@ test('Design media quotes, creates and observes each original task using its pro
   {model:'kling-avatar',parameters:{mode:'std'},inputs:{image:[image],audio:[audio],avatarAudioDurationMs:[2410]},
    submitted:{data:{task_id:'original'}},completed:{data:{task_id:'original',task_status:'succeed',task_result:{videos:[{url:resultVideo}]}}},
    fields:{image:'https://media.example/image',sound_file:'https://media.example/audio',mode:'std'},
-   pricing:{model:'kling-avatar',resolution:'std',seconds:2.41,duration:2.41},output:resultVideo},
+   pricing:{model:'kling-avatar',resolution:'std',seconds:3,duration:3},output:resultVideo},
   {model:'seed-audio-1.0',parameters:{speed:1.5,volume:0.8,pitch:-1,sample_rate:24000},inputs:{audio:[audio]},
    submitted:{task_id:'original'},completed:{task_id:'original',status:'success',audio_url:resultAudio},
    fields:{model:'seed-audio-1.0',text_prompt:'Synthetic original',speech_rate:50,loudness_rate:-20,pitch_rate:-1,sample_rate:24000,references:[{audio_url:'https://media.example/audio'}]},

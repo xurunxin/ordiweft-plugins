@@ -337,7 +337,8 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
    }
    const pricingModel=({'midjourney-8.2':'midjourney','elevenlabs-music-v2':'music_v2'})[bucket]??(design?(item.pricingId||item.model_name||bucket):bucket);
    const input=refs(r),imageCount=input.image?.length??0;
-   const seconds=design?.[1]==='kling_avatar'?input.avatarAudioDurationMs[0]/1000:p.duration;
+   // Design accepts whole seconds for Avatar quotes. Round up the measured track length.
+   const seconds=backend==='kling_avatar'?Math.ceil(input.avatarAudioDurationMs[0]/1000):p.duration;
    const videoPricing=input.video?.length?{seconds:p.duration,has_reference_video:true,reference_video_durations_ms:input.videoDurationMs,...imageCount?{image_count:imageCount}:{}}:{};
    const pricing=kind==='voice'?{media_type:'voice',operation:'voice_design',quantity:1}:
     design?.[1]==='seedaudio'?{media_type:'voice',operation:'seed_audio',model:pricingModel,seconds:50}:
