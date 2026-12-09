@@ -3,12 +3,33 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
 import {Channel} from './channel.mjs';
 import {startServer} from './server.mjs';
 import {advertisement,hash,canonical} from './contract.mjs';
 import {officialDriver,subscriptionDriver} from './drivers.mjs';
 
 const request=id=>({jobId:id,actor:'a'.repeat(64),model:'MiniMax-H3-auto',prompt:'synthetic',count:1,channel:'auto',parameters:{input_mode:'text',resolution:'768P',duration:5,ratio:'16:9'},inputs:{image:[],video:[],audio:[]}});
+
+test('restart streams a journal larger than the replay process heap',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'minimax-replay-'));
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ const channel=await Channel.open({root,drivers:{}});
+ const source=request('large-journal');
+ let record={id:source.jobId,request:source,digest:hash(canonical(source)),state:'done'};
+ try{
+  for(let index=0;index<64;index++)record=channel.save(record,{metadata:{index,fixture:'x'.repeat(1024*1024)}});
+ }finally{await channel.close();}
+ const moduleURL=new URL('./channel.mjs',import.meta.url).href;
+ const replay=`import {Channel} from ${JSON.stringify(moduleURL)};
+ const channel=await Channel.open({root:process.argv[1],drivers:{}});
+ try{
+  const final=await channel.observe('large-journal');
+  if(final.state!=='done'||final.metadata.index!==63)throw Error('Incomplete journal replay');
+ }finally{await channel.close();}`;
+ await promisify(execFile)(process.execPath,['--max-old-space-size=48','--input-type=module','-e',replay,root],{timeout:30000});
+});
 
 test('Design HTTP 451 exposes the rejection after restart without fallback or another generation',async t=>{
  const f=await fixture(t,{autoApiFallback:true}),r=request('design-restriction');
