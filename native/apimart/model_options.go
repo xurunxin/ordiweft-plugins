@@ -31,6 +31,10 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 	}
 
 	switch spec.Upstream {
+	case "gemini-nano-banana-3":
+		if body["resolution"] == "8K" && body["n"] != float64(1) {
+			return errors.New("Nano Banana 3 在 8K 下每次只能生成一张图片")
+		}
 	case "gpt-image-2.6-ext", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
 		return normalizeGPTImageOptions(spec.Upstream, body, images, hasMask, hasMarkup)
 	case "qwen-image-3.0", "qwen-image-3.0-pro":

@@ -51,6 +51,17 @@ for (const [id, name] of Object.entries(nanoLabels)) {
   }, images(id.startsWith('gemini-2.5') ? 3 : 14), {name, fixed: !official ? {n: 1} : undefined})
 }
 
+addImage('gemini-nano-banana-3', {
+  size: ratio('auto ' + wideRatios, 'auto'),
+  resolution: res('1K 2K 4K 8K'),
+  n: {...n(4), description:'8K 每次只可生成一张。'},
+  thinking_level: options('minimal medium high', 'medium', {label:'思考强度', optionLabels:{minimal:'最低',medium:'中',high:'高'}}),
+  background: options('auto transparent opaque', 'auto', {optionLabels:{auto:'自动',transparent:'透明 PNG',opaque:'不透明 JPEG'}}),
+}, [ref('image_urls','image',14,{inline:true,maxBytes:20_000_000})], {
+  name:'Nano Banana 3 · 官方版', ...imageAndText('参考图编辑'),
+  usage:'最多接入 14 张参考图，每张 20 MB。报价按分辨率和张数估算，实际费用按 Token 用量结算。',
+})
+
 const commonGPT = {
   quality: options('auto low medium high','auto'),
   output_format: format(),

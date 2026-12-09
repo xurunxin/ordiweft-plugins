@@ -26,6 +26,55 @@ func generation(t *testing.T, model, capability, prompt string, parameters map[s
 	return aigc.Request{Payload: payload, Inputs: inputs, Secrets: map[string]string{secret: "fixture-only"}}
 }
 
+func TestNanoBanana3SubmitsTransparent8KAndReturnsLayeredResults(t *testing.T) {
+	p, err := loadPlugin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var submissions atomic.Int32
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Method + " " + r.URL.Path {
+		case "POST /v1/images/generations":
+			submissions.Add(1)
+			var body map[string]any
+			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+				t.Error(err)
+			}
+			want := map[string]any{
+				"model": "gemini-nano-banana-3", "prompt": "Separate the foreground and background",
+				"resolution": "8K", "size": "1:8", "n": float64(1), "background": "transparent",
+				"thinking_level": "high", "nsfw_check": true,
+				"image_urls": []any{"https://example.com/reference.png", "data:image/png;base64,iVBORw0KGgo="},
+			}
+			if !reflect.DeepEqual(body, want) {
+				t.Errorf("submission = %#v, want %#v", body, want)
+			}
+			fmt.Fprint(w, `{"code":200,"data":[{"status":"submitted","task_id":"task_nano3"}]}`)
+		case "GET /v1/tasks/task_nano3":
+			fmt.Fprint(w, `{"code":200,"data":{"id":"task_nano3","status":"completed","cost":0.6912,"result":{"images":[{"url":["https://example.com/foreground.png"]},{"url":["https://example.com/background.png"]}]}}}`)
+		default:
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	}))
+	defer upstream.Close()
+	p.base = upstream.URL
+	params := map[string]any{"resolution": "8K", "size": "1:8", "n": 2, "background": "transparent", "thinking_level": "high", "nsfw_check": true}
+	inputs := []aigc.Input{{Kind: "image", URL: "https://example.com/reference.png"}, {Kind: "image", Data: []byte("\x89PNG\r\n\x1a\n")}}
+	request := func() aigc.Request {
+		return generation(t, "gemini-nano-banana-3", "image.generate", "Separate the foreground and background", params, inputs)
+	}
+	if _, err := p.Execute(t.Context(), request(), nil); err == nil || !strings.Contains(err.Error(), "8K") || submissions.Load() != 0 {
+		t.Fatalf("8K multi-image request should fail before submission: %v, posts=%d", err, submissions.Load())
+	}
+	delete(params, "n")
+	result, err := p.Execute(t.Context(), request(), nil)
+	want := []aigc.Media{{Kind: "image", URL: "https://example.com/foreground.png"}, {Kind: "image", URL: "https://example.com/background.png"}}
+	if err != nil || submissions.Load() != 1 || !reflect.DeepEqual(result.Media, want) || !strings.Contains(string(result.Metadata), `"usd":0.6912`) {
+		t.Fatalf("unexpected result: %+v, error=%v, posts=%d", result, err, submissions.Load())
+	}
+}
+
 func TestTaskContinuationUsesVerifiedUpstreamTicket(t *testing.T) {
 	for _, fixture := range []struct {
 		source, target, originalBody, followupBody string

@@ -19,6 +19,7 @@ export const moderationModels = new Set([
   "gemini-3.1-flash-lite-image-ext",
   "gemini-nano-banana-2.1",
   "gemini-nano-banana-2.1-ext",
+  "gemini-nano-banana-3",
   "gpt-image-1",
   "gpt-image-1-official",
   "gpt-image-1.5",

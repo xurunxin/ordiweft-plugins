@@ -14,6 +14,8 @@ APIMart 接入 Ordiweft 的图像、视频、音乐、配音和语音转录入�
 
 ## 参考素材
 
+Nano Banana 3 官方版（`gemini-nano-banana-3`）支持文生图及参考图编辑。可选 1K、2K、4K、8K、思考强度和透明 PNG／不透明 JPEG，最多接入 14 张参考图，每张 20 MB。1K–4K 可请求 1–4 张，8K 每次仅请求一张。报价以公开预扣价估算，最终费用以 APIMart 按实际 Token 结算的回执为准。[APIMart 模型文档](https://docs.apimart.ai/cn/api-reference/images/gemini-nano-banana-3/generation)
+
 支持 Data URL 的模型可直接使用本地字节。要求公网链接的模型通过 APIMart 的图片、视频或音频上传接口准备本地文件，显式选择 3 天保存档。PNG、JPEG、GIF、WebP 默认单张上限 30 MB。MP4、MOV、WebM 默认单段上限 50 MB。MP3、WAV、M4A 默认单段上限 15 MB。另须满足模型参数面板中的引用数量以及模型本身的媒体规格。
 
 画布参考还受宿主的单文件上传限制和进程协议 64 MiB 帧上限约束。帧包含引用文件的 Base64 与请求字段，合计原始字节须小于约 48 MiB。
