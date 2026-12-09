@@ -58,11 +58,12 @@ async function repository(){
     ['breeze-tts-api','breeze-tts-local'].includes(name) && recipe.source.path === 'native/breeze-tts' ||
     ['higgsfield','apimart'].includes(name) && recipe.source.path === 'native/'+name)
   const comfyLibrary = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/comfyui' && recipe.source.path === 'native/comfyui'
-  const arkJimeng = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/volcengine' && recipe.source.path === 'examples/plugin-projects/ark-jimeng'
+  const nodeChannel = maintainedInRepository && publisher === 'ordiweft-migrations' &&
+   ({volcengine:'examples/plugin-projects/ark-jimeng',minimax:'examples/plugin-projects/minimax'})[name] === recipe.source.path
   const productSkills = recipe.packageId === 'ordiweft-migrations/product-skills' && (
    maintainedInRepository && recipe.source.path === `plugins/${key}/source` ||
    version === '1.0.0' && recipe.source.repository === config.hostSource.repository && recipe.source.path === 'internal/agentskills/skills')
-  requireValue((productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||arkJimeng)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
+  requireValue((productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||nodeChannel)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
   const source=await anchored(`plugins/${key}/source`)
   const descriptor=JSON.parse((await regular(path.join(source,'release.json'),1<<20)).toString('utf8'))
   requireValue(descriptor.packageId===recipe.packageId&&descriptor.version===version&&descriptor.license==='Apache-2.0','Recipe and package differ')
@@ -92,7 +93,7 @@ async function repository(){
    }
   }
   if (comfyLibrary) requireValue(descriptor.runtime === 'data' && descriptor.providerProfile === 'comfy-workflows-v1' && descriptor.generation?.id === name,'ComfyUI library contract differs')
-  if (arkJimeng) requireValue(descriptor.runtime === 'node' && descriptor.generation?.id === 'volcengine','Volcengine channel contract differs')
+  if (nodeChannel) requireValue(descriptor.runtime === 'node' && descriptor.generation?.id === name,'Node channel contract differs')
   requireValue(['data','node','process','worker'].includes(descriptor.runtime),'Runtime not installed by portable recipes')
   if(descriptor.runtime==='node'||descriptor.runtime==='process')requireValue(typeof recipe.runtimeImage==='string'&&/^sha256:[a-f0-9]{64}$/.test(recipe.runtimeImage),'Executable runtime image must be immutable')
   else requireValue(recipe.runtimeImage===undefined,'Declarative recipe cannot select a runtime image')
