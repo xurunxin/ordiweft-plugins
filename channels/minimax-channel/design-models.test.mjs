@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {subscriptionDriver,officialDriver} from './drivers.mjs';
 import {Channel} from './channel.mjs';
-import {designBody,validateDesignRequest} from './design-models.mjs';
+import {designBody,designModel,validateDesignRequest} from './design-models.mjs';
 
 const actor='a'.repeat(64);
 function request(model,parameters={},count=1){return {jobId:'original-'+model.replace(/[^A-Za-z0-9_-]/g,'-'),actor,model,channel:'subscription',prompt:'Synthetic original',count,parameters:{access:'subscription',aigc_watermark:false,...parameters},inputs:{image:[],video:[],audio:[]}};}
@@ -61,6 +61,71 @@ test('MJ reference uploads and prompt version remain bounded; ElevenLabs cannot 
  assert.throws(()=>validateDesignRequest(request('elevenlabs-music-v2',{is_instrumental:false,duration:30})));
  assert.throws(()=>validateDesignRequest(request('elevenlabs-music-v2',{is_instrumental:true,duration:2})));
  const auto=await designBody(request('elevenlabs-music-v2',{is_instrumental:true}),()=>assert.fail('audio uploaded'));assert.equal('music_length_ms'in auto,false);
+});
+
+test('Design media quotes, creates and observes each original task using its provider envelope',async()=>{
+ const audio='data:audio/mpeg;base64,c3ludGhldGlj',image='data:image/png;base64,c3ludGhldGlj';
+ const video='https://media.example/input.mp4',resultVideo='https://media.example/output.mp4',resultAudio='https://media.example/output.mp3';
+ const wan={input_mode:'reference',reference_ratio:'adaptive',duration:8,resolution:'1080P',generate_audio:false};
+ const examples=[
+  ...['wan3.0-video','wan3.0-video-prime'].map(model=>({
+   model,parameters:wan,inputs:{image:[image],video:[video],videoDurationMs:[2100],audio:[audio]},
+   submitted:{output:{task_id:'original'}},completed:{output:{task_id:'original',task_status:'SUCCEEDED',video_url:resultVideo}},
+   fields:{model,ratio:'adaptive',audio:false,reference_images:['https://media.example/image'],reference_videos:[video],reference_video_durations_ms:[2100],reference_audios:['https://media.example/audio']},
+   pricing:{model,seconds:8,has_reference_video:true,image_count:1},output:resultVideo
+  })),
+  {model:'kling-v3-omni-video',parameters:{input_mode:'reference',duration:5,mode:'4k',ratio:'16:9',sound:'on'},
+   inputs:{image:[image],video:[video],videoDurationMs:[4000]},
+   submitted:{data:{task_id:'original'}},completed:{data:{task_id:'original',task_status:'succeed',task_result:{videos:[{url:resultVideo}]}}},
+   fields:{model_name:'kling-v3-omni',duration:'5',mode:'4k',image_list:[{image_url:'https://media.example/image'}],video_list:[{video_url:video}]},
+   pricing:{model:'kling-v3-omni',resolution:'4k',seconds:5,has_reference_video:true},output:resultVideo},
+  {model:'kling-avatar',parameters:{mode:'std'},inputs:{image:[image],audio:[audio],avatarAudioDurationMs:[2410]},
+   submitted:{data:{task_id:'original'}},completed:{data:{task_id:'original',task_status:'succeed',task_result:{videos:[{url:resultVideo}]}}},
+   fields:{image:'https://media.example/image',sound_file:'https://media.example/audio',mode:'std'},
+   pricing:{model:'kling-avatar',resolution:'std',seconds:2.41,duration:2.41},output:resultVideo},
+  {model:'seed-audio-1.0',parameters:{speed:1.5,volume:0.8,pitch:-1,sample_rate:24000},inputs:{audio:[audio]},
+   submitted:{task_id:'original'},completed:{task_id:'original',status:'success',audio_url:resultAudio},
+   fields:{model:'seed-audio-1.0',text_prompt:'Synthetic original',speech_rate:50,loudness_rate:-20,pitch_rate:-1,sample_rate:24000,references:[{audio_url:'https://media.example/audio'}]},
+   pricing:{media_type:'voice',operation:'seed_audio',model:'seed-audio-1.0',seconds:50},output:resultAudio},
+  {model:'music-cover',parameters:{lyrics:' Synthetic lyrics '},inputs:{audio:[audio]},
+   submitted:{task_id:'original'},completed:{task_id:'original',status:'success',audio_url:resultAudio},
+   fields:{model:'music-cover',audio_url:'https://media.example/audio',lyrics:'Synthetic lyrics'},
+   pricing:{media_type:'music',model:'music-cover',quantity:1},output:resultAudio}
+ ];
+ for(const example of examples){
+  const {model,parameters,inputs,submitted,completed,fields,pricing,output}=example;
+  const [kind,backend,submitPath,queryPath]=designModel(model);
+  const entry={id:model,backend,...model==='kling-v3-omni-video'?{pricingId:'kling-v3-omni'}:{}};
+  const r={...request(model,parameters),inputs},calls=[];
+  const fetcher=async(url,options)=>{
+   const path=new URL(url).pathname,body=options.body&&JSON.parse(options.body);
+   calls.push({path,body});
+   const reply={
+    '/api/v1/models/config':{videoModels:[entry],audioModels:[entry]},
+    '/api/v1/credit/balance':{total_credit:100},
+    '/api/v1/models/concurrency/limits':{items:kind==='video'?[{model,total_concurrency:2}]:[]},
+    '/api/v1/models/concurrency/usage':{items:kind==='video'?[{model,used_concurrency:0}]:[]},
+    '/api/v1/credit/calculate-cost':{estimated_credits:17},
+    [submitPath]:submitted,[queryPath+'/original']:completed,
+   }[path]??(path==='/api/v1/files/upload'?{url:'https://media.example/'+body.file_prefix}:undefined);
+   assert.ok(reply,path);
+   return new Response(JSON.stringify(reply));
+  };
+  const sub=subscriptionDriver({token:'fixture',userID:'fixture',fetcher});
+  assert.equal((await sub.preflight(r)).cost,17,model);
+  assert.equal(calls.some(call=>[submitPath,'/api/v1/files/upload'].includes(call.path)),false);
+  const quote=calls.find(call=>call.path.endsWith('/calculate-cost')).body;
+  for(const [key,value]of Object.entries(pricing))assert.deepEqual(quote[key],value,model+' '+key);
+  const {receipt}=await sub.submit(r);
+  assert.equal(receipt.id,'original');
+  const body=calls.find(call=>call.path===submitPath).body;
+  for(const [key,value]of Object.entries(fields))assert.deepEqual(body[key],value,model+' '+key);
+  if(backend==='kling')assert.ok(!Object.hasOwn(body,'sound'));
+  assert.deepEqual((await sub.observe(receipt,r)).media,[{kind:kind==='video'?'video':'audio',url:output}]);
+  assert.equal(officialDriver({imageAudioKey:'fixture',videoKey:'fixture',fetcher}).supports(r),false);
+ }
+ assert.throws(()=>validateDesignRequest({...request('wan3.0-video',{...wan,duration:29}),inputs:{video:[video],videoDurationMs:[2100]}}));
+ assert.throws(()=>validateDesignRequest({...request('seed-audio-1.0',examples.at(-2).parameters),inputs:{image:[image],audio:[audio]}}));
 });
 
 test('subscription quotes use live credits and Plus annual reference without another 20 percent discount or journal writes',async t=>{

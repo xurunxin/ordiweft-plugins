@@ -1,5 +1,7 @@
 # MiniMax 独立接入包
 
+2.2.8 候选通过 0.4.5 渠道接入 Wan 3.0、Wan 3.0 Prime、可灵 3.0 Omni、可灵数字人、Seed Audio 1.0 和 MiniMax 音乐翻唱。新增模型使用 MiniMax Design 订阅。Wan 支持文生、首帧、首尾帧和混合参考。可灵 3.0 Omni 支持图像与单条视频参考，可灵数字人以图片和驱动音频生成视频。Seed Audio 接受音频或图片参考，音乐翻唱使用原曲和可选的改编歌词。新模型沿原任务 ID 查询状态与产物，提交前读取积分报价。数字人按宿主核对的原音频时长估算，需要 `connections.audio-reference-duration@1`。
+
 2.2.7 候选为标准 H3 与 H3-auto 声明参考图、视频和音频规格，要求宿主支持 `generation.reference-media-limits@1`。宿主在报价或提交前校验原素材，定位格式、大小、尺寸、单段与合计时长问题。
 
 2.2.6 候选从 H3 成片提供「用视频续写」，固定所选版本作为全能参考视频，预填可编辑的续写提示词，生成仍由 MiniMax Design 或官方 API 按常规渠道规则执行。原任务「升为 2K」沿用 768P 样片、原渠道账户与回执校验。需要支持 videoContinuationPrompt 与 fromDraft.actionLabel 的宿主。

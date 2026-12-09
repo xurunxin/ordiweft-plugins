@@ -21,7 +21,7 @@ test('one visible MiniMax entry per model prefers Design while legacy models and
  assert.ok(release.compatibility.channel.capabilities.some(c=>c.id==='channel.design-audio-reference'&&c.version===1));
 });
 
-test('only the standard H3 reference mode exposes the video port and requests protected video URLs',async()=>{
+test('reference video models declare bounded ports and request protected original URLs',async()=>{
  const release=JSON.parse(await readFile(new URL('../release.template.json',import.meta.url),'utf8'));
  const standard=release.generation.models.filter(m=>['MiniMax-H3','MiniMax-H3-auto'].includes(m.id));
  assert.equal(standard.length,2);
@@ -30,7 +30,13 @@ test('only the standard H3 reference mode exposes the video port and requests pr
   assert.equal(model.maxInputs,12);
   for(const [mode,details]of Object.entries(model.fields.input_mode.inputModes))assert.equal(details.videos.max,mode==='reference'?3:0,mode);
  }
- assert.ok(release.generation.models.filter(m=>m.id!=='MiniMax-H3-Regeneration'&&!standard.includes(m)).every(m=>!m.inputKinds.includes('video')));
+ const additional={'wan3.0-video':5,'wan3.0-video-prime':5,'kling-v3-omni-video':1};
+ for(const [id,max]of Object.entries(additional)){
+  const model=release.generation.models.find(model=>model.id===id);
+  assert.equal(model.fields.input_mode.inputModes.reference.videos.max,max);
+  assert.deepEqual(model.fields.access.enum,['subscription']);
+ }
+ assert.ok(release.generation.models.filter(m=>m.id!=='MiniMax-H3-Regeneration'&&!standard.includes(m)&&!Object.hasOwn(additional,m.id)).every(m=>!m.inputKinds.includes('video')));
  const policy=JSON.parse(await readFile(new URL('../fixtures/policies/generate.json',import.meta.url),'utf8'));
  for(const key of ['video','videoURLs'])assert.deepEqual(policy.body.inputs[key],{$host:'inputs',kind:'video',encoding:'public-url'});
 });

@@ -100,6 +100,8 @@ MiniMax 渠道 0.4.3 将官方 H3 的创建、再生和状态查询纳入同一�
 
 MiniMax 渠道 0.4.4 将上游 `2056` 报告为 `official_plan_usage_limit`。宿主可提示核对 H3 凭据对应的套餐和额度，原请求保留明确拒绝的终态。
 
+MiniMax 2.2.8 候选要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模型在订阅账号内提交和查询。数字人报价使用宿主 `connections.audio-reference-duration@1` 提供的原音频时长。接口测试覆盖报价、接受回执与原任务产物。MiniMax 官方 API 继续从渠道进程读取 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY`。
+
 TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
 
 ```sh

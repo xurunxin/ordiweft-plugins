@@ -30,7 +30,13 @@
     "nano_banana_2": "nano_banana_2",
     "midjourney-8.2": "midjourney-8.2",
     "elevenlabs-music-v2": "elevenlabs-music-v2",
-    "asr-1.0": "asr-1.0"
+    "asr-1.0": "asr-1.0",
+    "wan3.0-video": "wan3.0-video",
+    "wan3.0-video-prime": "wan3.0-video-prime",
+    "kling-v3-omni-video": "kling-v3-omni-video",
+    "seed-audio-1.0": "seed-audio-1.0",
+    "music-cover": "music-cover",
+    "kling-avatar": "kling-avatar"
   },
   "modelPointer": "/model",
   "countPointer": "/count",
@@ -245,6 +251,26 @@
         "$host": "parameter",
         "name": "source_duration_ms",
         "optional": true
+      },
+      "volume": {
+        "$host": "parameter",
+        "name": "volume",
+        "optional": true
+      },
+      "mode": {
+        "$host": "parameter",
+        "name": "mode",
+        "optional": true
+      },
+      "sound": {
+        "$host": "parameter",
+        "name": "sound",
+        "optional": true
+      },
+      "generate_audio": {
+        "$host": "parameter",
+        "name": "generate_audio",
+        "optional": true
       }
     },
     "inputs": {
@@ -267,6 +293,12 @@
         "$host": "inputs",
         "kind": "video",
         "encoding": "video-duration-ms"
+      },
+      "avatarAudioDurationMs": {
+        "$host": "inputs",
+        "kind": "audio",
+        "role": "avatar_audio",
+        "encoding": "audio-duration-ms"
       }
     }
   }

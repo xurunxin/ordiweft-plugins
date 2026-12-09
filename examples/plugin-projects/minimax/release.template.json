@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/minimax",
-  "version": "2.2.7",
+  "version": "2.2.8",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -49,6 +49,10 @@
       {
         "id": "generation.reference-media-limits",
         "version": 1
+      },
+      {
+        "id": "connections.audio-reference-duration",
+        "version": 1
       }
     ],
     "sdk": {
@@ -62,7 +66,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.4.0",
+      "minimumVersion": "0.4.5",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -158,7 +162,7 @@
     "apiVersion": 2,
     "id": "minimax",
     "name": "MiniMax",
-    "version": "2.2.7",
+    "version": "2.2.8",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -5171,6 +5175,746 @@
             ]
           }
         }
+      },
+      {
+        "id": "wan3.0-video",
+        "label": "Wan 3.0",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 20,
+        "prompt": {
+          "label": "视频提示词",
+          "required": false,
+          "maxLength": 2500
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference"
+            ],
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                }
+              }
+            },
+            "optionLabels": {
+              "text": "文生视频",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全能参考"
+            }
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒）",
+            "default": 5,
+            "minimum": 2,
+            "maximum": 30,
+            "control": "duration"
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "1080P",
+            "enum": [
+              "480P",
+              "720P",
+              "1080P"
+            ],
+            "control": "resolution"
+          },
+          "ratio": {
+            "type": "string",
+            "label": "画面比例",
+            "default": "16:9",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "control": "ratio",
+            "visibleWhen": {
+              "input_mode": "text"
+            }
+          },
+          "reference_ratio": {
+            "type": "string",
+            "label": "画面比例",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "control": "ratio",
+            "visibleWhen": {
+              "input_mode": "reference"
+            }
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成声音",
+            "default": true
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 10485760
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 67108864,
+            "minDurationMs": 1000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15728640,
+            "minDurationMs": 1000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
+        },
+        "usageNote": "视频参考或续写时使用自适应比例。参考视频与输出合计最多 30 秒。"
+      },
+      {
+        "id": "wan3.0-video-prime",
+        "label": "Wan 3.0 Prime",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 20,
+        "prompt": {
+          "label": "视频提示词",
+          "required": false,
+          "maxLength": 2500
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference"
+            ],
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                }
+              }
+            },
+            "optionLabels": {
+              "text": "文生视频",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全能参考"
+            }
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒）",
+            "default": 5,
+            "minimum": 2,
+            "maximum": 30,
+            "control": "duration"
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "1080P",
+            "enum": [
+              "480P",
+              "720P",
+              "1080P"
+            ],
+            "control": "resolution"
+          },
+          "ratio": {
+            "type": "string",
+            "label": "画面比例",
+            "default": "16:9",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "control": "ratio",
+            "visibleWhen": {
+              "input_mode": "text"
+            }
+          },
+          "reference_ratio": {
+            "type": "string",
+            "label": "画面比例",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ],
+            "control": "ratio",
+            "visibleWhen": {
+              "input_mode": "reference"
+            }
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成声音",
+            "default": true
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 10485760
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 67108864,
+            "minDurationMs": 1000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15728640,
+            "minDurationMs": 1000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
+        },
+        "usageNote": "视频参考或续写时使用自适应比例。参考视频与输出合计最多 30 秒。"
+      },
+      {
+        "id": "kling-v3-omni-video",
+        "label": "可灵 3.0 Omni",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video"
+        ],
+        "maxInputs": 7,
+        "prompt": {
+          "label": "视频提示词",
+          "required": true,
+          "maxLength": 2500
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "reference"
+            ],
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 7
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "text": "文生视频",
+              "reference": "图片或视频参考"
+            }
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒）",
+            "default": 5,
+            "minimum": 3,
+            "maximum": 15,
+            "control": "duration"
+          },
+          "ratio": {
+            "type": "string",
+            "label": "画面比例",
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1"
+            ],
+            "control": "ratio"
+          },
+          "mode": {
+            "type": "string",
+            "label": "清晰度",
+            "default": "pro",
+            "enum": [
+              "std",
+              "pro",
+              "4k"
+            ],
+            "optionLabels": {
+              "std": "标准",
+              "pro": "专业",
+              "4k": "4K"
+            }
+          },
+          "sound": {
+            "type": "string",
+            "label": "生成声音",
+            "default": "off",
+            "enum": [
+              "on",
+              "off"
+            ],
+            "optionLabels": {
+              "on": "开启",
+              "off": "关闭"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 10485760
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4"
+            ],
+            "maxBytes": 67108864,
+            "maxDurationMs": 15000,
+            "maxSidePixels": 2160
+          }
+        },
+        "usageNote": "可使用 7 张参考图，或 1 条参考视频加最多 4 张参考图。使用参考视频时由模型决定音轨。"
+      },
+      {
+        "id": "kling-avatar",
+        "label": "可灵数字人",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "audio"
+        ],
+        "maxInputs": 2,
+        "inputRoles": {
+          "portrait": {
+            "kind": "image",
+            "label": "人物图片",
+            "required": true
+          },
+          "avatar_audio": {
+            "kind": "audio",
+            "label": "驱动音频",
+            "required": true
+          }
+        },
+        "prompt": {
+          "label": "表演提示词",
+          "required": false,
+          "maxLength": 2500
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "mode": {
+            "type": "string",
+            "label": "清晰度",
+            "default": "std",
+            "enum": [
+              "std",
+              "pro"
+            ],
+            "optionLabels": {
+              "std": "标准",
+              "pro": "专业"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 10485760
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15728640
+          }
+        },
+        "usageNote": "连接人物图片和驱动音频，视频时长由原音频决定。"
+      },
+      {
+        "id": "seed-audio-1.0",
+        "label": "Seed Audio 1.0",
+        "capability": "speech.generate",
+        "inputKinds": [
+          "image",
+          "audio"
+        ],
+        "maxInputs": 3,
+        "prompt": {
+          "label": "语音文本或音频描述",
+          "required": true,
+          "maxLength": 3000
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "speed": {
+            "type": "number",
+            "label": "语速",
+            "default": 1,
+            "minimum": 0.5,
+            "maximum": 2,
+            "step": 0.1
+          },
+          "volume": {
+            "type": "number",
+            "label": "音量",
+            "default": 1,
+            "minimum": 0.5,
+            "maximum": 2,
+            "step": 0.1
+          },
+          "pitch": {
+            "type": "integer",
+            "label": "音调",
+            "default": 0,
+            "minimum": -12,
+            "maximum": 12
+          },
+          "sample_rate": {
+            "type": "integer",
+            "label": "采样率",
+            "default": 24000,
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "maxBytes": 10485760
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 10485760,
+            "maxDurationMs": 30000
+          }
+        },
+        "usageNote": "任选 1 张参考图或最多 3 段参考音频，每段最长 30 秒。"
+      },
+      {
+        "id": "music-cover",
+        "label": "MiniMax 音乐翻唱",
+        "capability": "music.generate",
+        "inputKinds": [
+          "audio"
+        ],
+        "maxInputs": 1,
+        "inputRoles": {
+          "source_audio": {
+            "kind": "audio",
+            "label": "原曲音频",
+            "required": true
+          }
+        },
+        "prompt": {
+          "label": "翻唱风格",
+          "required": false,
+          "maxLength": 2000
+        },
+        "fields": {
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "enum": [
+              "subscription"
+            ],
+            "default": "subscription",
+            "optionLabels": {
+              "subscription": "MiniMax Design 订阅"
+            }
+          },
+          "lyrics": {
+            "type": "string",
+            "label": "改编歌词",
+            "control": "textarea",
+            "maxLength": 4000
+          }
+        },
+        "referenceMedia": {
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/x-wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15728640
+          }
+        },
+        "usageNote": "连接一段原曲音频，可填写风格和改编歌词。"
       }
     ],
     "scheduling": {
