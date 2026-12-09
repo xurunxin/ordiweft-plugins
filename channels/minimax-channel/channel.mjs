@@ -30,7 +30,8 @@ export class Channel{
    db.exec('PRAGMA synchronous=FULL; CREATE TABLE IF NOT EXISTS observations(job TEXT NOT NULL,sequence INTEGER NOT NULL,body TEXT NOT NULL,digest TEXT NOT NULL,PRIMARY KEY(job,sequence))');
    channel=new Channel(db,mutex,drivers);
    channel.subscriptionSettings=await SubscriptionSettings.open(root,subscriptionConcurrency);channel.subscriptionBalances=new SubscriptionBalances(root);
-   for(const row of db.prepare('SELECT job,sequence,body,digest FROM observations ORDER BY job,sequence').all()){
+   // A mature journal can be larger than the Node heap. Keep one row at a time.
+   for(const row of db.prepare('SELECT job,sequence,body,digest FROM observations ORDER BY job,sequence').iterate()){
     const record=JSON.parse(row.body),prior=channel.records.get(row.job);
     if(record.version!==1||record.id!==row.job||record.sequence!==row.sequence||hash(row.body)!==row.digest||record.sequence!==(prior?.sequence??0)+1||record.previous!==(prior?.journalHash??null)||record.digest!==(prior?.digest??hash(canonical(record.request))))throw new ChannelError('invalid_journal');
     for(const field of stableFields)if(!Object.hasOwn(record,field)&&prior&&Object.hasOwn(prior,field))record[field]=prior[field];
