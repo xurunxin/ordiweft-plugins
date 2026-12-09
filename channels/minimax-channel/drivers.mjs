@@ -326,7 +326,9 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
     }
     if(!found)return {available:false,reason:'subscription_voice_unavailable'};
    }
-   const options=kind==='video'?{resolution:p.resolution,duration:p.duration,aspect_ratio:videoRatio(p),mode:p.mode,sound:p.sound}:
+   const backend=design?.[1];
+   const aspectRatio=backend==='kling'?p.ratio:backend==='kling_avatar'?undefined:videoRatio(p);
+   const options=kind==='video'?{resolution:p.resolution,duration:p.duration,aspect_ratio:aspectRatio,mode:p.mode,sound:p.sound}:
     kind==='image'?{resolution:p.resolution??p.area,aspect_ratio:designImageRatio(p,bucket)}:{duration:p.duration};
    for(const [name,value]of Object.entries(options)){
     if(value==null)continue;
@@ -353,9 +355,13 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
    if(!Array.isArray(limits.items)||!Array.isArray(usage.items)||limits.items.some(x=>!x||typeof x.model!=='string')||usage.items.some(x=>!x||typeof x.model!=='string'))throw new ChannelError('subscription_capacity_unknown');
    const matchedLimits=limits.items.filter(x=>x.model===bucket),matchedUsage=usage.items.filter(x=>x.model===bucket);
    const limit=matchedLimits[0]?.total_concurrency,used=matchedUsage[0]?.used_concurrency;
-   // Design currently publishes task limits for video, but no quota entries for audio.
-   // A malformed response or missing advertised video quota is never "unlimited".
-   if(matchedLimits.length>1||matchedUsage.length>1||kind==='video'&&limit===undefined||matchedLimits.length&&(!Number.isSafeInteger(limit)||limit<0||!Number.isSafeInteger(used)||used<0)||matchedUsage.length&&(!Number.isSafeInteger(used)||used<0))throw new ChannelError('subscription_capacity_unknown');
+   // These Design video models have usage rows but no per-model limit row.
+   // The channel-wide subscription limit still applies when no model limit is published.
+   const withoutModelLimit=backend==='wan_i2v'||backend==='kling'||backend==='kling_avatar';
+   if(matchedLimits.length>1||matchedUsage.length>1||
+    kind==='video'&&(!matchedUsage.length||!withoutModelLimit&&!matchedLimits.length)||
+    matchedLimits.length&&(!Number.isSafeInteger(limit)||limit<0||!Number.isSafeInteger(used)||used<0)||
+    matchedUsage.length&&(!Number.isSafeInteger(used)||used<0))throw new ChannelError('subscription_capacity_unknown');
    return {available:true,bucket,balance,cost:estimated,limit:limit??null,used:used??0};
   },
   async submit(r){

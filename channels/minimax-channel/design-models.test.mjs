@@ -103,7 +103,7 @@ test('Design media quotes, creates and observes each original task using its pro
    const reply={
     '/api/v1/models/config':{videoModels:[entry],audioModels:[entry]},
     '/api/v1/credit/balance':{total_credit:100},
-    '/api/v1/models/concurrency/limits':{items:kind==='video'?[{model,total_concurrency:2}]:[]},
+    '/api/v1/models/concurrency/limits':{items:[{model:'MiniMax-H3',total_concurrency:5}]},
     '/api/v1/models/concurrency/usage':{items:kind==='video'?[{model,used_concurrency:0}]:[]},
     '/api/v1/credit/calculate-cost':{estimated_credits:17},
     [submitPath]:submitted,[queryPath+'/original']:completed,
@@ -112,7 +112,9 @@ test('Design media quotes, creates and observes each original task using its pro
    return new Response(JSON.stringify(reply));
   };
   const sub=subscriptionDriver({token:'fixture',userID:'fixture',fetcher});
-  assert.equal((await sub.preflight(r)).cost,17,model);
+  const available=await sub.preflight(r);
+  assert.equal(available.cost,17,model);
+  assert.equal(available.limit,null,model);
   assert.equal(calls.some(call=>[submitPath,'/api/v1/files/upload'].includes(call.path)),false);
   const quote=calls.find(call=>call.path.endsWith('/calculate-cost')).body;
   for(const [key,value]of Object.entries(pricing))assert.deepEqual(quote[key],value,model+' '+key);
