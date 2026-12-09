@@ -41,6 +41,7 @@ const videoRatio=p=>p.input_mode==='text'?p.ratio:p.reference_ratio??'adaptive';
 const designImageRatio=(p,model)=>p.aspect_ratio==='auto'&&!designModel(model)?undefined:p.aspect_ratio;
 const officialRejectionCodes={
  1002:'official_rate_limited',1004:'official_authentication_failed',1008:'official_insufficient_balance',
+ 2056:'official_plan_usage_limit',
  1045:'official_concurrency_limited',2013:'official_invalid_parameters',2061:'official_feature_unavailable',2153:'official_music_access_denied'
 };
 const officialHTTPRejections={

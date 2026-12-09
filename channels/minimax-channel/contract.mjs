@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-export const version='0.4.3';
+export const version='0.4.4';
 export const hash=value=>createHash('sha256').update(value).digest('hex');
 export function canonical(value){
  if(Array.isArray(value))return '['+value.map(v=>canonical(v)??'null').join(',')+']';
