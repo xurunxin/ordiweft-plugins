@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "task-brief",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/task-brief/SKILL.md"
+  }
+}
