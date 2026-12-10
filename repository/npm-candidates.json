@@ -235,6 +235,15 @@
       "target": "packages/ordiweft-migrations/minimax/2.2.8/5fcc45388ae95a424a33acf230271dc45b86f56b3fa6f2c6381be900a139fec3.zip",
       "sha256": "3cfacdf7e4d47e6ed05d6d9e252f3b19e167b91159df32b7f9233d034c9a7fc6",
       "bytes": 43273
+    },
+    {
+      "packageId": "ordiweft-migrations/minimax",
+      "version": "2.2.9",
+      "npmPackage": "@daoxialiuren/ordiweft-minimax",
+      "releaseDigest": "0f223cebfeccf376a246dd28e4160a735f4a5ec8bb95599b2665d9c1079ba189",
+      "target": "packages/ordiweft-migrations/minimax/2.2.9/0f223cebfeccf376a246dd28e4160a735f4a5ec8bb95599b2665d9c1079ba189.zip",
+      "sha256": "439d92ded8c632df2345e803993ed7f700032a2d99f81134f47a03e074b1cb8c",
+      "bytes": 43390
     }
   ],
   "revision": null

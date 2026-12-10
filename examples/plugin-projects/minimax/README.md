@@ -1,5 +1,7 @@
 # MiniMax 独立接入包
 
+2.2.9 为标准 H3 和 H3-auto 声明 7,000 字符提示词上限，画布在发送前显示实际字符数与上限。该数值与 MiniMax 官方 API 文档和 MiniMax Design 的 H3 模型目录一致。[MiniMax 视频生成文档](https://platform.minimax.cn/docs/guides/video-generation)
+
 2.2.8 候选通过 0.4.5 渠道接入 Wan 3.0、Wan 3.0 Prime、可灵 3.0 Omni、可灵数字人、Seed Audio 1.0 和 MiniMax 音乐翻唱。新增模型使用 MiniMax Design 订阅。Wan 支持文生、首帧、首尾帧和混合参考。可灵 3.0 Omni 支持图像与单条视频参考，可灵数字人以图片和驱动音频生成视频。Seed Audio 接受音频或图片参考，音乐翻唱使用原曲和可选的改编歌词。新模型沿原任务 ID 查询状态与产物，提交前读取积分报价。数字人按宿主核对的原音频时长估算，需要 `connections.audio-reference-duration@1`。
 
 2.2.7 候选为标准 H3 与 H3-auto 声明参考图、视频和音频规格，要求宿主支持 `generation.reference-media-limits@1`。宿主在报价或提交前校验原素材，定位格式、大小、尺寸、单段与合计时长问题。
