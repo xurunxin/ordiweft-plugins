@@ -124,12 +124,17 @@ export class Channel{
     }
     return subscriptionQuote(q.cost,{ratePlan:sub.ratePlan});
    }
-   if(route==='subscription'||!this.subscriptionSettings.get().autoApiFallback||!quotaBlock(reason))return unknown('subscription');
+   if(!await this.usesAPI(route,reason,request))return unknown('subscription');
   }
   const api=this.drivers.api;
   if(!api||!api.quote||!await api.supports(request))return unknown('api');
   const q=await api.quote(request);
   return q?.known?{supported:true,...q,route:'api',observedAt:Date.now(),expiresAt:Date.now()+60000}:unknown('api');
+ }
+ async usesAPI(route,reason,request){
+  if(route!=='auto')return false;
+  if(reason==='subscription_model_unavailable')return !!await this.drivers.api?.supports(request);
+  return this.subscriptionSettings.get().autoApiFallback&&quotaBlock(reason);
  }
  async submit(request,acknowledge){
   if(this.closing)throw new ChannelError('channel_closing');
@@ -168,7 +173,7 @@ export class Channel{
     record=this.save(record,{quote,modelBucket:quote.bucket});
     const blocked=this.subscriptionBlockReason(quote);
     if(blocked){
-     if(!autoApiFallback||!quotaBlock(blocked))throw new ChannelError(blocked);
+     if(!await this.usesAPI(route,blocked,request))throw new ChannelError(blocked);
      route='api';reason=blocked;
     }else{
      route='subscription';reason='subscription_preferred';

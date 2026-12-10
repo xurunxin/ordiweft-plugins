@@ -12,6 +12,29 @@ function request(id){return {jobId:id,actor,model:'seedance',prompt:'fixture',pa
 function driver(identity){return {identity,supports:()=>true,quote:async()=>({known:true,affordable:true}),submit:async()=>({receipt:{id:'original'}}),observe:async()=>({state:'running'})};}
 async function fixture(t,drivers,limit=1){const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-channel-'));const c=await Channel.open({root,drivers,cliConcurrency:limit});t.after(()=>c.close());return c;}
 
+test('Ark auto routes a model absent from the bound CLI catalog to API before any CLI effect',async t=>{
+ let sameSpace=true,submits=0;
+ const cli=cliProtocol({stateRoot:'',identity:'cli',watermark:true,teamId:'0',verifyAccount:async()=>{},command:async args=>{
+  assert.equal(args[0],'model');
+  return {status:'error',context:{teamId:sameSpace?'0':'other'},data:null,error:{
+   code:'INVALID_ARGUMENT',retryable:false,message:`unknown or disabled model "${args[3]}"; use model list`,
+  }};
+ }});
+ const api=driver('api');
+ api.quote=()=>({known:true,currency:'CNY',amount:3,expiresAt:Date.now()+60000});
+ api.submit=async()=>{submits++;return {receipt:{id:'original'}};};
+ const c=await fixture(t,{cli,api});
+ for(const [model,parameters] of [['doubao-seedance-2-5-flash-261115',{}],['doubao-seedream-5-5-261028',{size:'1.5K',aspect_ratio:'1:1'}]]){
+  const auto={...request(model),model,inputs:{},parameters};
+  assert.equal((await c.quote(auto)).route,'api');
+  assert.equal((await c.submit(auto)).route,'api');
+  assert.equal((await c.submit({...auto,jobId:model+'-cli',channel:'cli'})).errorCode,'cli_model_unavailable');
+ }
+ sameSpace=false;
+ assert.equal((await c.submit({...request('wrong-space'),model:'doubao-seedance-2-5-flash-261115',inputs:{}})).errorCode,'cli_model_description_unavailable');
+ assert.equal(submits,2);
+});
+
 test('Ark API contention does not consume a subscription slot',async t=>{
  const api=driver('api'),cli=driver('cli');
  let calls=0;

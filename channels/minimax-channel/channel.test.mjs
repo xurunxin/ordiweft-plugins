@@ -297,19 +297,33 @@ for(const [name,quote,code]of [
  assert.deepEqual(f.calls,['api:'+name,'api-query']);
 });
 
-for(const [name,quote,code]of [
- ['unsupported',{available:false,reason:'subscription_model_unavailable'},'subscription_model_unavailable'],
- ['not-configured',null,'subscription_unconfigured'],
-])test(name+' cannot switch to the official route',async t=>{
+test('an API-only model quotes and submits on API even when quota fallback is disabled',async t=>{
+ const f=await fixture(t,{quote:{available:false,reason:'subscription_model_unavailable'}});
+ f.drivers.api.quote=()=>({known:true,currency:'CNY',amount:3});
+ const auto={...request('api-only'),model:'MiniMax-H3-Lite-auto'};
+ assert.equal((await f.channel.quote(auto)).route,'api');
+ assert.equal((await f.channel.submit(auto)).route,'api');
+ await f.channel.observe(auto.jobId);
+ const explicit={...auto,jobId:'explicit',channel:'subscription'};
+ assert.equal((await f.channel.submit(explicit)).errorCode,'subscription_model_unavailable');
+ f.drivers.api.supports=()=>false;
+ assert.equal((await f.channel.submit({...auto,jobId:'no-api'})).errorCode,'subscription_model_unavailable');
+ assert.deepEqual(f.calls,['api:api-only','api-query']);
+});
+
+for(const [name,reason]of [['not-configured','subscription_unconfigured'],['unknown-catalog','subscription_catalog_unavailable']]){
+ test(name+' cannot switch to the official route',async t=>{
+ const quote=name==='not-configured'?null:{available:false,reason};
  const f=await fixture(t,{quote,autoApiFallback:true});
  if(!quote)delete f.drivers.subscription;
  f.drivers.api.quote=()=>assert.fail('official quote must not run');
  assert.equal((await f.channel.quote(request(name))).route,'subscription');
  const refused=await f.channel.submit(request(name));
  assert.equal(refused.submission,'not_submitted');
- assert.equal(refused.errorCode,code);
+ assert.equal(refused.errorCode,reason);
  assert.deepEqual(f.calls,[]);
-});
+ });
+}
 
 test('a zero-cost Design quote with a zero balance stays on Design',async t=>{
  const f=await fixture(t,{quote:{balance:0,cost:0}});

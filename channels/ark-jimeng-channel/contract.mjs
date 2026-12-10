@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.16';
+export const channelVersion='0.5.17';
 export const seedAudioModel='seed-audio-1.0';
 export const seedAudio15Model='doubao-seed-audio-1-5-261128';
 export const isSeedAudio=model=>model===seedAudioModel||model===seedAudio15Model;

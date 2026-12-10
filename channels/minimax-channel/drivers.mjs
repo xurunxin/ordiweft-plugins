@@ -312,9 +312,10 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
   },
   async preflight(r,{knownVoiceIDs=[]}={}){
    if(!compatible(r))return {available:false,reason:'voice_scope_incompatible'};
-   try{await this.validate(r);}catch(error){if(!(error instanceof ChannelError))throw error;return {available:false,reason:error.code};}
+   if(modelID(r)==='MiniMax-H3-Regeneration')return {available:false,reason:'subscription_model_unavailable'};
    const item=await mapped(r);
    if(!item)return {available:false,reason:'subscription_model_unavailable'};
+   try{await this.validate(r);}catch(error){if(!(error instanceof ChannelError))throw error;return {available:false,reason:error.code};}
    const kind=capability(r),p=r.parameters??{},bucket=modelID(r),design=designModel(bucket);
    const originalVoice=voice(r),known=originalVoice?.channel==='subscription'&&originalVoice.account===identity&&knownVoiceIDs.includes(originalVoice.id);
    if(kind==='speech'&&!design&&!known&&!catalogOptions(item,'voice_id')?.includes(selectedVoice(r))){
