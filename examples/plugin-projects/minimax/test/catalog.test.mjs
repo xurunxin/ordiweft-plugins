@@ -21,11 +21,12 @@ test('one visible MiniMax entry per model prefers Design while legacy models and
  assert.ok(release.compatibility.channel.capabilities.some(c=>c.id==='channel.design-audio-reference'&&c.version===1));
 });
 
-test('reference video models declare bounded ports and request protected original URLs',async()=>{
+test('reference video models declare bounded prompts and ports and request protected original URLs',async()=>{
  const release=JSON.parse(await readFile(new URL('../release.template.json',import.meta.url),'utf8'));
  const standard=release.generation.models.filter(m=>['MiniMax-H3','MiniMax-H3-auto'].includes(m.id));
  assert.equal(standard.length,2);
  for(const model of standard){
+  assert.equal(model.prompt.maxLength,7000,model.id);
   assert.ok(model.inputKinds.includes('video'));
   assert.equal(model.maxInputs,12);
   for(const [mode,details]of Object.entries(model.fields.input_mode.inputModes))assert.equal(details.videos.max,mode==='reference'?3:0,mode);

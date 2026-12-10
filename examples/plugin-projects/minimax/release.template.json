@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/minimax",
-  "version": "2.2.8",
+  "version": "2.2.9",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -162,7 +162,7 @@
     "apiVersion": 2,
     "id": "minimax",
     "name": "MiniMax",
-    "version": "2.2.8",
+    "version": "2.2.9",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -3295,7 +3295,7 @@
         "prompt": {
           "label": "提示词",
           "required": true,
-          "maxLength": 20000
+          "maxLength": 7000
         },
         "id": "MiniMax-H3",
         "videoContinuationPrompt": "Continue the action from the end of <Video 1>. Keep the scene, subjects, and camera direction consistent.",
@@ -3534,7 +3534,7 @@
         "prompt": {
           "label": "提示词",
           "required": true,
-          "maxLength": 20000
+          "maxLength": 7000
         },
         "id": "MiniMax-H3-auto",
         "videoContinuationPrompt": "Continue the action from the end of <Video 1>. Keep the scene, subjects, and camera direction consistent.",
