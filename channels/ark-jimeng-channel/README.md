@@ -1,5 +1,7 @@
 # 独立方舟 / 即梦渠道服务
 
+0.5.17 在自动模式中识别固定即梦空间明确返回的「模型未知或已停用」，由可用的方舟 API 处理该请求。只读报价与实际提交使用同样的判断。显式指定即梦时显示模型不可用，查询错误及空间不符时保留错误。
+
 0.5.15 新增 Seed Audio 1.5 方舟中国区 API。开通模型后将 `doubao-seed-audio-1-5-261128` 加入现有 `models`，沿用 `ARK_API_KEY` 或 `VOLCENGINE_API_KEY`。使用插件 2.2.4 候选的独立输入映射和 `channel.seed-audio-1-5@1` 协商。渠道保存原请求 ID、音轨顺序、短期取件地址及官方计费用量毫秒值。宿主从原观察回执转存音轨。链接过期或同步响应丢失时沿用原回执，提交仅一次。视频素材通过宿主签发的 HTTPS CDN 原件地址传给方舟。[方舟接入文档](https://ark.volcengine.com/region:cn-beijing/docs/seed-audio-1-5)
 
 0.5.14 支持由管理员为已配置的即梦 CLI 启用 `cli.recoverAccountAfterStartup`。渠道先提供明确选择火山 API 的操作及 Seed Audio 服务。即梦账号未就绪时会拒绝自动或 CLI 路由，保留原回执和账号绑定，同时定期执行只读账号检测。重新授权后通过检测才恢复即梦路由。

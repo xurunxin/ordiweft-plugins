@@ -142,7 +142,13 @@ export function arkDriver(key,models,{fetcher=fetch}={}){
   identity,
   accountConnections:key?[{purpose:'ark-api',id:identity}]:[],
   accountPurpose:()=> 'ark-api',
-  supports:r=>!!key&&models.includes(r.model)&&!(inputs(r).video??[]).some((x,i)=>!(inputs(r).videoURLs?.[i]||x).startsWith('https://')),
+  supports(r,{explain=false}={}){
+   const unavailable=!key?'api_credentials_unconfigured':
+    !models.includes(r.model)?'api_model_unconfigured':
+    (inputs(r).video??[]).some((x,i)=>!(inputs(r).videoURLs?.[i]||x).startsWith('https://'))?'api_video_url_unavailable':null;
+   if(unavailable&&explain)throw new ChannelError(unavailable);
+   return !unavailable;
+  },
   validate(r){ return r.model===seedAudio15Model?buildSeedAudio15Body(r):buildArkBody(r); },
   async quote(r){
    if(r.model===seedAudio15Model||!await this.supports(r)||r.sourceJob||(r.count??1)!==1)return {known:false};
@@ -248,12 +254,21 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
  function assertDraftDeadline(r){
   if(!Number.isFinite(r.originalDraft?.expiresAt)||Date.now()>=r.originalDraft.expiresAt)throw new ChannelError('cli_original_draft_expired');
  }
+ async function describeModel(model){
+  await verifyAccount();
+  return command(['model','describe','--model-id',model]);
+ }
+ function modelUnavailable(response,model){
+  return response?.status==='error'&&response.context?.teamId===teamId&&response.data==null&&
+    response.error?.code==='INVALID_ARGUMENT'&&response.error.retryable===false&&
+    response.error.message===`unknown or disabled model "${model}"; use model list`;
+ }
  async function videoOptions(r,unsupported=()=>null){
   const p=r.parameters??{},model=cliModel(r);
   if(!model)return null;
   if(Object.keys(p).some(k=>!['duration','ratio','resolution','draft','seed','input_mode','watermark'].includes(k))||p.input_mode&&!['text','reference','reference_image'].includes(p.input_mode))return unsupported('cli_video_mode_unsupported');
-  await verifyAccount();
-  const out=await command(['model','describe','--model-id',model]),s=out.data,d=s?.durations;
+  const out=await describeModel(model),s=out.data,d=s?.durations;
+  if(modelUnavailable(out,model))return unsupported('cli_model_unavailable');
   if(out.status!=='success')throw new ChannelError('cli_model_description_unavailable');
   if(s?.modelId!==model||s.type!=='video'||s.team_id!==teamId)throw new ChannelError('cli_model_description_mismatch');
   if(!d||!['min','max','step','default'].every(k=>Number.isSafeInteger(d[k]))||d.min<1||d.max<d.min||d.step<1||d.default<d.min||d.default>d.max||(d.default-d.min)%d.step!==0)throw new ChannelError('cli_model_duration_limits_invalid');
@@ -297,15 +312,17 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   // part of this protocol, keep such requests on the existing official API.
   async supports(r,{explain=false}={}){
    const unsupported=code=>{if(explain)throw new ChannelError(code);return false;};
-   if(!cliModel(r))return unsupported('cli_model_unavailable');
+   const model=cliModel(r);
+   if(!model)return unsupported('cli_model_unavailable');
    if((r.count??1)!==1)return unsupported('cli_count_unsupported');
    if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)return unsupported('cli_video_mode_unsupported');
    if(r.parameters?.watermark!==undefined&&r.parameters.watermark!==watermark)return unsupported('cli_watermark_unsupported');
    if(r.sourceJob)return r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
    if(video(r))return !!await videoOptions(r,unsupported);
    const options=cliImageOptions(r);if(!options)return false;
-   await verifyAccount();const response=await command(['model','describe','--model-id',cliModel(r)]),spec=response.data;
-   if(response.status!=='success'||spec?.modelId!==cliModel(r)||spec.type!=='image'||spec.team_id!==teamId||!Array.isArray(spec.resolutions)||!Array.isArray(spec.ratios))throw new ChannelError('cli_capabilities_unknown');
+   const response=await describeModel(model),spec=response.data;
+   if(modelUnavailable(response,model))return unsupported('cli_model_unavailable');
+   if(response.status!=='success'||spec?.modelId!==model||spec.type!=='image'||spec.team_id!==teamId||!Array.isArray(spec.resolutions)||!Array.isArray(spec.ratios))throw new ChannelError('cli_capabilities_unknown');
    return spec.resolutions.includes(options.resolution)&&(options.ratio?spec.ratios.includes(options.ratio):spec.ratioOptional===true)&&(inputs(r).image??[]).length<=imageReferenceLimit(spec);
   },
   async validate(r){if(r.sourceJob)await finalReady(r);if(video(r))await quotedVideoOptions(r);},

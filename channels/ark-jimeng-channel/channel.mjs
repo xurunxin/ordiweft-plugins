@@ -265,8 +265,8 @@ export class Channel {
         }
       } else if(route==='cli') {
         if(!this.drivers.cli)throw new ChannelError('cli_not_configured');
-        if(this.subscriptionActive()>=this.limit) throw new ChannelError('cli_capacity');
         if(!await this.drivers.cli.supports(request,{explain:true}))throw new ChannelError('cli_requested_mode_unsupported');
+        if(this.subscriptionActive()>=this.limit) throw new ChannelError('cli_capacity');
         const quote=await this.drivers.cli.quote(request);
         record=await this.save(record,{quote});
         if(quote?.finalNode)record=await this.save(record,{route:'cli',account:this.drivers.cli.identity,finalNode:quote.finalNode});
@@ -278,7 +278,7 @@ export class Channel {
         }
       }
       const driver=this.driverFor(route,request.model);
-      if(!driver||!await driver.supports(request)) throw new ChannelError(route==='api'?'api_channel_unavailable':'cli_requested_mode_unsupported');
+      if(!driver||!await driver.supports(request,{explain:true})) throw new ChannelError(route==='api'?'api_channel_unavailable':'cli_requested_mode_unsupported');
       await driver.validate?.(request);
       if(route==='cli'){
         await this.reviews?.release(record.id);
