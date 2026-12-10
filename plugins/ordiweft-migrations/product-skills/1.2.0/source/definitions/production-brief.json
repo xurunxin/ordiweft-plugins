@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-brief",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-brief/SKILL.md"
+  }
+}
