@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/minimax",
+  "releaseVersion": "2.2.9",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "af2882735736ed1347c0ef93518c88a36e8f33ad",
+    "path": "examples/plugin-projects/minimax"
+  },
+  "runtimeImage": "sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54"
+}
