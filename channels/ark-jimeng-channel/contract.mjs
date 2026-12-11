@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.17';
+export const channelVersion='0.5.18';
+export const happyWanModel='happywan';
 export const seedAudioModel='seed-audio-1.0';
 export const seedAudio15Model='doubao-seed-audio-1-5-261128';
 export const isSeedAudio=model=>model===seedAudioModel||model===seedAudio15Model;
@@ -18,6 +19,7 @@ const serviceCapabilities=['channel.completed-video-receipt','channel.completed-
 const offered={version:1,implementationVersion:channelVersion,capabilities:Object.freeze([...capabilities,...serviceCapabilities])};
 export const channelAdvertisement=Object.freeze({...offered,profile:createHash('sha256').update(canonical(offered)).digest('hex')});
 export const readerRequirement=Object.freeze({version:1,minimumVersion:'0.5.2',capabilities});
+export const happyWanReaderRequirement=Object.freeze({...readerRequirement,minimumVersion:'0.5.18'});
 export const audioReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5.13',
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio')])});
 export const audio15ReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5.15',

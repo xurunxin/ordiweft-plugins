@@ -2,14 +2,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {audio15ReaderRequirement,audioReaderRequirement,canonical,channelVersion,isSeedAudio,maxAudioBytes,readerRequirement,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
+import {audio15ReaderRequirement,audioReaderRequirement,canonical,channelVersion,happyWanModel,happyWanReaderRequirement,isSeedAudio,maxAudioBytes,readerRequirement,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const observationRequest=({inputs,...original})=>original;
 const terminal = state => ['done','failed','rejected'].includes(state);
-const videoModel=model=>typeof model==='string'&&model.includes('seedance');
+const videoModel=model=>model===happyWanModel||typeof model==='string'&&model.includes('seedance');
 export class ChannelError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
@@ -113,7 +113,8 @@ export class Channel {
   async save(record,change) {
     const previous=record.sequence?this.recordHashes.get(record):null;
     if(record.sequence&&!previous)throw new ChannelError('invalid_journal');
-    const reader=record.request.model===seedAudio15Model?audio15ReaderRequirement:record.request.model===seedAudioModel?audioReaderRequirement:readerRequirement;
+    const reader=record.request.model===happyWanModel?happyWanReaderRequirement:
+      record.request.model===seedAudio15Model?audio15ReaderRequirement:record.request.model===seedAudioModel?audioReaderRequirement:readerRequirement;
     const next={...record,...change,version:3,reader,sequence:(record.sequence??0)+1,previous,observedAt:new Date().toISOString()};
     const directory=path.join(this.root,hash(next.id)); await fs.mkdir(directory,{recursive:true,mode:0o700});
     if((await fs.lstat(directory)).isSymbolicLink()||path.resolve(await fs.realpath(directory)).toLowerCase()!==path.resolve(directory).toLowerCase()) throw new ChannelError('unsafe_journal');
@@ -171,6 +172,10 @@ export class Channel {
     let route=request.channel??'auto';
     if(!['auto','cli','api'].includes(route))throw new ChannelError('invalid_channel');
     const unknown=(route,reason)=>({supported:true,known:false,route,reason,observedAt:Date.now()});
+    if(request.model===happyWanModel){
+      if(route==='api')return unknown('api','api_model_unconfigured');
+      route='cli';
+    }
     if(isSeedAudio(request.model))return unknown('api',this.driverFor('api',request.model)?.supports(request)?
       'audio_duration_unknown':'api_channel_unavailable');
     // Final quotation creates a remote node. A display refresh must never do so.
@@ -236,6 +241,10 @@ export class Channel {
       record=await accepted;
       let route=request.channel??'auto',reason='explicit';
       if(!['auto','cli','api'].includes(route)) throw new ChannelError('invalid_channel');
+      if(request.model===happyWanModel){
+        if(route==='api')throw new ChannelError('api_model_unconfigured');
+        route='cli';
+      }
       if(request.sourceJob) {
         const source=this.records.get(request.sourceJob);
         if(!source || source.state!=='done' || !source.draft || source.request.actor!==request.actor || source.request.model!==request.model || Date.now()>=source.draft.expiresAt || source.account!==this.drivers[source.route]?.identity) throw new ChannelError('draft_source_unavailable');

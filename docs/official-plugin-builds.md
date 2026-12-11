@@ -98,6 +98,8 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 MiniMax 渠道 0.4.9 和方舟渠道 0.5.17 在报价和提交前识别当前订阅目录中缺少的模型。自动模式将这些请求发送给支持该模型的官方 API。显式订阅和目录查询失败会显示各自的错误。
 
+方舟插件 2.2.6 候选搭配渠道 0.5.18，使用 `connections.video-reference-duration@1` 把原参考视频时长交给即梦报价。HappyWan 走即梦 CLI。Seed Audio 1.5 继续通过方舟 API 提供参考素材、分轨与翻配。替换候选连接配置时应使用配套的请求策略摘要。 [渠道实查与配置](../channels/ark-jimeng-channel/README.md)
+
 MiniMax 渠道 0.4.3 将官方 H3 的创建、再生和状态查询纳入同一请求窗口，并留存 429 的上游诊断字段。切换前等候使用旧渠道协商指纹的任务结束，再由宿主协商新版本。
 
 MiniMax 渠道 0.4.4 将上游 `2056` 报告为 `official_plan_usage_limit`。宿主可提示核对 H3 凭据对应的套餐和额度，原请求保留明确拒绝的终态。

@@ -60,6 +60,55 @@ test('an original CLI reference validation refusal is terminal only without a ru
  }
 });
 
+test('Seedance and HappyWan quote the original reference footage and pass mixed media in order',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-cli-mixed-')),paid=[];
+ const calls=[];
+ const cli=cliProtocol({stateRoot:root,identity:'cli',watermark:false,teamId:'0',verifyAccount:async()=>{},command:async args=>{
+  calls.push(args);
+  if(args[0]==='watermark')return success({enabled:false});
+  if(args[0]==='model')return success({...specification(args.at(-1)),references:{image:9,audio:3,video:3,total:12}});
+  if(args[1]==='get')return success({balance:200,unit:'credit',team_id:'0'});
+  if(args[1]==='estimate'){
+   assert.equal(args[args.indexOf('--references')+1],'2');
+   assert.equal(args[args.indexOf('--reference-seconds')+1],'6.225');
+   assert.ok(args.includes('sourceSeconds=4.125'));
+   return success({modelId:args[args.indexOf('--model')+1],estimatedCredits:100,priceStatus:'available',referenceVideoSeconds:6.225});
+  }
+  if(args[0]==='generate-video'){
+   paid.push(args);
+   return {status:'running',data:{thread_id:'original-thread',run_id:'original-run'}};
+  }
+  assert.fail('unexpected command '+args[0]);
+ }});
+ const api={supports:()=>assert.fail('must stay on the subscription channel')};
+ const channel=await Channel.open({root:path.join(root,'journal'),drivers:{cli,api}});
+ t.after(async()=>{await channel.close();await fs.rm(root,{recursive:true,force:true});});
+ for(const [id,cliID,mode,duration] of [
+  ['doubao-seedance-2-0-260128','seedance2.0_vision','reference',5],
+  ['happywan','happywan','edit',-1],
+ ]){
+  const r={jobId:id,actor:'a'.repeat(64),model:id,prompt:'按 @图片1、@Video2 和 @音频2 生成',
+   parameters:{input_mode:mode,duration,resolution:'720p'},
+   inputs:{image:['data:image/png;base64,aW1hZ2U='],audio:['data:audio/wav;base64,YQ==','data:audio/mpeg;base64,Yg=='],
+    video:['data:video/mp4;base64,Yw==','data:video/quicktime;base64,ZA=='],videoDurationMs:[2100,4125]}};
+  assert.equal(await cli.supports({...r,inputs:{...r.inputs,videoDurationMs:[]}}),false);
+  assert.equal((await channel.quote(r)).route,'cli');
+  assert.equal((await channel.submit(r)).route,'cli');
+  await channel.pending.get(r.jobId);
+  assert.equal((await channel.submit(r)).route,'cli');
+  const args=paid.at(-1);
+  assert.equal(args[args.indexOf('--model')+1],cliID);
+  assert.equal(args[args.indexOf('--task-type')+1],mode);
+  assert.equal(args[args.indexOf('--prompt')+1],'按 Image 1、Video 2 和 Audio 2 生成');
+  const files=args.flatMap((arg,i)=>['--image','--video','--audio'].includes(arg)?[args[i+1]]:[]);
+  assert.deepEqual(await Promise.all(files.map(file=>fs.readFile(file,'utf8'))),['image','c','d','a','b']);
+  assert.equal(files[2].endsWith('.mov'),true);
+ }
+ assert.equal((await channel.submit({jobId:'bad-api',actor:'a'.repeat(64),model:'happywan',channel:'api'})).errorCode,'api_model_unconfigured');
+ assert.equal(paid.length,2);
+ assert.ok(calls.some(args=>args.includes('taskType=edit')));
+});
+
 test('live Seedance 2.0 capability shape and Flash limits work with only metadata queries',async()=>{
  for(const [id,cliID,limit,duration] of [
   ['doubao-seedance-2-0-260128','seedance2.0_vision',9,15],

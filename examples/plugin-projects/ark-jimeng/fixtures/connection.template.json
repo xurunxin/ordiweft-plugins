@@ -717,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.15",
+      "minimumVersion": "0.5.18",
       "capabilities": [
         {
           "id": "channel.tasks",

@@ -631,7 +631,7 @@
       "contentType": "application/json",
       "effect": "submit",
       "jsonPolicy": {
-        "digest": "d5083a61e660a82703734a31329f05e87b25efe8bf2c3235257a2a79086d8570",
+        "digest": "edcda10e064c18eadec85cd5dce53d5888f117b34d83597497000159609a8a79",
         "operation": "generate"
       },
       "maxRequestBytes": 67108864,
@@ -666,7 +666,7 @@
       "effect": "query",
       "jsonPolicy": {
         "operation": "quote",
-        "digest": "f2c526bd18e3482faf72fab792f6681c725d54a118aee93e5d23810d2add76de"
+        "digest": "78d83ea25cfb387c5bbe66939219ef56f8ce8f2af7cdc893d083a6826f55bc3d"
       },
       "maxRequestBytes": 65536,
       "maxResponseBytes": 65536,
@@ -717,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.15",
+      "minimumVersion": "0.5.18",
       "capabilities": [
         {
           "id": "channel.tasks",
