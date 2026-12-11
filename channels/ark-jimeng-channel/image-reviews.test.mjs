@@ -158,6 +158,23 @@ test('a durable queue lease protects approval across expiration and restart unti
  await reviews.release('queued');await reviews.sweep();assert.deepEqual(f.deleted,['asset-1']);
 });
 
+test('repeated portrait status reads only write the original acceptance and real state changes',async t=>{
+ const f=await fixture(t);
+ const get=f.driver.get;
+ f.driver.get=async id=>({...await get(id),Status:'Processing'});
+ assert.equal((await f.reviews.submit(f.input)).status,'processing');
+ const state=path.join(f.root,'image-reviews');
+ const initial=await fs.readdir(state);
+ for(let i=0;i<6;i++)assert.equal((await f.reviews.read(f.input)).status,'processing');
+ assert.deepEqual(await fs.readdir(state),initial);
+ f.driver.get=get;
+ assert.equal((await f.reviews.read(f.input)).status,'approved');
+ assert.equal((await fs.readdir(state)).length,initial.length+1);
+ const restored=await ImageReviews.open(f.root,f.driver);
+ assert.equal((await restored.read(f.input)).status,'approved');
+ assert.equal(f.creates,1);
+});
+
 test('a durable release precedes a late reserve and cannot be reopened after restart',async t=>{
  const f=await fixture(t);
  await f.reviews.submit(f.input);
