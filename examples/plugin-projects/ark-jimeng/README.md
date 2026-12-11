@@ -1,5 +1,9 @@
 # 火山方舟独立生成包
 
+2.2.6 候选使用渠道 0.5.18，要求宿主支持 `connections.video-reference-duration@1`。Seedance 2.0、Fast 和 Mini 的全模态参考支持最多三段音频，并需要至少一张参考图或一段参考视频。Seedance 2.5 和 2.5 Flash 支持只接参考音频。
+
+HappyWan 使用即梦 CLI，可用文本、图／视频／音频参考、视频编辑及续写。即梦目录中的单段时长为 2–45 秒，参考素材合计最多 50 项。渠道按原视频的实测时长估算积分。
+
 2.2.5 候选按模型 ID 声明 Seedance 2.0、Fast、Mini、2.5 和 2.5 Flash 的参考图、视频和音频规格，要求宿主支持 `generation.reference-media-limits@1`。2.0 系列的参考音频单段为 2–15 秒，合计最多 15 秒。2.5 系列的单段与合计上限为 30 秒。渠道 0.5.16 会将明确的方舟参考音频时长拒绝传回原任务。 [火山方舟视频生成文档](https://console.volcengine.com/ark/region%3Acn-beijing/docs/create-video-generation-task-api)
 
 ## Seed Audio

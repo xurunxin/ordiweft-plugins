@@ -12,7 +12,7 @@ test('new image and video nodes use canonical models and prefer CLI without dupl
  }
  const visible=generation.models.filter(m=>!m.hidden);
  assert.equal(new Set(visible.map(m=>m.label)).size,visible.length);
- for(const m of visible.filter(m=>m.capability!=='music.generate'))assert.equal(m.fields.channel.default,'auto');
+  for(const m of visible.filter(m=>m.capability!=='music.generate'&&m.id!=='happywan'))assert.equal(m.fields.channel.default,'auto');
  for(const id of ['seedream-5.5-auto','seedance-2.5-auto'])assert.equal(generation.models.find(m=>m.id===id).hidden,true);
 });
 test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',()=>{
@@ -57,10 +57,26 @@ test('Flash has its own model ID, reference limits and published video options',
 });
 
 test('all Seedance ordinary models declare sound while finalization stays tied to its Draft',()=>{
- for(const m of generation.models.filter(m=>m.capability==='video.generate'&&!m.fromDraft))assert.deepEqual(m.fields.generate_audio,{type:'boolean',label:'生成音频'});
+ for(const m of generation.models.filter(m=>m.id.includes('seedance')&&!m.fromDraft))assert.deepEqual(m.fields.generate_audio,{type:'boolean',label:'生成音频'});
  const final=generation.models.find(m=>m.fromDraft);
  assert.ok(final.hidden);
  assert.ok(final.fromDraft.models.includes('doubao-seedance-2-5-260628'));
  assert.equal(final.fields.channel,undefined);
  assert.equal(final.fields.generate_audio,undefined);
+});
+
+test('CLI-only catalog entries keep API generation and duration facts distinct',async()=>{
+ const happyWan=generation.models.find(m=>m.id==='happywan');
+ assert.deepEqual(happyWan.fields.channel.enum,['cli']);
+ assert.equal(happyWan.fields.duration.enum.at(-1),45);
+ assert.deepEqual(happyWan.fields.input_mode.enum,['text','reference','edit','extend']);
+ for(const model of generation.models.filter(m=>m.id.startsWith('doubao-seedance-2-0-'))){
+  assert.equal(model.audioRequiresVisual,true);
+  assert.equal(model.fields.input_mode.inputModes.reference.audios.max,3);
+ }
+ for(const name of ['generate','quote']){
+  const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+name+'.json',import.meta.url),'utf8'));
+  assert.equal(p.models.happywan,'happywan');
+  assert.equal(p.body.inputs.videoDurationMs.encoding,'video-duration-ms');
+ }
 });

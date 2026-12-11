@@ -80,7 +80,18 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
  }
  if(p.sourceJob){if(inputs.length||prompt)throw Error('正式视频沿用原样片内容');return;}
  if(!inputs.length&&!prompt)throw Error('文生视频须填写描述');
- const mode=p.input_mode,max=model.includes('2-5-')||model==='seedance-2.5-auto'?30:15;
+ const mode=p.input_mode;
+ if(model==='happywan'){
+  if(p.channel!=='cli'||!prompt||[...prompt].length>20000)throw Error('HappyWan 需要即梦 CLI 和视频描述');
+  if(!['text','reference','edit','extend'].includes(String(mode))||
+     mode==='text'&&inputs.length||mode==='reference'&&!inputs.length||
+     (mode==='edit'||mode==='extend')&&!inputs.some(x=>x.kind==='video'))throw Error('HappyWan 素材与输入模式不符');
+  const allowed={image:['image/png','image/jpeg','image/webp','image/gif'],video:['video/mp4','video/quicktime'],audio:['audio/wav','audio/mpeg']};
+  if(inputs.some((input,i)=>!Object.entries(allowed).some(([kind,mimes])=>kind===input.kind&&mimes.includes(facts[i]!.mime))))
+   throw Error('HappyWan 参考素材格式不支持');
+  return;
+ }
+ const max=model.includes('2-5-')||model==='seedance-2.5-auto'?30:15;
  if(mode==='reference'&&!inputs.length)throw Error('全模态参考须连接素材');
  if(max===15&&inputs.length&&inputs.every(x=>x.kind==='audio'))throw Error('Seedance 2.0 不支持纯音频参考');
  let videoMS=0,audioMS=0,encodedBytes=0;
@@ -94,7 +105,7 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
    if(!['audio/wav','audio/mpeg'].includes(f.mime)||f.bytes>15000000||ms<2000||ms>max*1000)throw Error('Seedance 音频格式、容量或时长无效');
    audioMS+=ms;
   }else if(input.kind==='video'){
-   if(f.mime!=='video/mp4'||f.bytes>200000000||ms<(max===30&&mode==='edit'?4000:2000)||ms>max*1000||w<300||h<300||w>6000||h>6000||w*h<407696||w*h>8295044||w/h<0.4||w/h>2.5)throw Error('Seedance 视频尺寸、容量或时长无效');
+   if(!['video/mp4','video/quicktime'].includes(f.mime)||f.bytes>200000000||ms<(max===30&&mode==='edit'?4000:2000)||ms>max*1000||w<300||h<300||w>6000||h>6000||w*h<407696||w*h>(max===30?8847360:8295044)||w/h<0.4||w/h>2.5)throw Error('Seedance 视频尺寸、容量或时长无效');
    videoMS+=ms;
   }else throw Error('不支持的参考素材');
  }

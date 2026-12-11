@@ -6,12 +6,13 @@ import {ChannelError,canonical} from './channel.mjs';
 import {quoteArkBody} from './ark-pricing.mjs';
 import {verifyCLIInstallation} from './cli-installation.mjs';
 import {runCLICommand} from './cli-command.mjs';
-import {seedAudio15Model} from './contract.mjs';
+import {happyWanModel,seedAudio15Model} from './contract.mjs';
 import {buildSeedAudio15Body,seedAudio15Result} from './seed-audio-15.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const arkOrigin='https://ark.cn-beijing.volces.com/api/v3';
 function portraitFailure(error){return error?.code==='InputImageSensitiveContentDetected'&&typeof error.message==='string'&&/real.?person|real.?people|real.?human|human.?face|真人人脸|真人肖像|真人人像/i.test(error.message);}
 const cliModels={
+ [happyWanModel]:'happywan',
  'doubao-seedance-2-5-260628':'Seedance_2.5','doubao-seedance-2-5-flash-261115':'Seedance_2.5_flash',
  'doubao-seedance-2-0-260128':'seedance2.0_vision',
  'doubao-seedance-2-0-fast-260128':'seedance2.0_fast_vision','doubao-seedance-2-0-mini-260615':'Seedance_2.0_mini',
@@ -19,14 +20,16 @@ const cliModels={
  'doubao-seedream-5-0-flash-260915':'seedream_5.0_flash','doubao-seedream-5-0-260128':'seedream_5.0',
  'doubao-seedream-4-5-251128':'seedream_4.5','doubao-seedream-4-0-250828':'seedream_4'
 };
-function video(r){return r.model.includes('seedance');}
+function video(r){return r.model===happyWanModel||r.model.includes('seedance');}
 function media(data,kind){return (data??[]).map(x=>({kind,url:x?.url??x?.video_url??x?.image_url})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));}
 function cliModel(r){return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
 function inputs(r){return r.inputs??{image:[],video:[],audio:[]};}
 // generate-video takes ordered media flags and does not declare named aliases.
 function cliVideoPrompt(r){
  const media=inputs(r);
- return r.prompt.replace(/\{\{(Image|Video|Audio) ([1-9]\d*)\}\}/g,(_,kind,index)=>{
+ const labels={图片:'Image',视频:'Video',音频:'Audio'};
+ return r.prompt.replace(/\{\{(Image|Video|Audio) ([1-9]\d*)\}\}|@(Image|Video|Audio)([1-9]\d*)\b|@?(图片|视频|音频)([1-9]\d*)(?![\dA-Za-z]|秒|分钟|帧|毫秒|张|个)/g,(_,tokenKind,tokenIndex,english,englishIndex,label,labelIndex)=>{
+  const kind=tokenKind??english??labels[label],index=tokenIndex??englishIndex??labelIndex;
   if(Number(index)>(media[kind.toLowerCase()]??[]).length)throw new ChannelError('cli_prompt_reference_unbound');
   return kind+' '+index;
  });
@@ -74,6 +77,7 @@ function imageSize(model,p){
  if(!Number.isFinite(w)||!Number.isFinite(h)||w*h<minimum||w*h>maximum||w/h<1/16||w/h>16)throw new ChannelError('image_size_invalid');return w+'x'+h;
 }
 export function buildArkBody(r){
+ if(r.model===happyWanModel)throw new ChannelError('api_model_unconfigured');
  const parameters=video(r)?r.parameters??{}:imageParameters(r.parameters);
  const p={...parameters};for(const key of ['input_mode','channel','aspect_ratio','width','height','web_search','layer_size'])delete p[key];
  if(r.sourceJob) {
@@ -144,7 +148,7 @@ export function arkDriver(key,models,{fetcher=fetch}={}){
   accountPurpose:()=> 'ark-api',
   supports(r,{explain=false}={}){
    const unavailable=!key?'api_credentials_unconfigured':
-    !models.includes(r.model)?'api_model_unconfigured':
+    r.model===happyWanModel||!models.includes(r.model)?'api_model_unconfigured':
     (inputs(r).video??[]).some((x,i)=>!(inputs(r).videoURLs?.[i]||x).startsWith('https://'))?'api_video_url_unavailable':null;
    if(unavailable&&explain)throw new ChannelError(unavailable);
    return !unavailable;
@@ -266,7 +270,14 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
  async function videoOptions(r,unsupported=()=>null){
   const p=r.parameters??{},model=cliModel(r);
   if(!model)return null;
-  if(Object.keys(p).some(k=>!['duration','ratio','resolution','draft','seed','input_mode','watermark'].includes(k))||p.input_mode&&!['text','reference','reference_image'].includes(p.input_mode))return unsupported('cli_video_mode_unsupported');
+  const mode=p.input_mode;
+  if(Object.keys(p).some(k=>!['duration','ratio','resolution','draft','seed','input_mode','watermark'].includes(k))||mode&&!['text','reference','reference_image','edit','extend'].includes(mode))return unsupported('cli_video_mode_unsupported');
+  const {image=[],video=[],audio=[],videoDurationMs}=inputs(r);
+  if((mode==='edit'||mode==='extend')&&!video.length||mode==='text'&&(image.length||video.length||audio.length)||
+     mode==='reference_image'&&(video.length||audio.length))return unsupported('cli_video_mode_unsupported');
+  if(audio.length&&!image.length&&!video.length&&r.model.startsWith('doubao-seedance-2-0-'))return unsupported('cli_video_mode_unsupported');
+  if(video.length&&(!Array.isArray(videoDurationMs)||videoDurationMs.length!==video.length||
+     videoDurationMs.some(ms=>!Number.isSafeInteger(ms)||ms<=0)))return unsupported('cli_video_mode_unsupported');
   const out=await describeModel(model),s=out.data,d=s?.durations;
   if(modelUnavailable(out,model))return unsupported('cli_model_unavailable');
   if(out.status!=='success')throw new ChannelError('cli_model_description_unavailable');
@@ -275,10 +286,22 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   if(!Array.isArray(s.ratios)||!s.ratios.every(x=>typeof x==='string')||typeof s.ratioOptional!=='boolean')throw new ChannelError('cli_model_ratio_limits_invalid');
   const imageLimit=imageReferenceLimit(s);
   const duration=p.duration??d.default,ratio=p.ratio??'adaptive';
-  if(!Number.isSafeInteger(duration)||duration<d.min||duration>d.max||(duration-d.min)%d.step!==0)return unsupported('cli_video_duration_unsupported');
-  if((inputs(r).image??[]).length>imageLimit)return unsupported('cli_video_image_limit_exceeded');
+  if(mode==='edit'?duration!==-1:!Number.isSafeInteger(duration)||duration<d.min||duration>d.max||(duration-d.min)%d.step!==0)return unsupported('cli_video_duration_unsupported');
+  if(image.length>imageLimit)return unsupported('cli_video_image_limit_exceeded');
+  for(const [kind,count] of [['video',video.length],['audio',audio.length]]){
+   if(count&&(!Number.isSafeInteger(s.references[kind])||s.references[kind]<0))throw new ChannelError('cli_model_reference_limits_invalid');
+   if(count>s.references[kind])return unsupported('cli_video_mode_unsupported');
+  }
+  if(s.references.total!==undefined&&image.length+video.length+audio.length>s.references.total)return unsupported('cli_video_mode_unsupported');
   if(ratio==='adaptive'?!s.ratioOptional:!s.ratios.includes(ratio))return unsupported('cli_video_ratio_unsupported');
-  const options={duration,...(ratio==='adaptive'?{}:{ratio}),...(p.seed===undefined?{}:{seed:p.seed}),...(p.input_mode?.startsWith('reference')?{taskType:'reference'}:{})};
+  if(mode==='edit'&&ratio!=='adaptive')return unsupported('cli_video_ratio_unsupported');
+  const taskType=mode==='edit'||mode==='extend'?mode:mode?.startsWith('reference')||video.length||audio.length?'reference':undefined;
+  const options={duration,...(ratio==='adaptive'?{}:{ratio}),...(p.seed===undefined?{}:{seed:p.seed}),...(taskType?{taskType}:{})};
+  if(video.length){
+   options.references=video.length;
+   options.referenceSeconds=videoDurationMs.reduce((sum,ms)=>sum+ms,0)/1000;
+   options.sourceSeconds=Math.max(...videoDurationMs)/1000;
+  }
   if(p.draft===true)return {...options,draft:true};
   if(!Array.isArray(s.resolutions)||!s.resolutions.every(x=>typeof x==='string')||!s.resolutions.includes(s.defaultResolution))throw new ChannelError('cli_model_resolution_limits_invalid');
   const resolution=p.resolution??s.defaultResolution;
@@ -308,17 +331,15 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    await verifyAccount();const response=await command(['resource','get','--asset-id',assetId]);
    if(response.status!=='success'||response.data?.assetId!==assetId)throw new ChannelError('cli_resource_unconfirmed');return response.data;
   },
-  // Video-reference pricing requires its real duration. Until that metadata is
-  // part of this protocol, keep such requests on the existing official API.
   async supports(r,{explain=false}={}){
    const unsupported=code=>{if(explain)throw new ChannelError(code);return false;};
    const model=cliModel(r);
    if(!model)return unsupported('cli_model_unavailable');
    if((r.count??1)!==1)return unsupported('cli_count_unsupported');
-   if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)return unsupported('cli_video_mode_unsupported');
    if(r.parameters?.watermark!==undefined&&r.parameters.watermark!==watermark)return unsupported('cli_watermark_unsupported');
    if(r.sourceJob)return r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
    if(video(r))return !!await videoOptions(r,unsupported);
+   if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)return unsupported('cli_video_mode_unsupported');
    const options=cliImageOptions(r);if(!options)return false;
    const response=await describeModel(model),spec=response.data;
    if(modelUnavailable(response,model))return unsupported('cli_model_unavailable');
@@ -360,10 +381,12 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
      const options=await videoOptions(r);if(!options)return {known:false};
      for(const key of ['duration','resolution'])if(options[key]!==undefined)args.push('--'+key,String(options[key]));
      for(const key of ['ratio','taskType'])if(options[key]!==undefined)args.push('--param',key+'='+options[key]);
+     if(options.references)args.push('--references',String(options.references),'--reference-seconds',String(options.referenceSeconds),'--param','sourceSeconds='+options.sourceSeconds);
      args.push('--count','1');
      const expiresAt=Date.now()+60000;
      const out=await command(args),data=out.data;
-     if(out.status!=='success'||data?.modelId!==cliModel(r))return {known:false};
+     if(out.status!=='success'||data?.modelId!==cliModel(r)||
+        options.references&&data.referenceVideoSeconds!==options.referenceSeconds)return {known:false};
      const priced=await affordability(out,data);
      return {...priced,...(Date.now()>=expiresAt?{known:false}:{}),binding:quoteBinding(r,options),expiresAt};
     }else{
@@ -407,7 +430,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
      const bytes=Buffer.from(match[2],'base64');if(bytes.toString('base64')!==match[2]||bytes.length>64<<20)throw new ChannelError('input_invalid');
      const resource=kind==='image'&&r.cliResourceInputs?.[sha(bytes)];
      if(resource){if(!/^resource:[A-Za-z0-9_-]{1,256}$/.test(resource))throw new ChannelError('cli_resource_unconfirmed');args.push('--image',resource);continue;}
-     const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','video/mp4':'.mp4','audio/wav':'.wav','audio/mpeg':'.mp3'}[match[1]];
+     const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','image/gif':'.gif','video/mp4':'.mp4','video/quicktime':'.mov','audio/wav':'.wav','audio/mpeg':'.mp3'}[match[1]];
      if(!ext)throw new ChannelError('input_type_unavailable');
      const file=path.join(directory,kind+'-'+i+ext);await fs.writeFile(file,bytes,{flag:'wx',mode:0o600});args.push('--'+kind,file);
     }

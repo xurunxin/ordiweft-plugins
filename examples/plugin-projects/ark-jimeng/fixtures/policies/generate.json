@@ -15,7 +15,8 @@
     "seedance-2.5-final": "doubao-seedance-2-5-260628",
     "seedream-5.5-auto": "doubao-seedream-5-5-261028",
     "doubao-seedance-2-5-flash-261115": "doubao-seedance-2-5-flash-261115",
-    "seed-audio-1.0": "seed-audio-1.0"
+    "seed-audio-1.0": "seed-audio-1.0",
+    "happywan": "happywan"
   },
   "modelPointer": "/model",
   "countPointer": "/count",
@@ -202,6 +203,11 @@
         "$host": "inputs",
         "kind": "video",
         "encoding": "public-url"
+      },
+      "videoDurationMs": {
+        "$host": "inputs",
+        "kind": "video",
+        "encoding": "video-duration-ms"
       }
     }
   }
