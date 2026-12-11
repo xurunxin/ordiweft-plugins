@@ -210,6 +210,15 @@
       "bytes": 50007
     },
     {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.6",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "7aec0c48eaeb50e6c94113cec2272e9fe1d5aaa6448f552700244332059b1ed2",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.6/7aec0c48eaeb50e6c94113cec2272e9fe1d5aaa6448f552700244332059b1ed2.zip",
+      "sha256": "189937addb54785aaf921b329914c63a583e2a65a455da1fa05e9301f06206b7",
+      "bytes": 51991
+    },
+    {
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.0.0",
       "npmPackage": "@daoxialiuren/ordiweft-product-skills",
