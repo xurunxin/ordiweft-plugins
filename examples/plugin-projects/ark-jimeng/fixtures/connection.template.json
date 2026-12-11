@@ -717,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.18",
+      "minimumVersion": "0.5.20",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -781,6 +781,10 @@
         },
         {
           "id": "channel.seed-audio-1-5",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-seed-audio-1-5",
           "version": 1
         }
       ]

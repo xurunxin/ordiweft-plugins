@@ -19,7 +19,8 @@ const waited=await task.host.call('original-observation','jobs','wait',{name:'re
 if(waited.response.status!==200)throw Error('Original channel observation unconfirmed');
 const body=await readAsset(task.host,'original-observation-body',waited.response.body,1048576);
 const expected=task.generation.capability==='music.generate'?'audio':task.generation.capability==='video.generate'?'video':'image';
-const result=channelResult(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body)),original.id,expected,{stems,allowStored:!isAudio15});
+const result=channelResult(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body)),original.id,expected,{stems,allowStored:!isAudio15,allowCLI:isAudio15&&parameters?.channel==='cli'});
+if(isAudio15&&parameters?.channel==='cli'&&result.route!=='cli')throw Error('Original channel route changed');
 const outputs:string[]=[];
 for(let i=0;i<result.media.length;i++){
  if(result.media[i].kind!==expected)throw Error('Original media kind mismatch');

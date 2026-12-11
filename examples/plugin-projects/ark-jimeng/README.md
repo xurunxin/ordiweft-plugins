@@ -11,7 +11,9 @@ HappyWan 使用即梦 CLI，可用文本、图／视频／音频参考、视频�
 | 模型 | 渠道 | 输入与输出 |
 | --- | --- | --- |
 | Seed Audio 1.0 | 中国区火山语音 | 文本、文本加一张图或最多三条 WAV/MP3 参考音频。返回一条混音。 |
-| Seed Audio 1.5 | 中国区火山方舟 API | 纯文本、参考图、参考音频或音色、参考视频、音视频联合参考。分轨模式输入一段混音和提示词，按原顺序返回最多六条命名音轨。视频翻配输入一条视频和目标语言，输出翻配音轨。 |
+| Seed Audio 1.5 | 中国区火山方舟 API、即梦 CLI | 纯文本、参考图、参考音频或音色、参考视频、音视频联合参考。分轨模式输入一段混音和提示词，按原顺序返回最多六条命名音轨。视频翻配输入一条视频和目标语言，输出翻配音轨。 |
+
+2.2.7 候选要求渠道 0.5.20 和即梦 CLI 1.0.16。音频节点保留方舟为默认渠道，可切换到即梦。即梦接受一个官方 `speaker://` 音色 ID。调整语速、音量、音调和水印使用方舟。即梦报价为空时，宿主用实际输出音频时长按方舟费率核算。分轨按每条产出时长相加。[方舟在线推理价格](https://docs.volcengine.com/docs/ark/model-pricing?lang=zh)
 
 2.2.4 候选在现有音频节点增加 `doubao-seed-audio-1-5-261128`。方舟账号开通该模型后，将模型 ID 加入渠道的 `models` 配置，沿用 `ARK_API_KEY` 或 `VOLCENGINE_API_KEY`。连接需要渠道 0.5.15 与 `channel.seed-audio-1-5@1`，宿主需要 `connections.input-url-fallback@1` 和 `outputs.audio-track-name@1`。装配 `connection.json` 及其中绑定的所有 JSON 策略，保留 1.0 的 `VOLCENGINE_SPEECH_API_KEY`、`seedAudio.enabled` 和原任务取件策略。[方舟接入文档](https://ark.volcengine.com/region:cn-beijing/docs/seed-audio-1-5)
 

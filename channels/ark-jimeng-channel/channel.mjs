@@ -130,7 +130,7 @@ export class Channel {
     for(const prior of this.records.values()){
       if(terminal(prior.state))continue;
       if(!prior.receipt)await this.save(prior,{state:'unknown',submission:'unknown',errorCode:'original_intent_without_receipt'});
-      else if(isSeedAudio(prior.request.model)&&prior.state!=='unknown')
+      else if(prior.route==='api'&&isSeedAudio(prior.request.model)&&prior.state!=='unknown')
         await this.save(prior,{state:'unknown',submission:'unknown',errorCode:'original_response_unconfirmed'});
     }
   }
@@ -138,7 +138,7 @@ export class Channel {
     const previous=record.sequence?this.recordHashes.get(record):null;
     if(record.sequence&&!previous)throw new ChannelError('invalid_journal');
     const request=record.sequence?record.request:observationRequest(record.request);
-    const reader=compactReaderRequirement(request.model);
+    const reader=compactReaderRequirement(request.model,change.route??record.route);
     const next={...record,...change,request,version:4,reader,sequence:(record.sequence??0)+1,previous,observedAt:new Date().toISOString()};
     const directory=path.join(this.root,hash(next.id)); await fs.mkdir(directory,{recursive:true,mode:0o700});
     if((await fs.lstat(directory)).isSymbolicLink()||path.resolve(await fs.realpath(directory)).toLowerCase()!==path.resolve(directory).toLowerCase()) throw new ChannelError('unsafe_journal');
@@ -201,7 +201,7 @@ export class Channel {
       if(route==='api')return unknown('api','api_model_unconfigured');
       route='cli';
     }
-    if(isSeedAudio(request.model))return unknown('api',this.driverFor('api',request.model)?.supports(request)?
+    if(request.model===seedAudioModel||request.model===seedAudio15Model&&route!=='cli')return unknown('api',this.driverFor('api',request.model)?.supports(request)?
       'audio_duration_unknown':'api_channel_unavailable');
     // Final quotation creates a remote node. A display refresh must never do so.
     if(request.sourceJob){
@@ -228,6 +228,7 @@ export class Channel {
     const driver=this.drivers.cli;
     if(!driver||!await driver.supports(request))return unknown('cli','cli_quote_unavailable');
     const quote=await driver.quote(request);
+    if(request.model===seedAudio15Model&&quote?.arkTariffFallback===true)return unknown('cli','ark_audio_tariff');
     if(quote?.known!==true||typeof quote.affordable!=='boolean'||!Number.isFinite(quote.estimatedCredits)||quote.estimatedCredits<0||quote.expiresAt!==undefined&&(!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()))return unknown('cli','cli_quote_unavailable');
     if(route==='auto'&&!quote.affordable)return autoApiFallback?apiQuote():unknown('cli','cli_credits');
     return {supported:true,known:true,route:'cli',amount:quote.estimatedCredits,currency:'JIMENG_CREDIT',source:'credit.estimate',observedAt:Date.now(),expiresAt:Math.min(quote.expiresAt??Infinity,Date.now()+60000)};
@@ -279,7 +280,7 @@ export class Channel {
         const previousFinalNodes=[...this.records.values()].filter(x=>x.request.sourceJob===source.id&&x.request.actor===request.actor&&x.request.model===request.model&&x.route==='cli'&&x.account===source.account&&x.finalNode).map(x=>x.finalNode);
         request={...request,parameters:{...request.parameters,...(source.request.parameters?.watermark===undefined?{}:{watermark:source.request.parameters.watermark})},originalDraft:source.draft,previousFinalNodes};
       }
-      if(isSeedAudio(request.model)){
+      if(request.model===seedAudioModel||request.model===seedAudio15Model&&route==='auto'){
         if(route==='cli')throw new ChannelError('cli_requested_mode_unsupported');
         if(route==='auto'){route='api';reason='cli_unsupported';}
       }
@@ -305,8 +306,10 @@ export class Channel {
         const quote=await this.drivers.cli.quote(request);
         record=await this.save(record,{quote});
         if(quote?.finalNode)record=await this.save(record,{route:'cli',account:this.drivers.cli.identity,finalNode:quote.finalNode});
-        if(quote?.known!==true || typeof quote.affordable!=='boolean')throw new ChannelError('cli_quote_unknown');
-        if(!quote.affordable)throw new ChannelError('cli_credits');
+        if(request.model!==seedAudio15Model||quote?.arkTariffFallback!==true){
+          if(quote?.known!==true || typeof quote.affordable!=='boolean')throw new ChannelError('cli_quote_unknown');
+          if(!quote.affordable)throw new ChannelError('cli_credits');
+        }
         request={...request,cliQuote:quote};
         if(quote.finalNode) {
           request={...request,finalNode:quote.finalNode};
@@ -397,7 +400,7 @@ export class Channel {
     if(this.pending.has(id)) await this.pending.get(id);
     let record=this.records.get(id);
     if(!record || (actor && record.request.actor!==actor)) throw new ChannelError('not_found');
-    if(isSeedAudio(record.request.model))return this.view(record);
+    if(record.route==='api'&&isSeedAudio(record.request.model))return this.view(record);
     const refreshCompleted=record.state==='done'&&(record.receipt?.id||record.receipt?.threadId);
     if(terminal(record.state)&&!refreshCompleted||!record.receipt) return this.view(record);
     const driver=this.driverFor(record.route,record.request.model);

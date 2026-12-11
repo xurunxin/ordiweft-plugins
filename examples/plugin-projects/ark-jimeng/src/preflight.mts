@@ -5,14 +5,18 @@ export const seedAudio15='doubao-seed-audio-1-5-261128';
 
 function validateSeedAudio15(prompt:string,p:Record<string,unknown>,inputs:TaskInput[],facts:Facts[]){
  const mode=p.input_mode??'text';
- const separation=mode==='separate',dubbing=mode==='dubbing';
- if(dubbing?!!prompt:!prompt||[...prompt].length>10000)
+ const separation=mode==='separate',dubbing=mode==='dubbing',cli=p.channel==='cli';
+ if([...prompt].length>10000||(dubbing?!!prompt&&!cli:!prompt))
   throw Error(dubbing?'Seed Audio 1.5 视频翻配请清空提示词':'Seed Audio 1.5 需要 1–10000 字的提示词');
  const raw=p.speaker_references??'';
  if(typeof raw!=='string'||raw.length>1024)throw Error('Seed Audio 1.5 参考音色 ID 无效');
  const speakers=raw.trim()?raw.trim().split(/\s+/u):[];
  if(speakers.some(id=>!/^(?:speaker:\/\/[A-Za-z0-9_-]{1,128}|file:\/\/file-[A-Za-z0-9_-]{1,125})$/.test(id)))
   throw Error('Seed Audio 1.5 参考音色需要 speaker:// 或 file://file- ID');
+ if(cli&&(speakers.length>1||speakers.some(id=>id.startsWith('file://'))))
+  throw Error('即梦 Seed Audio 1.5 只支持一个官方 speaker:// 音色 ID');
+ if(cli&&(p.watermark===true||['speech_rate','loudness_rate','pitch_rate'].some(key=>(p[key]??0)!==0)))
+  throw Error('即梦 Seed Audio 1.5 暂不支持水印、语速、音量和音调参数');
  const images=inputs.filter(x=>x.kind==='image').length;
  const audios=inputs.filter(x=>x.kind==='audio').length;
  const videos=inputs.filter(x=>x.kind==='video').length;
@@ -35,7 +39,7 @@ function validateSeedAudio15(prompt:string,p:Record<string,unknown>,inputs:TaskI
    if(!['image/png','image/jpeg','image/webp','image/gif','image/bmp','image/tiff','image/heic','image/heif'].includes(mime)||
       bytes>10_000_000||!validSize)throw Error('Seed Audio 1.5 参考图格式、容量或尺寸无效');
   }else if(!['video/mp4','video/quicktime'].includes(mime)||bytes>200_000_000||!validSize||
-      width*height<172800||width*height>2086876||durationMs<4000||durationMs>360000)
+      width*height<(cli?407696:172800)||width*height>2086876||durationMs<4000||durationMs>360000)
    throw Error('Seed Audio 1.5 视频格式、容量、尺寸或时长无效');
  }
  if(!separation&&audioDuration>180000)throw Error('Seed Audio 1.5 参考音频总时长超过 180 秒');

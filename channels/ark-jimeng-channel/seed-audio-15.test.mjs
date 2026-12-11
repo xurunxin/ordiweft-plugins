@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import {Channel} from './channel.mjs';
 import {seedAudio15Model} from './contract.mjs';
-import {arkDriver} from './drivers.mjs';
+import {arkDriver,cliProtocol} from './drivers.mjs';
 import {buildSeedAudio15Body,seedAudio15Result} from './seed-audio-15.mjs';
 
 const audio='data:audio/wav;base64,AAAA';
@@ -80,9 +80,6 @@ test('Ark receives one original submission and its named tracks survive channel 
  assert.deepEqual(await channel.submit(separate),result);
  assert.deepEqual(await channel.observe(separate.jobId),result);
  assert.equal(calls,1);
- const rejected=await channel.submit({...separate,jobId:'wrong-channel',channel:'cli'});
- assert.equal(rejected.state,'rejected');
- assert.equal(calls,1);
 });
 
 test('ambiguous synchronous Ark submission is never replayed',async t=>{
@@ -97,4 +94,59 @@ test('ambiguous synchronous Ark submission is never replayed',async t=>{
  channel=await Channel.open({root,drivers:{api}});
  assert.equal((await channel.submit(command)).state,'unknown');
  assert.equal(calls,1);
+});
+
+test('an empty audio quote keeps the original CLI run and named stems without submitting to Ark',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-jimeng-audio-'));
+ const request={...separate,count:6,jobId:'jimeng-original-stems',channel:'cli'};
+ let mode='empty',completed=false,submissions=0,reads=0;
+ const cli=cliProtocol({identity:'verified-account',accountID:'fixture',teamId:'0',stateRoot:root,
+  verifyAccount:async()=>{},command:async args=>{
+   const [verb,sub]=args;
+   if(verb==='model'&&sub==='describe')return {status:'success',data:{modelId:'seedaudio_1.5',team_id:'0',type:'audio',taskTypes:[{value:'separate'}]}};
+   if(verb==='credit'&&sub==='estimate'){
+    if(mode==='error')return {status:'error',error:{code:'TEMPORARY_FAILURE'}};
+    const data=mode==='priced'?{estimatedCredits:40,priceStatus:'available'}:
+     {estimatedCredits:null,priceStatus:'unknown',reason:'audio output duration and final billing quantity are unknown'};
+    return {status:'success',context:{teamId:'0'},data:{...data,team_id:'0',modelId:'seedaudio_1.5'}};
+   }
+   if(verb==='credit'&&sub==='get')return {status:'success',data:{team_id:'0',unit:'credit',balance:25}};
+   if(verb==='generate-audio'){
+    submissions++;
+    assert.ok(args.includes('--no-canvas'));
+    assert.deepEqual(JSON.parse(args[args.indexOf('--parameters')+1]),{task_type:'separate',output_format:'mp3',sample_rate:'44100'});
+    assert.deepEqual(await fs.readFile(args[args.indexOf('--audio')+1]),Buffer.from('AAAA','base64'));
+    return {status:'running',data:{thread_id:'original-thread',run_id:'original-run'}};
+   }
+   if(verb==='query-result'){
+    reads++;
+    assert.equal(args[args.indexOf('--thread-id')+1],'original-thread');
+    assert.equal(args[args.indexOf('--run-id')+1],'original-run');
+    return {status:completed?'success':'running',data:{thread_id:'original-thread',run_id:'original-run',completed,
+     audios:original.content.audios.map(track=>({...track,download_url:track.url}))}};
+   }
+   assert.fail('Unexpected CLI command '+args.join(' '));
+  }});
+ const drivers={cli,api:{supports:()=>assert.fail('Explicit Jimeng must not use Ark')}};
+ let channel=await Channel.open({root,drivers});
+ t.after(async()=>{await channel.close();await fs.rm(root,{recursive:true,force:true});});
+ const quoted=await channel.quote(request);
+ assert.deepEqual([quoted.route,quoted.known,quoted.reason],['cli',false,'ark_audio_tariff']);
+ await channel.submit(request);
+ assert.equal((await channel.observe(request.jobId)).state,'running');
+ await channel.close();
+ channel=await Channel.open({root,drivers});
+ completed=true;
+ const finished=await channel.observe(request.jobId);
+ assert.equal(finished.route,'cli');
+ assert.equal(finished.state,'done');
+ assert.deepEqual(finished.media.map(track=>track.trackName),['1. 人声 · 旁白','2. 背景音乐','3. 音效']);
+ assert.equal(finished.metadata.jimeng_credit_quote,undefined);
+ assert.deepEqual(await channel.submit(request),finished);
+ assert.ok(reads>=2);
+ mode='error';
+ assert.equal((await channel.submit({...request,jobId:'failed-quote'})).errorCode,'cli_quote_unknown');
+ mode='priced';
+ assert.equal((await channel.submit({...request,jobId:'insufficient-credits'})).errorCode,'cli_credits');
+ assert.equal(submissions,1);
 });

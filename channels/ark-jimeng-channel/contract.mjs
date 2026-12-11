@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.19';
+export const channelVersion='0.5.20';
 export const happyWanModel='happywan';
 export const seedAudioModel='seed-audio-1.0';
 export const seedAudio15Model='doubao-seed-audio-1-5-261128';
@@ -15,7 +15,7 @@ const capabilities=Object.freeze([
  ['channel.tasks',1],['channel.original-command',1],['channel.pinned-results',1],['channel.cli-draft-ticket',1],['channel.cli-image-wallet',1],['channel.explicit-rejection',1],['channel.journal',3],['channel.cli-video-parameters',1],['channel.immutable-draft',1],['channel.cli-quote-scope',1],['channel.cli-submit-fence',1],['channel.readonly-quote',1],['channel.default-parameters',1]
  ,['channel.image-review',1],['channel.subscription-settings',1]
 ].map(([id,version])=>Object.freeze({id,version})));
-const serviceCapabilities=['channel.completed-video-receipt','channel.completed-video-refresh','channel.subscription-fallback','channel.subscription-balance','channel.subscription-connection','channel.subscription-grants','channel.api-connection-grants','channel.api-concurrency','channel.seed-audio','channel.seed-audio-1-5'].map(id=>Object.freeze({id,version:1}));
+const serviceCapabilities=['channel.completed-video-receipt','channel.completed-video-refresh','channel.subscription-fallback','channel.subscription-balance','channel.subscription-connection','channel.subscription-grants','channel.api-connection-grants','channel.api-concurrency','channel.seed-audio','channel.seed-audio-1-5','channel.cli-seed-audio-1-5'].map(id=>Object.freeze({id,version:1}));
 const offered={version:1,implementationVersion:channelVersion,capabilities:Object.freeze([...capabilities,...serviceCapabilities])};
 export const channelAdvertisement=Object.freeze({...offered,profile:createHash('sha256').update(canonical(offered)).digest('hex')});
 export const readerRequirement=Object.freeze({version:1,minimumVersion:'0.5.2',capabilities});
@@ -24,7 +24,9 @@ export const audioReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio')])});
 export const audio15ReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5.15',
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio-1-5')])});
-export function compactReaderRequirement(model){
+export function compactReaderRequirement(model,route){
+ if(model===seedAudio15Model&&route==='cli')return {...audio15ReaderRequirement,minimumVersion:'0.5.20',
+  capabilities:[...audio15ReaderRequirement.capabilities,serviceCapabilities.find(c=>c.id==='channel.cli-seed-audio-1-5')]};
  const original=model===happyWanModel?happyWanReaderRequirement:
   model===seedAudio15Model?audio15ReaderRequirement:model===seedAudioModel?audioReaderRequirement:readerRequirement;
  return {...original,minimumVersion:'0.5.19'};
