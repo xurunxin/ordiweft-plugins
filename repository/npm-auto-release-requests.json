@@ -24,6 +24,11 @@
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.1.0",
       "sha256": "0d21c053a150ede46017e914e7bb429afc77d3161d5d91e909c35c79d0beb708"
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.6",
+      "sha256": "189937addb54785aaf921b329914c63a583e2a65a455da1fa05e9301f06206b7"
     }
   ]
 }
