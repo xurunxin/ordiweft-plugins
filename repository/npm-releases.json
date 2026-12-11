@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 18,
+  "revision": 19,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -236,6 +236,15 @@
       "target": "packages/ordiweft-migrations/minimax/2.2.8/5fcc45388ae95a424a33acf230271dc45b86f56b3fa6f2c6381be900a139fec3.zip",
       "sha256": "3cfacdf7e4d47e6ed05d6d9e252f3b19e167b91159df32b7f9233d034c9a7fc6",
       "bytes": 43273
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.6",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "7aec0c48eaeb50e6c94113cec2272e9fe1d5aaa6448f552700244332059b1ed2",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.6/7aec0c48eaeb50e6c94113cec2272e9fe1d5aaa6448f552700244332059b1ed2.zip",
+      "sha256": "189937addb54785aaf921b329914c63a583e2a65a455da1fa05e9301f06206b7",
+      "bytes": 51991
     }
   ]
 }
