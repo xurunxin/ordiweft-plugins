@@ -19,11 +19,12 @@ export class ImageReviews {
   const directory=path.join(root,'image-reviews');await fs.mkdir(directory,{recursive:true});
   if((await fs.lstat(directory)).isSymbolicLink())throw new ChannelError('unsafe_review_directory');
   const service=new ImageReviews(directory,driver,ttlMS,capacity);
+  const windowStart=Date.now()-60000;
   for(const name of (await fs.readdir(directory)).filter(n=>/^review-[0-9]{10}\.json$/.test(n)).sort()){
    const file=path.join(directory,name);if((await fs.lstat(file)).isSymbolicLink())throw new ChannelError('unsafe_review_directory');
    const record=JSON.parse(await fs.readFile(file,'utf8'));
    if(record.version!==1||!hex(record.key)||!Array.isArray(record.leases))throw new ChannelError('invalid_review_journal');
-   if(Number.isSafeInteger(record.createdAt)&&service.records.get(record.key)?.createdAt!==record.createdAt)service.createTimes.push(record.createdAt);
+   if(Number.isSafeInteger(record.createdAt)&&record.createdAt>windowStart&&service.records.get(record.key)?.createdAt!==record.createdAt)service.createTimes.push(record.createdAt);
    service.records.set(record.key,record);service.sequence++;
   }
   return service;
@@ -32,6 +33,7 @@ export class ImageReviews {
  async locked(work){const prior=this.serial;let release;this.serial=new Promise(done=>{release=done});await prior;try{return await work()}finally{release()}}
  key(actor,digest){return sha(canonical([this.driver?.scope,actor,digest]));}
  async save(record,changes={}){
+  if(this.records.get(record.key)===record&&Object.entries(changes).every(([key,value])=>record[key]===value))return record;
   const next={...record,...changes,version:1};
   const file=await fs.open(path.join(this.root,'review-'+String(++this.sequence).padStart(10,'0')+'.json'),'wx',0o600);
   try{await file.writeFile(canonical(next));await file.sync()}finally{await file.close()}

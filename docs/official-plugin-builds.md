@@ -96,6 +96,10 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
 
+MiniMax 渠道 0.4.10 将旧任务日志迁移为紧凑状态，保留原请求去重摘要和回执。升级前备份旧日志，按[渠道迁移说明](../channels/minimax-channel/README.md)核对原任务并归档。
+
+方舟／即梦渠道 0.5.19 新写入的任务日志使用请求摘要和查询元数据，沿用原回执并跳过相同状态。旧日志继续只读兼容。升级前备份状态目录，写入新格式后使用支持 v4 的渠道版本。
+
 MiniMax 渠道 0.4.9 和方舟渠道 0.5.17 在报价和提交前识别当前订阅目录中缺少的模型。自动模式将这些请求发送给支持该模型的官方 API。显式订阅和目录查询失败会显示各自的错误。
 
 方舟插件 2.2.6 候选搭配渠道 0.5.18，使用 `connections.video-reference-duration@1` 把原参考视频时长交给即梦报价。HappyWan 走即梦 CLI。Seed Audio 1.5 继续通过方舟 API 提供参考素材、分轨与翻配。替换候选连接配置时应使用配套的请求策略摘要。 [渠道实查与配置](../channels/ark-jimeng-channel/README.md)

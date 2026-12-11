@@ -59,7 +59,8 @@ test('ASR retains an incompatible original response across restart without anoth
  let channel=await Channel.open({root,drivers});await channel.submit(request());assert.equal((await channel.observe(request().jobId)).state,'unknown');await channel.close();
  channel=await Channel.open({root,drivers});try{
   assert.equal((await channel.observe(request().jobId)).state,'unknown');await channel.submit(request());assert.equal(calls,1);
-  const receipt=channel.records.get(request().jobId).receipt;assert.equal(Buffer.from(receipt.originalResponse,'base64').toString(),original);
+  const {body}=channel.db.prepare('SELECT body FROM payloads').get();
+  assert.equal(Buffer.from(JSON.parse(body),'base64').toString(),original);
   assert.equal(JSON.stringify(channel.view(channel.records.get(request().jobId))).includes('originalResponse'),false);
  }finally{await channel.close()}
 });

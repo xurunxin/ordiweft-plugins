@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
+import {DatabaseSync} from 'node:sqlite';
 import {Channel} from './channel.mjs';
 import {startServer} from './server.mjs';
 import {advertisement,hash,canonical} from './contract.mjs';
@@ -12,23 +13,36 @@ import {officialDriver,subscriptionDriver} from './drivers.mjs';
 
 const request=id=>({jobId:id,actor:'a'.repeat(64),model:'MiniMax-H3-auto',prompt:'synthetic',count:1,channel:'auto',parameters:{input_mode:'text',resolution:'768P',duration:5,ratio:'16:9'},inputs:{image:[],video:[],audio:[]}});
 
-test('restart streams a journal larger than the replay process heap',async t=>{
+test('restart compacts legacy media and recovers original receipts under a small heap',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'minimax-replay-'));
  t.after(()=>fs.rm(root,{recursive:true,force:true}));
- const channel=await Channel.open({root,drivers:{}});
- const source=request('large-journal');
- let record={id:source.jobId,request:source,digest:hash(canonical(source)),state:'done'};
+ const legacyPath=path.join(root,'journal.sqlite'),legacy=new DatabaseSync(legacyPath);
  try{
-  for(let index=0;index<64;index++)record=channel.save(record,{metadata:{index,fixture:'x'.repeat(1024*1024)}});
- }finally{await channel.close();}
+  legacy.exec('CREATE TABLE observations(job TEXT,sequence INTEGER,body TEXT,digest TEXT,PRIMARY KEY(job,sequence)); BEGIN');
+  const insert=legacy.prepare('INSERT INTO observations VALUES(?,?,?,?)');
+  for(let index=0;index<80;index++){
+   const source={...request('legacy-'+index),channel:'api',inputs:{image:['data:image/png;base64,'+'x'.repeat(1024*1024)]}};
+   const first=canonical({id:source.jobId,version:1,sequence:1,previous:null,request:source,digest:hash(canonical(source)),state:'prepared',submission:'not_submitted'});
+   const second=canonical({id:source.jobId,version:1,sequence:2,previous:hash(first),digest:hash(canonical(source)),state:index===79?'running':'done',submission:'accepted',route:'api',account:'fixture-account',receipt:{id:'original-'+index,kind:'video',input:{content:source.inputs.image}},metadata:{index}});
+   insert.run(source.jobId,1,first,hash(first));insert.run(source.jobId,2,second,hash(second));
+  }
+  legacy.exec('COMMIT');
+ }finally{legacy.close();}
  const moduleURL=new URL('./channel.mjs',import.meta.url).href;
  const replay=`import {Channel} from ${JSON.stringify(moduleURL)};
- const channel=await Channel.open({root:process.argv[1],drivers:{}});
+ const api={identity:'fixture-account',submit(){throw Error('Unexpected submission');},observe(receipt){
+  if(receipt.id!=='original-79')throw Error('Wrong original receipt');
+  return {state:'done',media:[{kind:'video',url:'https://media.example/recovered.mp4'}]};
+ }};
+ const channel=await Channel.open({root:process.argv[1],drivers:{api}});
  try{
-  const final=await channel.observe('large-journal');
-  if(final.state!=='done'||final.metadata.index!==63)throw Error('Incomplete journal replay');
+  const historical=await channel.observe('legacy-78');
+  const final=await channel.observe('legacy-79');
+  if(historical.metadata.index!==78||final.media[0]?.url!=='https://media.example/recovered.mp4')throw Error('Incomplete journal recovery');
  }finally{await channel.close();}`;
  await promisify(execFile)(process.execPath,['--max-old-space-size=48','--input-type=module','-e',replay,root],{timeout:30000});
+ assert.ok((await fs.stat(legacyPath)).size>48<<20);
+ assert.ok((await fs.stat(path.join(root,'journal-compact.sqlite'))).size<256<<10);
 });
 
 test('Design HTTP 451 exposes the rejection after restart without fallback or another generation',async t=>{
@@ -245,18 +259,44 @@ test('an unconfirmed official fallback clears the rejected subscription receipt 
  assert.deepEqual(f.calls,['subscription:fallback-unknown','api-unconfirmed']);
 });
 
-test('polling stores large original video content once and still reconstructs regeneration after restart',async t=>{
+test('polling keeps media out of task history while a draft can still regenerate after restart',async t=>{
  const f=await fixture(t),text='original-reference-'.repeat(8192);let queries=0,sent;
  f.drivers.api.submit=async r=>{sent=r;return {receipt:{id:'original-'+r.jobId,kind:'video',input:{content:[{type:'text',text}]}}};};
  f.drivers.api.observe=async()=>++queries<3?{state:'running'}:{state:'done',media:[{kind:'video',url:'https://media.example/original.mp4'}]};
  const r={...request('large-draft'),channel:'api'};r.parameters.regeneration_draft=true;
  await f.channel.submit(r);await f.channel.observe(r.jobId);await f.channel.observe(r.jobId);
- const stored=f.channel.db.prepare('SELECT body FROM observations WHERE job=?').all(r.jobId).map(row=>JSON.parse(row.body));
- assert.equal(stored.filter(row=>row.receipt?.input).length,1);
+ const journalBytes=f.channel.db.prepare('SELECT sum(length(body)) AS bytes FROM observations WHERE job=?').get(r.jobId).bytes;
+ assert.ok(journalBytes<8192);
  await f.restart();await f.channel.observe(r.jobId);
  const final={jobId:'large-final',actor:r.actor,model:'MiniMax-H3-Regeneration',sourceJob:r.jobId,prompt:'',parameters:{},inputs:{}};
  await f.channel.submit(final);await f.channel.observe(final.jobId);
  assert.equal(sent.regeneration.content[0].text,text);
+});
+
+test('regular video discards original media while keeping the exact request identity and provider receipt',async t=>{
+ const f=await fixture(t);
+ const image='data:image/png;base64,'+'x'.repeat(1024*1024);
+ const r={...request('video-with-reference'),channel:'api',inputs:{image:[image]}};
+ f.drivers.api.submit=async input=>{
+  assert.equal(input.inputs.image[0],image);
+  f.calls.push('original');
+  return {receipt:{id:'original-ticket',kind:'video',input:{content:[image]}}};
+ };
+ f.drivers.api.observe=async receipt=>{
+  assert.equal(receipt.id,'original-ticket');
+  return {state:'running'};
+ };
+ await f.channel.submit(r);
+ for(let i=0;i<10;i++)assert.equal((await f.channel.observe(r.jobId)).state,'running');
+ await f.restart();
+ assert.equal((await f.channel.observe(r.jobId)).state,'running');
+ await f.channel.submit(r);
+ await assert.rejects(f.channel.submit({...r,inputs:{image:[image+'A']}}),{code:'command_conflict'});
+ assert.deepEqual(f.calls,['original']);
+ assert.ok((await fs.stat(path.join(f.root,'journal-compact.sqlite'))).size<128<<10);
+ const stats=f.channel.db.prepare('SELECT count(*) AS states, sum(length(body)) AS bytes FROM observations').get();
+ assert.equal(stats.states,3);
+ assert.ok(stats.bytes<8192);
 });
 
 test('only the channel original creation can vouch for a newly created voice',async t=>{

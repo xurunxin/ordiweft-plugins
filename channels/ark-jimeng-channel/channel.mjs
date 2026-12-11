@@ -2,12 +2,23 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {audio15ReaderRequirement,audioReaderRequirement,canonical,channelVersion,happyWanModel,happyWanReaderRequirement,isSeedAudio,maxAudioBytes,readerRequirement,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
+import {canonical,channelVersion,compactReaderRequirement,happyWanModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
-const observationRequest=({inputs,...original})=>original;
+function observationRequest({jobId,actor,model,count,sourceJob,parameters}){
+  return {jobId,actor,
+    model:typeof model==='string'&&model.length<=128?model:undefined,
+    count:Number.isSafeInteger(count)?count:undefined,
+    sourceJob:typeof sourceJob==='string'&&sourceJob.length<=128?sourceJob:undefined,
+    parameters:{
+      draft:parameters?.draft===true||undefined,
+      input_mode:parameters?.input_mode==='separate'?'separate':undefined,
+      watermark:typeof parameters?.watermark==='boolean'?parameters.watermark:undefined,
+    }};
+}
+const requestBinding=(digest,request)=>hash(canonical([digest,request]));
 const terminal = state => ['done','failed','rejected'].includes(state);
 const videoModel=model=>model===happyWanModel||typeof model==='string'&&model.includes('seedance');
 export class ChannelError extends Error {
@@ -86,17 +97,30 @@ export class Channel {
       if(/^[a-f0-9]{64}$/.test(entry.name)&&entry.isSymbolicLink()) throw new ChannelError('unsafe_journal');
       if(!entry.isDirectory() || !/^[a-f0-9]{64}$/.test(entry.name)) continue;
       const directory=path.join(this.root,entry.name), names=(await fs.readdir(directory)).filter(x=>/^state-[0-9]{8}\.json$/.test(x)).sort();
-      let prior,priorHash,originalRequest,originalDigest;
+      let prior,priorHash,originalRequest,retainedRequest,originalDigest;
       for(let i=0;i<names.length;i++) {
         const file=path.join(directory,names[i]);
         if((await fs.lstat(file)).isSymbolicLink()) throw new ChannelError('unsafe_journal');
         const record=JSON.parse(await fs.readFile(file,'utf8'));
-		if(record.version===3?!supportsRequirement(record.reader):record.reader!==undefined)throw new ChannelError('incompatible_journal');
-        if(i===0){originalRequest=record.request;originalDigest=hash(canonical(originalRequest));}
-        if(![1,2,3].includes(record.version)||record.sequence!==i+1||hash(record.id)!==entry.name||record.digest!==originalDigest||(prior&&(record.digest!==prior.digest||record.previous!==priorHash))||record.version>=2&&i>0&&record.request!==undefined)throw new ChannelError('invalid_journal');
+        if(record.version>=3?!supportsRequirement(record.reader):record.reader!==undefined)throw new ChannelError('incompatible_journal');
+        const compact=record.version===4;
+        if(i===0){
+          originalRequest=record.request;
+          if(!originalRequest||typeof originalRequest!=='object'||Array.isArray(originalRequest))throw new ChannelError('invalid_journal');
+          retainedRequest=observationRequest(originalRequest);
+          originalDigest=compact?record.digest:hash(canonical(originalRequest));
+          if(compact&&(!/^[a-f0-9]{64}$/.test(originalDigest)||record.requestBinding!==requestBinding(originalDigest,retainedRequest)||
+            canonical(originalRequest)!==canonical(retainedRequest)))throw new ChannelError('invalid_journal');
+        }
+        if(![1,2,3,4].includes(record.version)||record.sequence!==i+1||hash(record.id)!==entry.name||
+          record.digest!==originalDigest||(prior&&(record.digest!==prior.digest||record.previous!==priorHash))||
+          record.version>=2&&i>0&&record.request!==undefined||
+          (i>0||!compact)&&record.requestBinding!==undefined)throw new ChannelError('invalid_journal');
         if(record.version===1){record.request??=originalRequest;if(hash(canonical(record.request))!==originalDigest)throw new ChannelError('invalid_journal');}
         priorHash=hash(canonical(record));
-        prior={...record,request:observationRequest(originalRequest)};
+        const receipt=compact&&!Object.hasOwn(record,'receipt')?prior?.receipt:record.receipt;
+        prior={...record,request:retainedRequest,receipt};
+        delete prior.requestBinding;
       }
       if(!prior) throw new ChannelError('incomplete_intent');
       this.recordHashes.set(prior,priorHash);
@@ -113,17 +137,18 @@ export class Channel {
   async save(record,change) {
     const previous=record.sequence?this.recordHashes.get(record):null;
     if(record.sequence&&!previous)throw new ChannelError('invalid_journal');
-    const reader=record.request.model===happyWanModel?happyWanReaderRequirement:
-      record.request.model===seedAudio15Model?audio15ReaderRequirement:record.request.model===seedAudioModel?audioReaderRequirement:readerRequirement;
-    const next={...record,...change,version:3,reader,sequence:(record.sequence??0)+1,previous,observedAt:new Date().toISOString()};
+    const request=record.sequence?record.request:observationRequest(record.request);
+    const reader=compactReaderRequirement(request.model);
+    const next={...record,...change,request,version:4,reader,sequence:(record.sequence??0)+1,previous,observedAt:new Date().toISOString()};
     const directory=path.join(this.root,hash(next.id)); await fs.mkdir(directory,{recursive:true,mode:0o700});
     if((await fs.lstat(directory)).isSymbolicLink()||path.resolve(await fs.realpath(directory)).toLowerCase()!==path.resolve(directory).toLowerCase()) throw new ChannelError('unsafe_journal');
     const file=await fs.open(path.join(directory,'state-'+String(next.sequence).padStart(8,'0')+'.json'),'wx',0o600);
-    // Original input bytes are stored once. Later immutable observations refer
-    // back to that request instead of multiplying large media on every poll.
-    const body=canonical(next.sequence===1?next:{...next,request:undefined});
+    // The full command participates in deduplication. Only its digest and the
+    // data needed for observing the original are written to the journal.
+    const body=canonical(next.sequence===1?{...next,requestBinding:requestBinding(next.digest,request)}:
+      {...next,request:undefined,receipt:next.receipt===record.receipt?undefined:next.receipt});
     try { await file.writeFile(body); await file.sync(); } finally { await file.close(); }
-    this.recordHashes.set(next,hash(body));next.request=observationRequest(next.request);
+    this.recordHashes.set(next,hash(body));
     this.records.set(next.id,next); return next;
   }
   async close() {
@@ -210,8 +235,8 @@ export class Channel {
   async submit(request, acknowledge) {
     if(this.closing) throw new ChannelError('channel_closing');
     if(!request || !/^[A-Za-z0-9_-]{1,128}$/.test(request.jobId??'') || !/^[a-f0-9]{64}$/.test(request.actor??'')) throw new ChannelError('invalid_request');
-    request=JSON.parse(canonical(request));
-    const id=request.jobId,digest=hash(canonical(request));
+    const encoded=canonical(request);
+    const id=request.jobId,digest=hash(encoded);
     let admission=this.admitting.get(id);
     if(!admission){
       const existing=this.records.get(id);
@@ -221,6 +246,7 @@ export class Channel {
         acknowledge?.(receipt);
         return receipt;
       }
+      request=JSON.parse(encoded);
       const accepted=this.save({id,digest,request,implementationVersion:channelVersion},{state:'prepared',submission:'not_submitted',route:null});
       const prepared=this.prepare(request,accepted).finally(()=>this.admitting.delete(id));
       admission={digest,accepted,prepared};
@@ -350,14 +376,18 @@ export class Channel {
     let receipt=record.receipt;
     if(observation.receiptThreadId!==undefined){
       if(record.route!=='cli'||!receipt?.runId||typeof observation.receiptThreadId!=='string'||!observation.receiptThreadId||observation.receiptThreadId.length>256||receipt.threadId&&receipt.threadId!==observation.receiptThreadId)throw new ChannelError('original_receipt_changed');
-      receipt={...receipt,threadId:observation.receiptThreadId};
+      if(!receipt.threadId)receipt={...receipt,threadId:observation.receiptThreadId};
     }
     let metadata=observation.metadata;
     const amount=record.quote?.estimatedCredits;
     if(observation.state==='done'&&record.route==='cli'&&record.quote?.known===true&&Number.isFinite(amount)&&amount>=0){
       metadata={...metadata,jimeng_credit_quote:amount};
     }
-    const saved=await this.save(record,{receipt,submission:observation.state==='done'?'accepted':observation.submission??record.submission,state:observation.state,media:observation.media,draft:observation.draft,metadata,errorCode:observation.errorCode});
+    const change={receipt,submission:observation.state==='done'?'accepted':observation.submission??record.submission,
+      state:observation.state,media:observation.media,draft:observation.draft,metadata,errorCode:observation.errorCode};
+    const unchanged=Object.entries(change).every(([key,value])=>record[key]===value||
+      key!=='receipt'&&canonical(record[key])===canonical(value));
+    const saved=unchanged?record:await this.save(record,change);
     if(terminal(saved.state))await this.reviews?.release(saved.id);
     return saved;
   }

@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.18';
+export const channelVersion='0.5.19';
 export const happyWanModel='happywan';
 export const seedAudioModel='seed-audio-1.0';
 export const seedAudio15Model='doubao-seed-audio-1-5-261128';
@@ -24,6 +24,11 @@ export const audioReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio')])});
 export const audio15ReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5.15',
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio-1-5')])});
+export function compactReaderRequirement(model){
+ const original=model===happyWanModel?happyWanReaderRequirement:
+  model===seedAudio15Model?audio15ReaderRequirement:model===seedAudioModel?audioReaderRequirement:readerRequirement;
+ return {...original,minimumVersion:'0.5.19'};
+}
 function atLeast(value,minimum){
  const parse=v=>typeof v==='string'&&/^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/.test(v)?v.split('.').map(Number):null;
  const a=parse(value),b=parse(minimum);if(!a||!b||[...a,...b].some(n=>n>1000000))return false;

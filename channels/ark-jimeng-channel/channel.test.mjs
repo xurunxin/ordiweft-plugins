@@ -6,6 +6,7 @@ import path from 'node:path';
 import {Channel,ChannelError,canonical} from './channel.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {createHash} from 'node:crypto';
 import {cliProtocol} from './drivers.mjs';
 const actor='a'.repeat(64);
 function request(id){return {jobId:id,actor,model:'seedance',prompt:'fixture',parameters:{},inputs:[],channel:'auto'};}
@@ -241,7 +242,7 @@ test('hard process exit cannot repeat an intent and two live writers cannot shar
  await assert.rejects(Channel.open({root,drivers:{cli}}));
 });
 
-test('v1 original journals remain readable and immutable when appending guarded v3 observations',async t=>{
+test('v1 original journals remain readable and immutable when appending compact observations',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-channel-v1-'));
  const source=fileURLToPath(new URL('./fixtures/journal-v1',import.meta.url));
  await fs.cp(source,root,{recursive:true});
@@ -249,25 +250,46 @@ test('v1 original journals remain readable and immutable when appending guarded 
  const originalBodies=await Promise.all(files.map(x=>fs.readFile(path.join(root,directory,x),'utf8')));
  const original=JSON.parse(originalBodies[0]).request;let paid=0;
  const cli=driver('legacy-driver');cli.submit=async()=>{paid++;throw Error('must never resubmit')};
+ const media=[{kind:'video',url:'https://media.example/legacy.mp4'}];
+ cli.observe=async receipt=>{assert.equal(receipt.id,'legacy-ticket');return {state:'done',media};};
  let c=await Channel.open({root,drivers:{cli}});t.after(()=>c.close());
  assert.equal(c.records.get(original.jobId).request.inputs,undefined);
- assert.equal((await c.submit(original)).state,'running');await c.observe(original.jobId);
+ assert.equal((await c.submit(original)).state,'running');
+ assert.deepEqual((await c.observe(original.jobId)).media,media);
  const all=(await fs.readdir(path.join(root,directory))).sort();
- assert.equal(JSON.parse(await fs.readFile(path.join(root,directory,all.at(-1)),'utf8')).version,3);
+ assert.equal(JSON.parse(await fs.readFile(path.join(root,directory,all.at(-1)),'utf8')).version,4);
  assert.deepEqual(await Promise.all(files.map(x=>fs.readFile(path.join(root,directory,x),'utf8'))),originalBodies);
  await c.close();c=await Channel.open({root,drivers:{cli}});
- assert.equal((await c.observe(original.jobId)).state,'running');assert.equal(paid,0);
+ assert.deepEqual((await c.observe(original.jobId)).media,media);assert.equal(paid,0);
  await assert.rejects(c.submit({...original,inputs:{image:['changed']}}),/command_conflict/);
 });
 
-test('completed and running histories do not retain original media bytes in memory',async t=>{
- const full={...request('large-original'),inputs:{image:['data:image/png;base64,'+'YQ=='.repeat(1024*1024)]}};
- const cli=driver('cli');let received;
- cli.submit=async value=>{received=value.inputs.image[0].length;return {receipt:{id:'original'}}};
- const c=await fixture(t,{cli});await c.submit(full);await Promise.allSettled([...c.pending.values()]);
- assert.equal(received,full.inputs.image[0].length);assert.equal(c.records.get(full.jobId).request.inputs,undefined);
- assert.ok(canonical(c.records.get(full.jobId)).length<4096);
+test('Ark keeps media out of new journals and observes the original receipt without repeating stable snapshots',async t=>{
+ const origin='data:image/png;base64,'+'YQ=='.repeat(1024*1024);
+ const full={...request('large-original'),inputs:{image:[origin]},parameters:{draft:true,watermark:false}};
+ const receipt={runId:'original-run',threadId:'original-thread',submission:{notice:'original receipt evidence'}};
+ const cli=driver('cli');let submissions=0,complete=false;
+ cli.submit=async value=>{assert.equal(value.inputs.image[0],origin);submissions++;return {receipt};};
+ const media=[{kind:'video',url:'https://media.example/original.mp4'}];
+ cli.observe=async (original,query)=>{
+  assert.deepEqual(original,receipt);
+  assert.equal(query.parameters.draft,true);
+  return complete?{state:'done',media}:{state:'running',receiptThreadId:'original-thread'};
+ };
+ const c=await fixture(t,{cli});await c.submit(full);await c.observe(full.jobId);
+ const directory=path.join(c.root,createHash('sha256').update(full.jobId).digest('hex'));
+ const settled=await fs.readdir(directory);
+ assert.ok((await fs.stat(path.join(directory,settled[0]))).size<4096,'the initial intent retained the original media');
+ for(let i=0;i<6;i++)assert.equal((await c.observe(full.jobId)).state,'running');
+ assert.deepEqual(await fs.readdir(directory),settled);
+ complete=true;
+ assert.deepEqual((await c.observe(full.jobId)).media,media);
+ const bodies=await Promise.all((await fs.readdir(directory)).map(file=>fs.readFile(path.join(directory,file),'utf8')));
+ assert.ok(bodies.every(body=>body.length<4096),'a journal snapshot retained the original media');
+ assert.equal(bodies.filter(body=>body.includes('original receipt evidence')).length,1);
  await c.close();const restored=await Channel.open({root:c.root,drivers:{cli}});t.after(()=>restored.close());
- assert.equal(restored.records.get(full.jobId).request.inputs,undefined);
- assert.equal((await restored.submit(full)).state,'running');
+ assert.deepEqual((await restored.observe(full.jobId)).media,media);
+ assert.equal((await restored.submit(full)).state,'done');
+ await assert.rejects(restored.submit({...full,inputs:{image:[origin+'A']}}),/command_conflict/);
+ assert.equal(submissions,1);
 });
