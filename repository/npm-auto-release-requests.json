@@ -29,6 +29,11 @@
       "packageId": "ordiweft-migrations/volcengine",
       "version": "2.2.6",
       "sha256": "189937addb54785aaf921b329914c63a583e2a65a455da1fa05e9301f06206b7"
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.7",
+      "sha256": "6aab95e0fce19d9bda734cd32ffffd0f79fe230296d488f243427612a154a94d"
     }
   ]
 }

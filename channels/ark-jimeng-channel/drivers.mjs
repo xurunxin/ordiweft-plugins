@@ -13,6 +13,7 @@ const arkOrigin='https://ark.cn-beijing.volces.com/api/v3';
 function portraitFailure(error){return error?.code==='InputImageSensitiveContentDetected'&&typeof error.message==='string'&&/real.?person|real.?people|real.?human|human.?face|真人人脸|真人肖像|真人人像/i.test(error.message);}
 const cliModels={
  [happyWanModel]:'happywan',
+ [seedAudio15Model]:'seedaudio_1.5',
  'doubao-seedance-2-5-260628':'Seedance_2.5','doubao-seedance-2-5-flash-261115':'Seedance_2.5_flash',
  'doubao-seedance-2-0-260128':'seedance2.0_vision',
  'doubao-seedance-2-0-fast-260128':'seedance2.0_fast_vision','doubao-seedance-2-0-mini-260615':'Seedance_2.0_mini',
@@ -20,6 +21,27 @@ const cliModels={
  'doubao-seedream-5-0-flash-260915':'seedream_5.0_flash','doubao-seedream-5-0-260128':'seedream_5.0',
  'doubao-seedream-4-5-251128':'seedream_4.5','doubao-seedream-4-0-250828':'seedream_4'
 };
+function audio15(r){return r.model===seedAudio15Model;}
+function audioOptions(r){
+ const p=r.parameters??{},mode=p.input_mode??'text';
+ if(r.sourceJob||!['text','image_reference','audio_reference','video_reference','audiovisual_reference','separate','dubbing'].includes(mode)||
+    (mode==='separate'?![1,6].includes(r.count??1):(r.count??1)!==1)||
+    p.watermark===true||['speech_rate','loudness_rate','pitch_rate'].some(key=>(p[key]??0)!==0))return null;
+ const rawSpeaker=p.speaker_references??'';
+ if(typeof rawSpeaker!=='string')return null;
+ const speaker=rawSpeaker.trim(),format=p.output_format??'wav',rate=p.sample_rate??44100;
+ if(speaker&&(!/^speaker:\/\/[A-Za-z0-9_-]{1,128}$/.test(speaker)||mode!=='audio_reference'&&mode!=='audiovisual_reference')||
+    !['wav','mp3'].includes(format)||![8000,16000,24000,32000,44100,48000].includes(rate)||
+    (mode==='dubbing'?!/^[a-z]{2}(?:-[A-Z]{2})?$/.test(p.target_language??''):p.target_language!==undefined))return null;
+ const parameters={task_type:mode==='dubbing'||mode==='separate'?mode:'reference',output_format:format,sample_rate:String(rate)};
+ if(mode==='dubbing')parameters.target_language=p.target_language;
+ return {parameters,speaker:speaker.slice('speaker://'.length)};
+}
+function audioTrackName(item,index){
+ const label={speaker:'人声',sfx:'音效',bgm:'背景音乐',composite:'复合轨'}[item.type];
+ const name=typeof (item.description??item.name)==='string'?(item.description??item.name).replace(/[\p{Cc}\u2028\u2029]/gu,' ').trim():'';
+ return [...(index+1+'. '+(label??'分轨')+(name?' · '+name:''))].slice(0,62).join('').trim();
+}
 function video(r){return r.model===happyWanModel||r.model.includes('seedance');}
 function media(data,kind){return (data??[]).map(x=>({kind,url:x?.url??x?.video_url??x?.image_url})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));}
 function cliModel(r){return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
@@ -208,7 +230,7 @@ export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',
  async function command(args){
   await verifyCLIInstallation(executable,digest,runtimeDigests);
   let out;
-  const timeoutMS=args[0]==='generate-video'?240000:undefined;
+  const timeoutMS=['generate-video','generate-audio'].includes(args[0])?240000:undefined;
   try{out=await runCLICommand(executable,[...args,...(args[0]==='watermark'?[]:['--team-id',teamId]),'-j'],{env,cwd:stateRoot},timeoutMS);}
   catch(error){out={stdout:error.stdout??'',stderr:''};}
   let data;try{data=JSON.parse(out.stdout)}catch{throw new ChannelError('cli_response_unknown')}
@@ -242,6 +264,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   const balance=await readBalance();
   if(balance===null)return {known:false};
   return {known:true,affordable:balance>=price.estimatedCredits,estimatedCredits:price.estimatedCredits,availableCredits:balance,priceStatus:price.priceStatus,priceSource:'credit.estimate',balanceSource:'credit.get',teamId,observedAt:new Date().toISOString()};
+ }
+ function assertAudioQuote(r,options){
+  const q=r.cliQuote;
+  if(!q||!Number.isFinite(q.expiresAt)||Date.now()>=q.expiresAt||
+     canonical(q.binding)!==canonical(quoteBinding(r,options))||
+     (q.arkTariffFallback===true?q.known!==false||!(q.availableCredits>0):q.known!==true||q.affordable!==true))
+   throw new ChannelError('cli_audio_quote_changed');
  }
  async function node(projectId,nodeId){
   const out=await command(['node','get','--project-id',projectId,'--node-id',nodeId]);
@@ -335,6 +364,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    const unsupported=code=>{if(explain)throw new ChannelError(code);return false;};
    const model=cliModel(r);
    if(!model)return unsupported('cli_model_unavailable');
+   if(audio15(r)){
+    const options=audioOptions(r);if(!options)return unsupported('cli_audio_mode_unsupported');
+    const response=await describeModel(model),spec=response.data;
+    if(modelUnavailable(response,model))return unsupported('cli_model_unavailable');
+    if(response.status!=='success'||spec?.modelId!==model||spec.type!=='audio'||spec.team_id!==teamId)throw new ChannelError('cli_capabilities_unknown');
+    return spec.taskTypes?.some(task=>task.value===options.parameters.task_type)===true||unsupported('cli_audio_mode_unsupported');
+   }
    if((r.count??1)!==1)return unsupported('cli_count_unsupported');
    if(r.parameters?.watermark!==undefined&&r.parameters.watermark!==watermark)return unsupported('cli_watermark_unsupported');
    if(r.sourceJob)return r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
@@ -346,10 +382,37 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    if(response.status!=='success'||spec?.modelId!==model||spec.type!=='image'||spec.team_id!==teamId||!Array.isArray(spec.resolutions)||!Array.isArray(spec.ratios))throw new ChannelError('cli_capabilities_unknown');
    return spec.resolutions.includes(options.resolution)&&(options.ratio?spec.ratios.includes(options.ratio):spec.ratioOptional===true)&&(inputs(r).image??[]).length<=imageReferenceLimit(spec);
   },
-  async validate(r){if(r.sourceJob)await finalReady(r);if(video(r))await quotedVideoOptions(r);},
+  async validate(r){
+   if(audio15(r)){
+    const options=audioOptions(r);
+    if(!options||typeof r.prompt!=='string'||[...r.prompt].length>10000)throw new ChannelError('cli_audio_mode_unsupported');
+    const dubbing=options.parameters.task_type==='dubbing';
+    buildSeedAudio15Body({...r,channel:'api',...(dubbing?{prompt:''}:{})});
+    assertAudioQuote(r,options);
+   }
+   if(r.sourceJob)await finalReady(r);
+   if(video(r))await quotedVideoOptions(r);
+  },
   async quote(r){
-   await verifyWatermark();
+   if(!audio15(r))await verifyWatermark();
    await verifyAccount();const args=['credit','estimate','--model',cliModel(r)];
+   if(audio15(r)){
+    const options=audioOptions(r);if(!options)return {known:false};
+    args.push('--type','audio','--param','task_type='+options.parameters.task_type,'--count','1');
+    const expiresAt=Date.now()+60000;
+    const out=await command(args),data=out.data;
+    if(out.status!=='success'||out.context?.teamId!==teamId||data?.team_id!==teamId||data.modelId!==cliModel(r))return {known:false};
+    const binding=quoteBinding(r,options);
+    if(priced(data))return {...await affordability(out,data),binding,expiresAt};
+    // The CLI explicitly reports this case as unpriceable before output. A
+    // request or account failure is never a reason to bypass the quote gate.
+    if(data.priceStatus!=='unknown'||data.estimatedCredits!==null||
+       data.reason!=='audio output duration and final billing quantity are unknown')return {known:false};
+    const availableCredits=await readBalance();
+    if(availableCredits===0)throw new ChannelError('cli_credits');
+    if(availableCredits===null||Date.now()>=expiresAt)return {known:false};
+    return {known:false,arkTariffFallback:true,availableCredits,binding,expiresAt};
+   }
    // Final quotes must use the original successful Draft node. Model-only
    // sample pricing is not proof of the cost/affordability of finalization.
    if(r.sourceJob){
@@ -400,9 +463,10 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    return affordability(out,d);
   },
   async submit(r){
-   let submissionStarted=false,effectiveVideoOptions;
+   let submissionStarted=false,effectiveVideoOptions,effectiveAudioOptions;
    try {
-   await verifyAccount();await verifyWatermark();let args=[video(r)?'generate-video':'generate-image','--model',cliModel(r),'--wait','0'];
+   await verifyAccount();if(!audio15(r))await verifyWatermark();
+   let args=[audio15(r)?'generate-audio':video(r)?'generate-video':'generate-image','--model',cliModel(r),'--wait','0'];
    if(r.sourceJob){
     await finalReady(r);
     await quotedVideoOptions(r);
@@ -412,7 +476,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     args=['generate-video','--model','Seedance_2.5_draft','--draft-task-id',r.originalDraft.ticket,'--wait','0'];
    }
    else{
-    if(!video(r)){
+    if(audio15(r)){
+     effectiveAudioOptions=audioOptions(r);
+     if(!effectiveAudioOptions)throw new ChannelError('cli_audio_mode_unsupported');
+     assertAudioQuote(r,effectiveAudioOptions);
+     args.push('--no-canvas','--count','1','--parameters',JSON.stringify(effectiveAudioOptions.parameters));
+     if(effectiveAudioOptions.speaker)args.push('--speaker',effectiveAudioOptions.speaker);
+    }else if(!video(r)){
      const options=cliImageOptions(r);if(!options)throw new ChannelError('cli_image_parameters_unavailable');
      args.push('--generate-image-count','1','--resolution',options.resolution);if(options.ratio)args.push('--ratio',options.ratio);
     }
@@ -424,7 +494,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
      if(options.taskType)args.push('--task-type',options.taskType);
     }
     const directory=path.join(stateRoot,'inputs-'+sha(r.jobId));await fs.mkdir(directory,{mode:0o700});
-    for(const kind of ['image','video','audio'])for(const [i,data]of (inputs(r)[kind]??[]).entries()){
+    const media=inputs(r);
+    for(const kind of ['image','video','audio'])for(const [i,data]of (audio15(r)&&kind==='video'?media.videoURLs??[]:media[kind]??[]).entries()){
+     if(audio15(r)&&typeof data==='string'&&data.startsWith('https://')){
+      const url=new URL(data);
+      if(url.username||url.password||url.hash)throw new ChannelError('input_invalid');
+      args.push('--'+kind,data);continue;
+     }
      const match=/^data:([a-z0-9.+-]+\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/]*={0,2})$/.exec(data);
      if(!match)throw new ChannelError('cli_input_requires_host_bytes');
      const bytes=Buffer.from(match[2],'base64');if(bytes.toString('base64')!==match[2]||bytes.length>64<<20)throw new ChannelError('input_invalid');
@@ -436,6 +512,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     }
    }
    if(video(r))assertVideoQuote(r,effectiveVideoOptions);
+   if(audio15(r))assertAudioQuote(r,effectiveAudioOptions);
    // After this boundary, even a typed transport error cannot prove no charge.
    submissionStarted=true;
    const out=await command(args),d=out.data;
@@ -463,14 +540,15 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    // node result follows a mutable node. Only query-result can pin both IDs.
    const observed={receiptThreadId:threadId};
    try {
-   const out=await command(['query-result','--thread-id',threadId,'--run-id',receipt.runId,'--wait','0']);
+   const out=await command(['query-result','--thread-id',threadId,'--run-id',receipt.runId,'--wait','0',...(audio15(r)?['--no-canvas']:[])]);
    if(!['success','running'].includes(out.status)||out.error)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
    const d=out.data;
    if(d?.run_id!==undefined&&d.run_id!==receipt.runId||d?.thread_id!==undefined&&d.thread_id!==threadId)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
    if(['failed','canceled','cancelled'].includes(d?.status))return {...observed,state:'failed',errorCode:'cli_original_failed'};
    if(d?.completed!==true)return {...observed,state:'running'};
    const result=[];
-   for(const [key,kind]of [['videos','video'],['images','image']])for(const item of d[key]??[]){
+   const outputTypes=audio15(r)?[['audios','audio']]:[['videos','video'],['images','image']];
+   for(const [key,kind]of outputTypes)for(const item of d[key]??[]){
     let url=item.download_url??item.url??item[kind+'_url'];
     if(!url){
      if(typeof item.assetId!=='string'||!item.assetId)throw new ChannelError('cli_media_unconfirmed');
@@ -479,7 +557,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
      url=resource.data.previewUrl;
     }
     if(typeof url!=='string'||!url.startsWith('https://'))throw new ChannelError('cli_media_unconfirmed');
-    result.push({kind,url});
+    result.push({kind,url,...(kind==='audio'&&r.parameters?.input_mode==='separate'?{trackName:audioTrackName(item,result.length)}:{})});
    }
    if(result.length){
     const observation={...observed,state:'done',media:result};

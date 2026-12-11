@@ -30,7 +30,8 @@ test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',
 test('Seed Audio 1.5 declares independent image, audio, video, separation and dubbing inputs',async()=>{
  const id='doubao-seed-audio-1-5-261128';
  const model=generation.models.find(m=>m.id===id);
- assert.deepEqual(model.fields.channel.enum,['api']);
+ assert.deepEqual(model.fields.channel.enum,['api','cli']);
+ assert.equal(model.fields.channel.default,'api');
  const modes=model.fields.input_mode.inputModes;
  assert.deepEqual(Object.values(modes).map(mode=>[mode.images.max,mode.audios.max,mode.videos.max]),
   [[0,0,0],[1,0,0],[0,6,0],[0,0,1],[0,6,1],[0,1,0],[0,0,1]]);

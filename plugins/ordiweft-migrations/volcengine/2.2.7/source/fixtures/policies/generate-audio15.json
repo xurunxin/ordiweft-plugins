@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "models": {
+    "doubao-seed-audio-1-5-261128": "doubao-seed-audio-1-5-261128"
+  },
+  "modelPointer": "/model",
+  "countPointer": "/count",
+  "body": {
+    "model": {
+      "$host": "model"
+    },
+    "jobId": {
+      "$host": "job"
+    },
+    "actor": {
+      "$host": "actor-hash"
+    },
+    "prompt": {
+      "$host": "prompt"
+    },
+    "count": {
+      "$host": "count"
+    },
+    "channel": {
+      "$host": "parameter",
+      "name": "channel",
+      "optional": true
+    },
+    "parameters": {
+      "input_mode": {
+        "$host": "parameter",
+        "name": "input_mode",
+        "optional": true
+      },
+      "speaker_references": {
+        "$host": "parameter",
+        "name": "speaker_references",
+        "optional": true
+      },
+      "target_language": {
+        "$host": "parameter",
+        "name": "target_language",
+        "optional": true
+      },
+      "output_format": {
+        "$host": "parameter",
+        "name": "output_format",
+        "optional": true
+      },
+      "sample_rate": {
+        "$host": "parameter",
+        "name": "sample_rate",
+        "optional": true
+      },
+      "watermark": {
+        "$host": "parameter",
+        "name": "watermark",
+        "optional": true
+      },
+      "speech_rate": {
+        "$host": "parameter",
+        "name": "speech_rate",
+        "optional": true
+      },
+      "loudness_rate": {
+        "$host": "parameter",
+        "name": "loudness_rate",
+        "optional": true
+      },
+      "pitch_rate": {
+        "$host": "parameter",
+        "name": "pitch_rate",
+        "optional": true
+      }
+    },
+    "inputs": {
+      "image": {
+        "$host": "inputs",
+        "kind": "image",
+        "encoding": "data-url"
+      },
+      "audio": {
+        "$host": "inputs",
+        "kind": "audio",
+        "encoding": "public-or-data-url"
+      },
+      "videoURLs": {
+        "$host": "inputs",
+        "kind": "video",
+        "encoding": "public-url"
+      }
+    }
+  }
+}

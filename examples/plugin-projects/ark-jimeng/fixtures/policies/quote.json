@@ -146,6 +146,36 @@
         "$host": "parameter",
         "name": "generate_audio",
         "optional": true
+      },
+      "speaker_references": {
+        "$host": "parameter",
+        "name": "speaker_references",
+        "optional": true
+      },
+      "target_language": {
+        "$host": "parameter",
+        "name": "target_language",
+        "optional": true
+      },
+      "sample_rate": {
+        "$host": "parameter",
+        "name": "sample_rate",
+        "optional": true
+      },
+      "speech_rate": {
+        "$host": "parameter",
+        "name": "speech_rate",
+        "optional": true
+      },
+      "loudness_rate": {
+        "$host": "parameter",
+        "name": "loudness_rate",
+        "optional": true
+      },
+      "pitch_rate": {
+        "$host": "parameter",
+        "name": "pitch_rate",
+        "optional": true
       }
     },
     "inputs": {

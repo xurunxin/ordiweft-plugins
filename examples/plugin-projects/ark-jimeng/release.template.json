@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.6",
+  "version": "2.2.7",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -64,7 +64,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.5.18",
+      "minimumVersion": "0.5.20",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -129,6 +129,10 @@
         {
           "id": "channel.seed-audio-1-5",
           "version": 1
+        },
+        {
+          "id": "channel.cli-seed-audio-1-5",
+          "version": 1
         }
       ]
     }
@@ -190,7 +194,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.6",
+    "version": "2.2.7",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -3244,10 +3248,10 @@
         "outputKinds": [
           "audio"
         ],
-        "usageNote": "中国区火山方舟 API。创作和分轨需要提示词，视频翻配请清空提示词。图片仅可单独参考。分轨输入一段混音并输出最多六条音轨。",
+        "usageNote": "支持方舟 API 和即梦 CLI。即梦无报价时按方舟费率及实际输出音频时长核算。图片仅可单独参考，分轨最多输出六条音轨。",
         "prompt": {
           "label": "音频创作或分轨描述",
-          "placeholder": "写明实际台词、配乐和音效，或列出各分轨需要保留的声音。视频翻配留空。",
+          "placeholder": "写明台词、配乐和音效，或列出分轨保留的声音。方舟视频翻配留空。",
           "required": false,
           "maxLength": 10000,
           "referenceSyntax": "cn-at-numbered"
@@ -3272,10 +3276,12 @@
             "label": "生成渠道",
             "default": "api",
             "enum": [
-              "api"
+              "api",
+              "cli"
             ],
             "optionLabels": {
-              "api": "火山方舟 API"
+              "api": "火山方舟 API",
+              "cli": "即梦 CLI"
             }
           },
           "input_mode": {
@@ -3414,7 +3420,7 @@
             "control": "textarea",
             "section": "advanced",
             "maxLength": 1024,
-            "description": "每行一个 speaker:// 或 file:// 音色引用。音色 ID 与参考录音合计最多 6 项。",
+            "description": "方舟接受 speaker:// 或 file:// ID，每行一个。即梦只接受一个官方 speaker:// ID。",
             "visibleWhenAny": [
               {
                 "input_mode": "audio_reference"
@@ -3522,7 +3528,10 @@
             "type": "boolean",
             "label": "结尾声音标识",
             "default": false,
-            "section": "advanced"
+            "section": "advanced",
+            "visibleWhen": {
+              "channel": "api"
+            }
           },
           "speech_rate": {
             "type": "integer",
@@ -3533,19 +3542,24 @@
             "default": 0,
             "visibleWhenAny": [
               {
-                "input_mode": "text"
+                "input_mode": "text",
+                "channel": "api"
               },
               {
-                "input_mode": "image_reference"
+                "input_mode": "image_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audio_reference"
+                "input_mode": "audio_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "video_reference"
+                "input_mode": "video_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audiovisual_reference"
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
               }
             ]
           },
@@ -3558,19 +3572,24 @@
             "default": 0,
             "visibleWhenAny": [
               {
-                "input_mode": "text"
+                "input_mode": "text",
+                "channel": "api"
               },
               {
-                "input_mode": "image_reference"
+                "input_mode": "image_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audio_reference"
+                "input_mode": "audio_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "video_reference"
+                "input_mode": "video_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audiovisual_reference"
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
               }
             ]
           },
@@ -3583,19 +3602,24 @@
             "default": 0,
             "visibleWhenAny": [
               {
-                "input_mode": "text"
+                "input_mode": "text",
+                "channel": "api"
               },
               {
-                "input_mode": "image_reference"
+                "input_mode": "image_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audio_reference"
+                "input_mode": "audio_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "video_reference"
+                "input_mode": "video_reference",
+                "channel": "api"
               },
               {
-                "input_mode": "audiovisual_reference"
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
               }
             ]
           }

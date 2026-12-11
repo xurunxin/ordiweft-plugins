@@ -666,7 +666,7 @@
       "effect": "query",
       "jsonPolicy": {
         "operation": "quote",
-        "digest": "78d83ea25cfb387c5bbe66939219ef56f8ce8f2af7cdc893d083a6826f55bc3d"
+        "digest": "ca1c14d9001f0253a17bdb3cdf2d1624bd4f5d42d24cd1a96629a85eb110e612"
       },
       "maxRequestBytes": 65536,
       "maxResponseBytes": 65536,
@@ -717,7 +717,7 @@
     "operation": "capabilities",
     "required": {
       "version": 1,
-      "minimumVersion": "0.5.18",
+      "minimumVersion": "0.5.20",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -781,6 +781,10 @@
         },
         {
           "id": "channel.seed-audio-1-5",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-seed-audio-1-5",
           "version": 1
         }
       ]
