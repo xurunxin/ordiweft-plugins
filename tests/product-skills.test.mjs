@@ -82,3 +82,29 @@ test('workflows stay optional and model guides contain a bounded rewrite and sou
     if (doc.domain === 'video') assert.match(doc.body, /^## Reference production$/m, id)
   }
 })
+
+test('each model example links to its own guide and cites a matching primary source', async () => {
+  const handbook = new URL('../docs/creative-examples.md', import.meta.url)
+  const text = await readFile(handbook, 'utf8')
+  const examples = text.split(/^### /m).slice(1)
+  const ids = []
+  for (const example of examples) {
+    const link = example.match(/^\[[^\]]+\]\(([^)]+\/skills\/([^/]+)\/SKILL.md)\)/)
+    assert.ok(link, example.split('\n')[0])
+    const id = link[2]
+    const guide = await skill(current, id)
+    assert.ok(guide.models.length, id)
+    assert.equal(await readFile(new URL(link[1], handbook), 'utf8'), guide.raw, id)
+    const primary = example.match(/\[(?:厂商|项目)说明\]\((https:\/\/[^)]+)\)/)
+    assert.ok(primary && guide.header.includes(primary[1]), id)
+    for (const [, url] of example.matchAll(/\[社区示例\]\(([^)]+)\)/g)) {
+      assert.match(url, /^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[a-f0-9]{40}\//, id)
+    }
+    ids.push(id)
+  }
+  const expected = []
+  for (const id of Object.keys(release.definitions)) {
+    if ((await skill(current, id)).models.length) expected.push(id)
+  }
+  assert.deepEqual(ids.sort(), expected.sort())
+})

@@ -23,6 +23,8 @@
 
 ## 依据如何使用
 
+[从用户原话选择创作方法](creative-examples.md)逐项列出 31 份主包指南的示例，包含已有素材、制作片段、验收方法、可复用部分和来源。社区案例中可跨模型借用的构图与叙事手法另标适用范围。这份手册供试用和评审，不会自动进入用户会话。
+
 在每篇文档的 `metadata.sources` 记录原始链接。官方指南适合核对提示结构，版本与接入能力看实际模型目录。社区示例提供构思与检查方法，无法确定版本时只归纳通用技巧。已确认的质量样本和当前报价由宿主另行维护。正文不分发或执行上游工作流、脚本和素材。
 
 | 依据 | 采用的方法 | 适用边界 |
@@ -42,7 +44,7 @@
 
 ```powershell
 node scripts/registry.mjs check
-node --test tests/product-skills.test.mjs tests/registry.test.mjs
+node --test tests/product-skills.test.mjs tests/channel-guides.test.mjs tests/registry.test.mjs
 node scripts/registry.mjs build $env:ORDIWEFT_PLUGIN_CLI $env:ORDIWEFT_PLUGIN_CLI_SHA256 $out
 ```
 
