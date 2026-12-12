@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-recraft",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-recraft/SKILL.md"
+  }
+}

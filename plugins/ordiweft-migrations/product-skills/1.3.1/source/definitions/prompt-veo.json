@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-veo",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-veo/SKILL.md"
+  }
+}

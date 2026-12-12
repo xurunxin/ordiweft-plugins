@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-z-image",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-z-image/SKILL.md"
+  }
+}

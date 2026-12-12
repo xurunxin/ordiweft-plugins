@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-ltx-video",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-ltx-video/SKILL.md"
+  }
+}
