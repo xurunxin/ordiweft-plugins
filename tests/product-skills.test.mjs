@@ -1,0 +1,84 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {readFile} from 'node:fs/promises'
+import {createHash} from 'node:crypto'
+
+const root = new URL('../plugins/ordiweft-migrations/product-skills/', import.meta.url)
+const read = (version, path) => readFile(new URL(`${version}/source/${path}`, root))
+const previous = '1.2.0'
+const current = '1.3.0'
+const release = JSON.parse(await read(current, 'release.json'))
+const workflows = ['workflow-character-series', 'workflow-finished-video', 'workflow-product-visual', 'workflow-shot-design']
+
+// These two immutable releases use simple scalar and inline list headers.
+// The host is responsible for validating the complete SKILL.md grammar.
+async function skill(version, id) {
+  const raw = (await read(version, `skills/${id}/SKILL.md`)).toString()
+  const [start, header, body] = raw.split(/^---\n/m)
+  assert.equal(start, '', id)
+  assert.ok(body?.trim(), id)
+  const field = key => {
+    const row = header.split('\n').find(line => line.trimStart().startsWith(key + ':'))
+    assert.ok(row, `${id} is missing ${key}`)
+    return row.slice(row.indexOf(':') + 1).trim()
+  }
+  assert.equal(field('name'), id)
+  return {raw, header, body, version: JSON.parse(field('version')), domain: field('domain'),
+    models: JSON.parse(field('models')), scopes: JSON.parse(field('scopes'))}
+}
+
+test('creative skills are data-only and every licensed file is pinned', async () => {
+  assert.equal(release.version, current)
+  assert.equal(release.runtime, 'data')
+  assert.deepEqual(release.requirements, [])
+  const ids = Object.keys(release.definitions)
+  assert.equal(ids.length, 64)
+  assert.deepEqual(release.contributions, ids.map(id => ({id, kind:'content'})))
+  const expected = ['LICENSE', 'NOTICE']
+  for (const id of ids) {
+    const path = `definitions/${id}.json`
+    const entry = `skills/${id}/SKILL.md`
+    expected.push(path, entry)
+    assert.equal(release.definitions[id], path)
+    assert.deepEqual(JSON.parse(await read(current, path)), {version:1, id, kind:'content', content:{type:'agent-skill', entry}})
+  }
+  assert.deepEqual(release.files.map(file => file.path).sort(), expected.sort())
+  for (const {path, bytes, sha256} of release.files) {
+    const file = await read(current, path)
+    assert.equal(file.length, bytes, path)
+    assert.equal(createHash('sha256').update(file).digest('hex'), sha256, path)
+  }
+})
+
+test('previous skill IDs and bindings survive the upgrade, changed texts have newer versions', async () => {
+  const old = JSON.parse(await read(previous, 'release.json'))
+  for (const id of Object.keys(old.definitions)) {
+    const a = await skill(previous, id)
+    const b = await skill(current, id)
+    for (const key of ['domain', 'models', 'scopes']) assert.deepEqual(b[key], a[key], id)
+    if (a.raw !== b.raw) {
+      assert.ok(b.version.localeCompare(a.version, 'en', {numeric:true}) > 0, id)
+    }
+  }
+})
+
+test('workflows stay optional and model guides contain a bounded rewrite and sources', async () => {
+  const ids = Object.keys(release.definitions)
+  assert.deepEqual(ids.filter(id => id.startsWith('workflow-')).sort(), workflows)
+  for (const id of ids) {
+    const doc = await skill(current, id)
+    if (workflows.includes(id)) {
+      assert.equal(doc.domain, 'planning', id)
+      assert.deepEqual(doc.models, [], id)
+      assert.deepEqual(doc.scopes, ['canvas'], id)
+      assert.match(doc.header, /https:\/\//, id)
+    }
+    if (!doc.models.length) continue
+    assert.match(doc.header, /https:\/\//, id)
+    const sections = doc.body.split(/^## Quick rewrite\s*$/m)
+    assert.equal(sections.length, 2, id)
+    const short = sections[1].split(/^## /m)[0].trim()
+    assert.ok(short && Buffer.byteLength(short) <= 1024, id)
+    if (doc.domain === 'video') assert.match(doc.body, /^## Reference production$/m, id)
+  }
+})
