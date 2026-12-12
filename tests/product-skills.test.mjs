@@ -6,11 +6,11 @@ import {createHash} from 'node:crypto'
 const root = new URL('../plugins/ordiweft-migrations/product-skills/', import.meta.url)
 const read = (version, path) => readFile(new URL(`${version}/source/${path}`, root))
 const previous = '1.2.0'
-const current = '1.3.0'
+const current = '1.3.1'
 const release = JSON.parse(await read(current, 'release.json'))
 const workflows = ['workflow-character-series', 'workflow-finished-video', 'workflow-product-visual', 'workflow-shot-design']
 
-// These two immutable releases use simple scalar and inline list headers.
+// These immutable releases use simple scalar and inline list headers.
 // The host is responsible for validating the complete SKILL.md grammar.
 async function skill(version, id) {
   const raw = (await read(version, `skills/${id}/SKILL.md`)).toString()
@@ -107,4 +107,27 @@ test('each model example links to its own guide and cites a matching primary sou
     if ((await skill(current, id)).models.length) expected.push(id)
   }
   assert.deepEqual(ids.sort(), expected.sort())
+})
+
+test('patch release keeps the 64-skill catalog and the H3 quick and reference contracts', async () => {
+  const original = '1.3.0'
+  const before = JSON.parse(await read(original, 'release.json'))
+  assert.deepEqual(release.definitions, before.definitions)
+  const changed = release.files.filter(file => {
+    const old = before.files.find(entry => entry.path === file.path)
+    return !old || old.bytes !== file.bytes || old.sha256 !== file.sha256
+  })
+  assert.deepEqual(changed.map(f => f.path), ['skills/prompt-h3/SKILL.md'])
+  const a = await skill(original, 'prompt-h3')
+  const b = await skill(current, 'prompt-h3')
+  assert.equal(b.version, '1.3.4')
+  assert.equal(b.header, a.header.replace('version: "1.3.3"', 'version: "1.3.4"'))
+  assert.equal(b.body.split('## Quick rewrite')[1], a.body.split('## Quick rewrite')[1])
+  for (const term of ['modelInputPorts', 'patch.order', 'ReferencePlan', 'referenceRole=last_frame',
+    'Frame alignment:', 'retention_analysis', 'overall_soundscape', 'non_diegetic_music', 'N/A']) {
+    assert.ok(b.body.includes(term), term)
+  }
+  // Actual serialized size is verified against the host catalog and its
+  // metadata. Keep enough room here for both a workflow and video rules.
+  assert.ok(Buffer.byteLength(b.raw) <= 10500)
 })
