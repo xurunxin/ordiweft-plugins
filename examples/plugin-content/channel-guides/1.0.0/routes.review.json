@@ -1,0 +1,335 @@
+{
+  "revision": "channel-guides-1.0.0",
+  "routes": [
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:doubao-text-audio",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "doubao-audio",
+      "models": [
+        "seed-audio-1.0"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:index-performance",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "indextts",
+      "models": [
+        "IndexTTS-2.5"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-still-references",
+      "scope": "canvas",
+      "domain": "image",
+      "provider": "apimart",
+      "models": [
+        "hy-image-v3.5-preview",
+        "muse-image-ext",
+        "mai-image-2.6",
+        "mai-image-2.6-flash",
+        "mai-image-2.7",
+        "mai-image-2.7-flash"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-zoe",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "apimart-zoe",
+        "apimart-zoe-frames",
+        "apimart-zoe-edit",
+        "apimart-zoe-draft",
+        "apimart-zoe-draft-frames"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-seedance-one",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "seedance-1-0-pro-fast",
+        "seedance-1-0-pro-quality"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-seedance-special",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "seedance-2.5-edit",
+        "seedance-2.5-extend",
+        "seedance-2-5-flash-edit",
+        "seedance-2-5-flash-extend",
+        "seedance-2.5-draft",
+        "seedance-2.5-draft-frames"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-midjourney-motion",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "midjourney-video"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-flux-draft",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "flux-3-video-draft",
+        "flux-3-video-extension-draft"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-skyreels",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "skyreels-v4-fast",
+        "skyreels-v4-fast-reference",
+        "skyreels-v4-fast-grid",
+        "skyreels-v4-fast-voice",
+        "skyreels-v4-fast-extend",
+        "skyreels-v4-std",
+        "skyreels-v4-std-reference",
+        "skyreels-v4-std-grid",
+        "skyreels-v4-std-voice",
+        "skyreels-v4-std-extend"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-happyhorse",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "happyhorse-1.0",
+        "happyhorse-1.0-frames",
+        "happyhorse-1.1",
+        "happyhorse-1.1-frames",
+        "happyhorse-1.0-edit"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-wan-extension",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "wan2.7-extend"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-muse-motion",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "muse-video-ext"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-omni-ext",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "Omni-Flash-Ext",
+        "Omni-Flash-Ext-frames"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-omni-extension",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "apimart",
+      "models": [
+        "gemini-omni-1.1-flash-extend",
+        "gemini-omni-1.2-flash-extend",
+        "gemini-omni-1.2-flash-ext-extend"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-flowmusic",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "apimart",
+      "models": [
+        "flowmusic",
+        "flowmusic-lyria-3.5"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:apimart-suno-sounds",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "apimart",
+      "models": [
+        "suno-sounds"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:breeze-online-direction",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "breeze-tts-api",
+      "models": [
+        "breeze-tts-2"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:breeze-local-direction",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "breeze-tts-local",
+      "models": [
+        "breeze-tts-2-local"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:dashscope-qwen-voice",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "dashscope",
+      "models": [
+        "qwen-audio-3.1-tts-flash",
+        "qwen-audio-3.0-tts-plus"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:dashscope-qwen-design",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "dashscope",
+      "models": [
+        "voice-enrollment"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:doubao-speech-direction",
+      "scope": "canvas",
+      "domain": "speech",
+      "provider": "doubao-speech",
+      "models": [
+        "seed-tts-2.0"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-horse",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "higgsfield",
+      "models": [
+        "alibaba/happy-horse/image-to-video",
+        "alibaba/happy-horse/reference-to-video",
+        "alibaba/happy-horse/text-to-video",
+        "alibaba/happy-horse/v1.1/image-to-video",
+        "alibaba/happy-horse/v1.1/reference-to-video",
+        "alibaba/happy-horse/v1.1/text-to-video"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-soul",
+      "scope": "canvas",
+      "domain": "image",
+      "provider": "higgsfield",
+      "models": [
+        "higgsfield-ai/soul/standard",
+        "higgsfield-ai/soul/v2/image-to-image",
+        "higgsfield-ai/soul/v2/standard"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-product-ads",
+      "scope": "canvas",
+      "domain": "image",
+      "provider": "higgsfield",
+      "models": [
+        "higgsfield/ads-studio/v1.0",
+        "marketing-studio/image",
+        "marketing-studio/image/flare",
+        "marketing-studio/image/sunburst",
+        "workflows/graphic-ads",
+        "workflows/product-shots"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-character-sheet",
+      "scope": "canvas",
+      "domain": "image",
+      "provider": "higgsfield",
+      "models": [
+        "higgsfield/ai-influencer"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-cinema",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "higgsfield",
+      "models": [
+        "higgsfield/cinema-studio/4.0"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:higgsfield-genjutsu",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "higgsfield",
+      "models": [
+        "higgsfield/genjutsu-light/motion-transfer/v1.0",
+        "higgsfield/genjutsu-light/object-swap/v1.0",
+        "higgsfield/genjutsu/motion-transfer/v1.0",
+        "higgsfield/genjutsu/object-swap/v1.0",
+        "higgsfield/genjutsu/restyle/v1.0"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:minimax-eleven-music",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "minimax",
+      "models": [
+        "elevenlabs-music-v2"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:minimax-kling-avatar",
+      "scope": "canvas",
+      "domain": "video",
+      "provider": "minimax",
+      "models": [
+        "kling-avatar"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:minimax-cover",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "minimax",
+      "models": [
+        "music-cover"
+      ]
+    },
+    {
+      "reference": "plugin:d4622b0ba4e3a3870728b831db7e8128eda341e30ea589890566e76a8598f44f:volcengine-seed-audio",
+      "scope": "canvas",
+      "domain": "music",
+      "provider": "volcengine",
+      "models": [
+        "seed-audio-1.0",
+        "doubao-seed-audio-1-5-261128"
+      ]
+    }
+  ]
+}

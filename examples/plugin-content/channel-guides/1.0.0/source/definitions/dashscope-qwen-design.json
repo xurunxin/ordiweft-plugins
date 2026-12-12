@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "dashscope-qwen-design",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/dashscope-qwen-design/SKILL.md"
+  }
+}

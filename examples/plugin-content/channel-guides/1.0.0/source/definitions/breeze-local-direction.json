@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "breeze-local-direction",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/breeze-local-direction/SKILL.md"
+  }
+}

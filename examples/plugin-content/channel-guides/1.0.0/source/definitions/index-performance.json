@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "index-performance",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/index-performance/SKILL.md"
+  }
+}

@@ -133,6 +133,8 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 
 [小梭创作技能与验证](product-skills.md)整理 1.3.0 的选模方法、工作流、资料来源和打包检查。仓库登记的是候选内容。当前稳定版以正式版本清单和宿主订阅状态为准。
 
+[渠道补充指南](../examples/plugin-content/channel-guides/)作为独立的离线数据示例保留，不在自动发布清单内。审核映射与内容包分开管理。
+
 `ordiweft-migrations/product-skills` 仅包含声明式技能、发布描述和许可。首个包与宿主离线基线使用同一份正文。发布新稳定版本时保留已有技能 ID、作用域及模型绑定，更新文档版本和文件摘要，使用宿主 CLI 打包后将新制品列入 npm 候选。核对已发布包后再更新正式版本清单，已订阅的宿主随后在线采用该版。私有的第三方技能库、预览及素材由部署方分发。
 
 后续版本在本仓库的 `plugins/ordiweft-migrations/product-skills/<版本>/source` 编辑。先提交正文与更新后的 `release.json` 文件清单，再将该提交及目录写入同版本的 `recipe.json`，并在 `repository.json` 中登记包。执行 `node scripts/registry.mjs check` 后，使用 “Prepare official npm release” 流程提交候选，按上文的 npm 审批和已发布摘要登记流程上线。

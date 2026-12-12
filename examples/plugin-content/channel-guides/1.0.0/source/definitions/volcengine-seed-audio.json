@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "volcengine-seed-audio",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/volcengine-seed-audio/SKILL.md"
+  }
+}

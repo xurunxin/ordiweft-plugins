@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-seedance-special",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-seedance-special/SKILL.md"
+  }
+}

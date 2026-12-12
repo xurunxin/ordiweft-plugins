@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-skyreels",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-skyreels/SKILL.md"
+  }
+}

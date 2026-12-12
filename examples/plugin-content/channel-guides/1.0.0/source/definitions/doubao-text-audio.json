@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "doubao-text-audio",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/doubao-text-audio/SKILL.md"
+  }
+}

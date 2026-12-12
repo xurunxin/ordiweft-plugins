@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-midjourney-motion",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-midjourney-motion/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-cinema",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-cinema/SKILL.md"
+  }
+}

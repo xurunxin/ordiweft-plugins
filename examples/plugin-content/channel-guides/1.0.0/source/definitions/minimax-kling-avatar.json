@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "minimax-kling-avatar",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/minimax-kling-avatar/SKILL.md"
+  }
+}

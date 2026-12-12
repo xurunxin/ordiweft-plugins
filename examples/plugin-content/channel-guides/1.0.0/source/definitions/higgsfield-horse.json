@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-horse",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-horse/SKILL.md"
+  }
+}

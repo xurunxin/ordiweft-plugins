@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-muse-motion",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-muse-motion/SKILL.md"
+  }
+}

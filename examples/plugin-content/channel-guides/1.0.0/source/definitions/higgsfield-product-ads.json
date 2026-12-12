@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-product-ads",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-product-ads/SKILL.md"
+  }
+}
