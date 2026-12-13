@@ -138,6 +138,15 @@ export function officialBody(r){
  const voice_setting={voice_id:selectedVoice(r),speed:p.speed,vol:p.vol,pitch:p.pitch,...p.emotion&&p.emotion!=='auto'?{emotion:p.emotion}:{}};
  return {model,text:r.prompt,stream:false,output_format:'hex',aigc_watermark:p.aigc_watermark,voice_setting,audio_setting:{format:p.format,sample_rate:p.sample_rate,channel:p.channel,...p.format==='mp3'?{bitrate:p.bitrate}:{}},language_boost:p.language_boost,text_normalization_mode:p.text_normalization,voice_modify:p.voice_modify,...p.pronunciation?.length?{pronunciation_dict:{tone:p.pronunciation}}:{}};
 }
+// Provider messages can contain signed URLs or user text. Keep only closed fields.
+function videoFailure(error){
+ const code=String(error?.code??'');
+ if(!/^\d{1,8}$/.test(code))return {};
+ const failure={providerCode:code};
+ const match=typeof error.message==='string'&&/^content\[(\d{1,3})\]\.(audio|video|image)_url: media not accessible \(HTTP ([45]\d\d)\)/i.exec(error.message);
+ if(match)Object.assign(failure,{contentIndex:Number(match[1]),referenceKind:match[2].toLowerCase(),httpStatus:Number(match[3])});
+ return {metadata:{failure}};
+}
 export function officialDriver({imageAudioKey='',videoKey='',regenerationSource='base_video',fetcher=fetch}={}){
  if(!['base_video','task_id'].includes(regenerationSource))throw new ChannelError('regeneration_source_invalid');
  const keys={image:imageAudioKey,speech:imageAudioKey,music:imageAudioKey,voice:imageAudioKey,transcription:imageAudioKey,video:videoKey};
@@ -219,7 +228,8 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    const regeneration=modelID(r)==='MiniMax-H3-Regeneration';
    if(task.id!==receipt.id||task.model&&task.model!==(regeneration?'MiniMax-H3':modelID(r))||regeneration&&task.task_type!=='regeneration')throw new ChannelError('task_identity_mismatch');
    if(task.status==='succeeded')return {state:'done',media:[media(task.content?.url,'video')],metadata:{model:modelID(r),endpoint:regeneration?'/v2/video_regeneration':'/v2/video_generation',taskId:receipt.id,usage:task.usage??{}}};
-   if(['failed','cancelled'].includes(task.status))return {state:'failed',errorCode:'original_task_'+task.status};
+   if(task.status==='failed')return {state:'failed',errorCode:'original_task_failed',...videoFailure(task.error)};
+   if(task.status==='cancelled')return {state:'failed',errorCode:'original_task_cancelled'};
    if(['running','queued'].includes(task.status))return {state:'running'};
    throw new ChannelError('task_state_unknown');
   }

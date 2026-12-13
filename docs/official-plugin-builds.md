@@ -80,6 +80,8 @@ APIMart 1.3.12 新增 [Nano Banana 3 官方版](../native/apimart/README.md#参�
 
 使用 Node 24.20.0，并按各项目锁文件准备原 SDK、私有维护工具归档及 TypeScript 缓存。归档由维护者单独取得。按包 README 在隔离构建目录执行 `npm ci --offline --ignore-scripts --no-audit --no-fund`、`npm test` 和 `npm run build`，再用可信 CLI 打包。MiniMax 和即梦渠道进程由部署者独立安装和管理。
 
+MiniMax 官方 H3 的失败诊断由[渠道服务](../channels/minimax-channel/README.md)写入状态回执。更新渠道时用 `node --test channels/minimax-channel/*.test.mjs` 检查回执脱敏、原任务重启恢复和防重发，再用 `node scripts/registry.mjs check` 核对目录。单独更新渠道无需改写已有插件包。
+
 ## 推送到安装来源
 
 用现有 `catalog-index` 生成候选目录，指定维护者审查通过的 ZIP 后，交给 TUF 维护者签发。公开入口 `repository/source.json` 使用宿主的来源定义格式，包括 `id`、`metadataUrl`、`targetsUrl`、`root`（初始公开根原字节的 Base64）、`rootSHA256`、`publishers`、`enabled`。GitHub 仓库主页通过 `main/repository/source.json` 发现配置。通过独立可信渠道提供初始根指纹。签名目录、ZIP 和旧版元数据按原发布策略保存。

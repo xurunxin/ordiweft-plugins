@@ -3,7 +3,17 @@ import {timingSafeEqual} from 'node:crypto';
 import {advertisement,ChannelError} from './contract.mjs';
 import {applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
 const equal=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-function statusView({id,state,route,errorCode,submission}){
+function statusView({id,state,route,errorCode,submission,metadata}){
+ if(route==='api'&&state==='failed'&&submission==='accepted'&&errorCode==='original_task_failed'&&metadata?.failure){
+  const {providerCode,referenceKind,httpStatus,contentIndex}=metadata.failure;
+  const failure={};
+  if(typeof providerCode==='string'&&/^\d{1,8}$/.test(providerCode)){
+   failure.providerCode=providerCode;
+   if(['audio','video','image'].includes(referenceKind)&&Number.isInteger(httpStatus)&&httpStatus>=400&&httpStatus<600&&Number.isInteger(contentIndex)&&contentIndex>=0&&contentIndex<=999)
+    Object.assign(failure,{referenceKind,httpStatus,contentIndex});
+   return {id,state,route,errorCode,submission,metadata:{failure}};
+  }
+ }
  return {id,state,route,errorCode,submission,...state==='rejected'&&submission==='not_submitted'?{media:[]}:{}};
 }
 export async function startServer({channel,token,port=0}){
