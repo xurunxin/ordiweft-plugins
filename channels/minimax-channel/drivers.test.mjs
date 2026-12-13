@@ -5,6 +5,20 @@ import {officialQuote} from './pricing.mjs';
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status});
 const request=(model='MiniMax-H3-auto')=>({jobId:'original',actor:'a'.repeat(64),model,prompt:'original prompt',count:1,channel:'auto',parameters:{input_mode:'text',resolution:'768P',duration:5,ratio:'16:9',aigc_watermark:false},inputs:{image:[],video:[],audio:[]}});
 
+test('official video failures retain only safe facts after original identity verification',async()=>{
+ const receipt={id:'original-task',kind:'video'};
+ const task={id:receipt.id,model:'MiniMax-H3',status:'failed',error:{code:'2013',message:'content[2].audio_url: media not accessible (HTTP 401). https://example.invalid/private?token=sensitive'}};
+ const api=officialDriver({videoKey:'synthetic',fetcher:async(_,init)=>{assert.equal(init.method,'GET');return reply({task});}});
+ const observe=()=>api.observe(receipt,request('MiniMax-H3'));
+ assert.deepEqual(await observe(),{state:'failed',errorCode:'original_task_failed',metadata:{failure:{providerCode:'2013',contentIndex:2,referenceKind:'audio',httpStatus:401}}});
+ task.error.message='private material';
+ assert.deepEqual((await observe()).metadata,{failure:{providerCode:'2013'}});
+ task.error.code='arbitrary text';
+ assert.equal((await observe()).metadata,undefined);
+ task.id='other';
+ await assert.rejects(observe(),{code:'task_identity_mismatch'});
+});
+
 test('H3 keeps original voice URLs for explicit API and original audio bytes for Design',async()=>{
  const r=request();r.parameters.input_mode='reference';r.parameters.reference_ratio='16:9';
  r.inputs={image:['data:image/png;base64,YQ=='],audio:['data:audio/mpeg;base64,Yg=='],audioURLs:['https://media.example/original.mp3']};

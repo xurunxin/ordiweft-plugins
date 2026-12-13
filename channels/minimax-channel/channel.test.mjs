@@ -124,6 +124,27 @@ async function fixture(t,options={}){
  return {root,drivers,calls,get channel(){return channel;},async restart(){await channel.close();channel=await Channel.open({root,drivers});return channel;}};
 }
 
+test('failed H3 status survives restart with no raw error, signed link or repeat provider call',async t=>{
+ const f=await fixture(t),token='t'.repeat(32),input={...request('failed-reference'),channel:'api'};
+ let calls=0;
+ f.drivers.api=officialDriver({videoKey:'synthetic',fetcher:async(_,init)=>{
+  calls++;
+  if(init.method==='POST')return Response.json({task_id:'original-h3'});
+  return Response.json({task:{id:'original-h3',status:'failed',error:{code:'2013',message:'content[3].audio_url: media not accessible (HTTP 401). https://cdn.example/?token=private-test'}}});
+ }});
+ await f.channel.submit(input);
+ const failed=await f.channel.observe(input.jobId);
+ assert.equal(failed.state,'failed');
+ const channel=await f.restart();
+ const service=await startServer({channel,token});
+ t.after(()=>new Promise(resolve=>service.server.close(resolve)));
+ const headers={Authorization:'Bearer '+token,'X-Ordiweft-Job':input.jobId,'X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':advertisement.profile};
+ const status=await (await fetch(service.url+'/v1/status/'+input.jobId,{headers})).json();
+ assert.deepEqual(status,{id:input.jobId,state:'failed',route:'api',errorCode:'original_task_failed',submission:'accepted',metadata:{failure:{providerCode:'2013',referenceKind:'audio',httpStatus:401,contentIndex:3}}});
+ assert.equal(calls,2);
+ for(const row of channel.db.prepare('SELECT body FROM observations WHERE job=?').all(input.jobId))assert.doesNotMatch(row.body,/private-test|media not accessible/);
+});
+
 test('official H3 limits active polling and serves completed status without a provider request after restart',async t=>{
  const f=await fixture(t);
  t.mock.timers.enable({apis:['Date']});
