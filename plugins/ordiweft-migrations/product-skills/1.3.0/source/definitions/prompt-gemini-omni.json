@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-gemini-omni",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-gemini-omni/SKILL.md"
+  }
+}

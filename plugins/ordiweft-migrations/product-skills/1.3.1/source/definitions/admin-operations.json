@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "admin-operations",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/admin-operations/SKILL.md"
+  }
+}

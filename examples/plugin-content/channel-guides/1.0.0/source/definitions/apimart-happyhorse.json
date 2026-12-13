@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-happyhorse",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-happyhorse/SKILL.md"
+  }
+}

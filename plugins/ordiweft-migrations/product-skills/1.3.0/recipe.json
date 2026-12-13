@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/product-skills",
+  "releaseVersion": "1.3.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "e0cdad77dc0a2d835b3152b2364b326edfa6bcd8",
+    "path": "plugins/ordiweft-migrations/product-skills/1.3.0/source"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-video",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-video/SKILL.md"
+  }
+}

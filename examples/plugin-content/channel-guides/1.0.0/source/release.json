@@ -1,0 +1,490 @@
+{
+  "formatVersion": 1,
+  "packageId": "ordiweft-examples/channel-guides",
+  "version": "1.0.0",
+  "hostProtocol": 1,
+  "runtime": "data",
+  "license": "Apache-2.0",
+  "requirements": [],
+  "contributions": [
+    {
+      "kind": "content",
+      "id": "doubao-text-audio"
+    },
+    {
+      "kind": "content",
+      "id": "index-performance"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-still-references"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-zoe"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-seedance-one"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-seedance-special"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-midjourney-motion"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-flux-draft"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-skyreels"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-happyhorse"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-wan-extension"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-muse-motion"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-omni-ext"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-omni-extension"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-flowmusic"
+    },
+    {
+      "kind": "content",
+      "id": "apimart-suno-sounds"
+    },
+    {
+      "kind": "content",
+      "id": "breeze-online-direction"
+    },
+    {
+      "kind": "content",
+      "id": "breeze-local-direction"
+    },
+    {
+      "kind": "content",
+      "id": "dashscope-qwen-voice"
+    },
+    {
+      "kind": "content",
+      "id": "dashscope-qwen-design"
+    },
+    {
+      "kind": "content",
+      "id": "doubao-speech-direction"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-horse"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-soul"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-product-ads"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-character-sheet"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-cinema"
+    },
+    {
+      "kind": "content",
+      "id": "higgsfield-genjutsu"
+    },
+    {
+      "kind": "content",
+      "id": "minimax-eleven-music"
+    },
+    {
+      "kind": "content",
+      "id": "minimax-kling-avatar"
+    },
+    {
+      "kind": "content",
+      "id": "minimax-cover"
+    },
+    {
+      "kind": "content",
+      "id": "volcengine-seed-audio"
+    }
+  ],
+  "definitions": {
+    "doubao-text-audio": "definitions/doubao-text-audio.json",
+    "index-performance": "definitions/index-performance.json",
+    "apimart-still-references": "definitions/apimart-still-references.json",
+    "apimart-zoe": "definitions/apimart-zoe.json",
+    "apimart-seedance-one": "definitions/apimart-seedance-one.json",
+    "apimart-seedance-special": "definitions/apimart-seedance-special.json",
+    "apimart-midjourney-motion": "definitions/apimart-midjourney-motion.json",
+    "apimart-flux-draft": "definitions/apimart-flux-draft.json",
+    "apimart-skyreels": "definitions/apimart-skyreels.json",
+    "apimart-happyhorse": "definitions/apimart-happyhorse.json",
+    "apimart-wan-extension": "definitions/apimart-wan-extension.json",
+    "apimart-muse-motion": "definitions/apimart-muse-motion.json",
+    "apimart-omni-ext": "definitions/apimart-omni-ext.json",
+    "apimart-omni-extension": "definitions/apimart-omni-extension.json",
+    "apimart-flowmusic": "definitions/apimart-flowmusic.json",
+    "apimart-suno-sounds": "definitions/apimart-suno-sounds.json",
+    "breeze-online-direction": "definitions/breeze-online-direction.json",
+    "breeze-local-direction": "definitions/breeze-local-direction.json",
+    "dashscope-qwen-voice": "definitions/dashscope-qwen-voice.json",
+    "dashscope-qwen-design": "definitions/dashscope-qwen-design.json",
+    "doubao-speech-direction": "definitions/doubao-speech-direction.json",
+    "higgsfield-horse": "definitions/higgsfield-horse.json",
+    "higgsfield-soul": "definitions/higgsfield-soul.json",
+    "higgsfield-product-ads": "definitions/higgsfield-product-ads.json",
+    "higgsfield-character-sheet": "definitions/higgsfield-character-sheet.json",
+    "higgsfield-cinema": "definitions/higgsfield-cinema.json",
+    "higgsfield-genjutsu": "definitions/higgsfield-genjutsu.json",
+    "minimax-eleven-music": "definitions/minimax-eleven-music.json",
+    "minimax-kling-avatar": "definitions/minimax-kling-avatar.json",
+    "minimax-cover": "definitions/minimax-cover.json",
+    "volcengine-seed-audio": "definitions/volcengine-seed-audio.json"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 126,
+      "sha256": "13adf65280e8ba5e25c97cc4301d387d61ce463d62daeef567982787ef63f271"
+    },
+    {
+      "path": "definitions/apimart-flowmusic.json",
+      "bytes": 165,
+      "sha256": "97208c4b273451ea587ccefc30083c5210722dec3710f9d73ee833d50508a4d8"
+    },
+    {
+      "path": "definitions/apimart-flux-draft.json",
+      "bytes": 167,
+      "sha256": "b69f4e4e225cacb2850b1d43a7f21884074b02e9179568f389b4cfa9483f3072"
+    },
+    {
+      "path": "definitions/apimart-happyhorse.json",
+      "bytes": 167,
+      "sha256": "2527c5c8112b0aa17276a7222fc8e7bc52d9c5211353f77722bd52850795d037"
+    },
+    {
+      "path": "definitions/apimart-midjourney-motion.json",
+      "bytes": 181,
+      "sha256": "ee134a60651777d912bd7416861ae364513e3fe8637054bb18813d3e6bf63982"
+    },
+    {
+      "path": "definitions/apimart-muse-motion.json",
+      "bytes": 169,
+      "sha256": "75749ee42e84182b03205484e6a479c485137dfd6523ba3159706f445a2648c2"
+    },
+    {
+      "path": "definitions/apimart-omni-ext.json",
+      "bytes": 163,
+      "sha256": "cd547594a5932e4eb549416663180938c90067cb2d15756624ee72f4b1f05659"
+    },
+    {
+      "path": "definitions/apimart-omni-extension.json",
+      "bytes": 175,
+      "sha256": "db03a73ea743a8e182179dbdf25a9b973e4e99cf9b59aec8b0a60b8c5e6abb95"
+    },
+    {
+      "path": "definitions/apimart-seedance-one.json",
+      "bytes": 171,
+      "sha256": "9ca3b71ffd1ac05e02fcfd47113d762a53dcce008d99c5b70b53973ed9219005"
+    },
+    {
+      "path": "definitions/apimart-seedance-special.json",
+      "bytes": 179,
+      "sha256": "02a11506c9ab816d838d61c09b6b9356814e3d2c1b891541253a6560a9e3c6a0"
+    },
+    {
+      "path": "definitions/apimart-skyreels.json",
+      "bytes": 163,
+      "sha256": "a4b13fc99f86df800c266fe0aeb17b40b678eb6bd419bbb71c4457c68e3e9f35"
+    },
+    {
+      "path": "definitions/apimart-still-references.json",
+      "bytes": 179,
+      "sha256": "2caf5dd8dcc51afdfc7a50feccf32c610384a45c48c8f9e6ee5ee6d2da8dbae0"
+    },
+    {
+      "path": "definitions/apimart-suno-sounds.json",
+      "bytes": 169,
+      "sha256": "1676fb446ab1d3519e9c4d309a932e93ec8569a702566aec824aca45257d9d3d"
+    },
+    {
+      "path": "definitions/apimart-wan-extension.json",
+      "bytes": 173,
+      "sha256": "2191361e93b389b136bc4812ccdb2822cb16594b16b1e6edef807b07e7205537"
+    },
+    {
+      "path": "definitions/apimart-zoe.json",
+      "bytes": 153,
+      "sha256": "fd295e4df1c122f2f743426ac520ed403ef44c3469cf2891fbf3608ee3fbdf88"
+    },
+    {
+      "path": "definitions/breeze-local-direction.json",
+      "bytes": 175,
+      "sha256": "654007f87724d41de0bcdfe48c941e1c09c118701cc44a33a6141512f052e22d"
+    },
+    {
+      "path": "definitions/breeze-online-direction.json",
+      "bytes": 177,
+      "sha256": "75979abb69101005329e28c519c0a17022860525d9277a9fcf8e033bd0248fa0"
+    },
+    {
+      "path": "definitions/dashscope-qwen-design.json",
+      "bytes": 173,
+      "sha256": "44996760c57b48239f8468402ebedd2c6ddc50d56637e7ae9b2911c755c59d12"
+    },
+    {
+      "path": "definitions/dashscope-qwen-voice.json",
+      "bytes": 171,
+      "sha256": "4bafc7d05993c6e6ff879be6f3f426303b8579d129b702710223581eb46ae820"
+    },
+    {
+      "path": "definitions/doubao-speech-direction.json",
+      "bytes": 177,
+      "sha256": "41281b59a5136ef1991cf2af2ca58904317aa400861596b7150b439a66a0049f"
+    },
+    {
+      "path": "definitions/doubao-text-audio.json",
+      "bytes": 165,
+      "sha256": "576ec7976a2b9d81f4da87916548f861fb94ca09cc08c60b76460d0839d9e847"
+    },
+    {
+      "path": "definitions/higgsfield-character-sheet.json",
+      "bytes": 183,
+      "sha256": "36c5563998291f49821a3e8f00b00be2e766d2bf01c63b9765d598ea9167b3dc"
+    },
+    {
+      "path": "definitions/higgsfield-cinema.json",
+      "bytes": 165,
+      "sha256": "a84ba6c575c0e3f5ad963b38da853bbdf9d0223a88d78f4055a587d88bd93b16"
+    },
+    {
+      "path": "definitions/higgsfield-genjutsu.json",
+      "bytes": 169,
+      "sha256": "b1a9ab56438f34fb651167c5957963d4393b873e1e53721da2fb6adb4c093b5d"
+    },
+    {
+      "path": "definitions/higgsfield-horse.json",
+      "bytes": 163,
+      "sha256": "9fa8fd1340f876ffa9ca4e553da99dfc2f13f3ae5abb9131f2f96950c0bbc267"
+    },
+    {
+      "path": "definitions/higgsfield-product-ads.json",
+      "bytes": 175,
+      "sha256": "a7488b40fd1e01949283e57fe445534a18ed21bc26c58df59ec6e9d159740ec1"
+    },
+    {
+      "path": "definitions/higgsfield-soul.json",
+      "bytes": 161,
+      "sha256": "55da863a41ff1af09cf31431acc9f5f8e2fa698a494e662bb9a29f44a1d42d40"
+    },
+    {
+      "path": "definitions/index-performance.json",
+      "bytes": 165,
+      "sha256": "84a0820b8765a3699d398ce3e6b73c0e7ce3f7129051522fb28ce88abd040741"
+    },
+    {
+      "path": "definitions/minimax-cover.json",
+      "bytes": 157,
+      "sha256": "d3ec6c52b6cdbfb29843bb3ab890ebcdc386617245d64d3376e1d941244c50d7"
+    },
+    {
+      "path": "definitions/minimax-eleven-music.json",
+      "bytes": 171,
+      "sha256": "c17feb72fec877762928c8cc710b9b86716ac6d17f5d360409e5d45b94232e3a"
+    },
+    {
+      "path": "definitions/minimax-kling-avatar.json",
+      "bytes": 171,
+      "sha256": "f85375572e82dcf9f709c7a1de774a3d335bed6e470046741e7a08ce3c14e360"
+    },
+    {
+      "path": "definitions/volcengine-seed-audio.json",
+      "bytes": 173,
+      "sha256": "8fb8e5a24979c0a8018d936336049dc16f09f2dd476f0eaa3ab99ed3d07c340f"
+    },
+    {
+      "path": "skills/apimart-flowmusic/SKILL.md",
+      "bytes": 1505,
+      "sha256": "c35a8ce1bdfa518a774d526c12e8488faff0e7b7e5d89b726a262aff464a8379"
+    },
+    {
+      "path": "skills/apimart-flux-draft/SKILL.md",
+      "bytes": 1473,
+      "sha256": "d6b07c682f5afdc0b666a9620a774d0b6a2c7af0a1c5218fa4dc03f0c54f9fe7"
+    },
+    {
+      "path": "skills/apimart-happyhorse/SKILL.md",
+      "bytes": 1566,
+      "sha256": "09feec4ef2f15fb421fb970303ec8654a329e7ba8d620c33cfdbbf880aad6fdc"
+    },
+    {
+      "path": "skills/apimart-midjourney-motion/SKILL.md",
+      "bytes": 1472,
+      "sha256": "44e326752f13d0275f0e230337c31088d696697149ce28af0f7a917faf50083b"
+    },
+    {
+      "path": "skills/apimart-muse-motion/SKILL.md",
+      "bytes": 1331,
+      "sha256": "1949ab82e71febcf036a7093da39912cb8394adf152ada96f51fbaa672a518f8"
+    },
+    {
+      "path": "skills/apimart-omni-ext/SKILL.md",
+      "bytes": 1348,
+      "sha256": "bea20ed35f75959c9b55bfd2a19621dcad2c3eb17db9719b98c22c4f2fd8f494"
+    },
+    {
+      "path": "skills/apimart-omni-extension/SKILL.md",
+      "bytes": 1657,
+      "sha256": "c6ee3392ca3337d0f95690f27c1c9ad4bb029259faf49d0a30c511e4c8b1bd49"
+    },
+    {
+      "path": "skills/apimart-seedance-one/SKILL.md",
+      "bytes": 1437,
+      "sha256": "ef29744d6b4ef6ce542a4fec63e2754476127c0893e7609d6d4bdb1959c94dda"
+    },
+    {
+      "path": "skills/apimart-seedance-special/SKILL.md",
+      "bytes": 1781,
+      "sha256": "abb245fc052e8f71cccac5a6d66d7de24b2ce724ce64c6a2d45f2cb2b7b6305f"
+    },
+    {
+      "path": "skills/apimart-skyreels/SKILL.md",
+      "bytes": 1932,
+      "sha256": "8a8f18cbcce130197a19f130dc7f4cb989a0ce47b17fd1507173b755d5f9fb5b"
+    },
+    {
+      "path": "skills/apimart-still-references/SKILL.md",
+      "bytes": 1955,
+      "sha256": "e43cf704423a285d388daeb57551133ce97d4df6b9aa56a37d84c23ba3c86c07"
+    },
+    {
+      "path": "skills/apimart-suno-sounds/SKILL.md",
+      "bytes": 1324,
+      "sha256": "3b13b2ff3f4b5b90ac3a5958ca84293d674e3c0fb8addf541e06a0af2f9546d6"
+    },
+    {
+      "path": "skills/apimart-wan-extension/SKILL.md",
+      "bytes": 1424,
+      "sha256": "dc062a1be837180e2fd00d0cdf0cf38f0d1b649efe2dc9b54196356cfb8a1266"
+    },
+    {
+      "path": "skills/apimart-zoe/SKILL.md",
+      "bytes": 1463,
+      "sha256": "b7f5230f041d81cad6829d09153f99dbd986682a5b43ae902a7013728e21ca14"
+    },
+    {
+      "path": "skills/breeze-local-direction/SKILL.md",
+      "bytes": 1299,
+      "sha256": "6330b4fa9f82d57388cc4b72dac280fe857a633c73fbf0e13e4e836e2bfe3291"
+    },
+    {
+      "path": "skills/breeze-online-direction/SKILL.md",
+      "bytes": 1312,
+      "sha256": "578fe393bced914a2f415d7b840727b1b54a0f358080b7b6a006752050165ee4"
+    },
+    {
+      "path": "skills/dashscope-qwen-design/SKILL.md",
+      "bytes": 1409,
+      "sha256": "4b13341d0fa25858c3646bc7d42a9c4fe5aa21db294bdec9b0fb0c4f82703f1e"
+    },
+    {
+      "path": "skills/dashscope-qwen-voice/SKILL.md",
+      "bytes": 1368,
+      "sha256": "1595798df859cca93c1e19ce1d1ff9750445edb75be8e11d369c689dde6e7966"
+    },
+    {
+      "path": "skills/doubao-speech-direction/SKILL.md",
+      "bytes": 1341,
+      "sha256": "275d20d49983d021a5529bdd0e189551372e2e8230c284179f607ccce0ac8129"
+    },
+    {
+      "path": "skills/doubao-text-audio/SKILL.md",
+      "bytes": 1312,
+      "sha256": "3ae285a8fee82f8b10fea128f3563e5a10e7872550ff0ab854c49dd60032443d"
+    },
+    {
+      "path": "skills/higgsfield-character-sheet/SKILL.md",
+      "bytes": 1445,
+      "sha256": "c1a9926ea1caec29d7f5576111e78c052d2e523855ea6884a2b81a0b19ffe24d"
+    },
+    {
+      "path": "skills/higgsfield-cinema/SKILL.md",
+      "bytes": 1542,
+      "sha256": "8296b97f7e24936906f04ec74a5f47458748df871b5f01a4d45a1a9de239030b"
+    },
+    {
+      "path": "skills/higgsfield-genjutsu/SKILL.md",
+      "bytes": 2016,
+      "sha256": "f06e6cd916fb37a6146d01dca8e1ce20624bd91d4fc730834c30982d86e5256a"
+    },
+    {
+      "path": "skills/higgsfield-horse/SKILL.md",
+      "bytes": 2099,
+      "sha256": "fc87bc96ddef264726800ec2a95a9bdeacbbda82b46c7ea0e68e88c8afabd6b5"
+    },
+    {
+      "path": "skills/higgsfield-product-ads/SKILL.md",
+      "bytes": 2017,
+      "sha256": "723428ec24862c6a150b5a30aa32b7822d7fc18a702ac84ff56c58d07d61a878"
+    },
+    {
+      "path": "skills/higgsfield-soul/SKILL.md",
+      "bytes": 1618,
+      "sha256": "f0725469f2908bfc7a077e14e68cf06b2dccda097468b645106fca3517638e7b"
+    },
+    {
+      "path": "skills/index-performance/SKILL.md",
+      "bytes": 1303,
+      "sha256": "a76f113aa573675db470b620b7985bc4c9b219c54225ab3c8f13c827f92e55b7"
+    },
+    {
+      "path": "skills/minimax-cover/SKILL.md",
+      "bytes": 1347,
+      "sha256": "44bca443e0bb0fb1a84afd60adb779286c999d167466d1a4efa9fe603ca8361d"
+    },
+    {
+      "path": "skills/minimax-eleven-music/SKILL.md",
+      "bytes": 1323,
+      "sha256": "e7e72136a43fe854dc2c4841080c79c7a10ad0724b44efb4ab0cfd08473f778f"
+    },
+    {
+      "path": "skills/minimax-kling-avatar/SKILL.md",
+      "bytes": 1285,
+      "sha256": "5602e6b2ea62bf86e30ff2e7cbdc5d6d498f507156e6318497ffaaf8ce27bf51"
+    },
+    {
+      "path": "skills/volcengine-seed-audio/SKILL.md",
+      "bytes": 1504,
+      "sha256": "61a0d33abff6d3f855450e27b1fa577623a20fca847991e1ecfe69eb25977c09"
+    }
+  ]
+}

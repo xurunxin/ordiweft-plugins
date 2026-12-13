@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-flux-draft",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-flux-draft/SKILL.md"
+  }
+}

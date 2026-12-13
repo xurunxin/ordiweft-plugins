@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "storyboard-prompt-design",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/storyboard-prompt-design/SKILL.md"
+  }
+}

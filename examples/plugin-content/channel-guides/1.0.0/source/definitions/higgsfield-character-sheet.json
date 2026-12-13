@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-character-sheet",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-character-sheet/SKILL.md"
+  }
+}

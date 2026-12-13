@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "dashscope-qwen-voice",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/dashscope-qwen-voice/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "doubao-speech-direction",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/doubao-speech-direction/SKILL.md"
+  }
+}

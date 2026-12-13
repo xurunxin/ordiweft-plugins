@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-seedance",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-seedance/SKILL.md"
+  }
+}

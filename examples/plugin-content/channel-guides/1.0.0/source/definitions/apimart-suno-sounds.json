@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-suno-sounds",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-suno-sounds/SKILL.md"
+  }
+}

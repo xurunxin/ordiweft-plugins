@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-qwen-image",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-qwen-image/SKILL.md"
+  }
+}

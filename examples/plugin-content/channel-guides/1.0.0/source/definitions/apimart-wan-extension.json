@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "apimart-wan-extension",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/apimart-wan-extension/SKILL.md"
+  }
+}

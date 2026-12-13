@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-genjutsu",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-genjutsu/SKILL.md"
+  }
+}

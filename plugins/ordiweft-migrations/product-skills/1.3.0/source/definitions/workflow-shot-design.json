@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workflow-shot-design",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workflow-shot-design/SKILL.md"
+  }
+}

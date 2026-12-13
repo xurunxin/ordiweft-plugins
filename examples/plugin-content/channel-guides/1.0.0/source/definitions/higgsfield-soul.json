@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "higgsfield-soul",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/higgsfield-soul/SKILL.md"
+  }
+}

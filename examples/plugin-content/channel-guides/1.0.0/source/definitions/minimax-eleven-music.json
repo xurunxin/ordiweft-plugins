@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "minimax-eleven-music",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/minimax-eleven-music/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "minimax-cover",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/minimax-cover/SKILL.md"
+  }
+}
