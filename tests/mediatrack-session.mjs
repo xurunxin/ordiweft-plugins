@@ -1,0 +1,97 @@
+// Browser integration against a completely synthetic site. No provider traffic.
+import {pathToFileURL} from 'node:url'
+import {randomBytes,randomUUID} from 'node:crypto'
+import assert from 'node:assert/strict'
+import {Readable} from 'node:stream'
+import {Vault} from '../native/mediatrack/storage.mjs'
+import {Accounts} from '../native/mediatrack/browser.mjs'
+import {ReviewService} from '../native/mediatrack/service.mjs'
+const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE))
+const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN})
+const db=new Vault(':memory:',randomBytes(32))
+const accounts=new Accounts(db,{async newContext(options){
+ const context=await browser.newContext({...options,serviceWorkers:'block'})
+ await context.route('**/*',async route=>{
+  const target=new URL(route.request().url())
+  if(target.href==='https://s-cdn.mediatrack.cn/sona/team-fixture.js')return route.fulfill({
+   headers:{'Access-Control-Allow-Origin':'*'},contentType:'text/javascript',body:`
+   const key=(...args)=>['key','query',...args]
+   export const aKeys={getUserFromTeam:key,getTeamProjects:key,getChildrenList:key,get:key,getComments:key,getCommentReplies:key}
+   export const api={
+    request(){throw Error('unexpected request')},
+    getUserIdentityInfo:()=>({org:{id:'team',name:'Synthetic'}}),
+    getUserFromTeam:()=>({id:'member',nickname:'Reviewer'}),
+    getTeamProjects:({page,size})=>Array.from({length:71},(_,i)=>({project:{
+     id:i?'p'+i:'p',title:'Test '+i,root_asset_id:'folder'+(i||'')
+    }})).slice((page-1)*size,page*size),
+    createProject:({title})=>({id:'new',title}),
+    getChildrenList:({id})=>{
+     if(id!=='folder')throw Error('wrong project root')
+     const assets=[{id:'other',type:0,title:'Sample',file:{mime:'video/mp4'},project:{id:'p'}},
+      ...JSON.parse(localStorage.getItem('videos')||'[]').map(item=>({...item,project:{id:'p'}}))]
+     return {total:assets.length,assets}
+    },
+    get:id=>({id,type:0,project_id:'p',title:'clip.mp4'}),
+    getComments:()=>({items:[{id:'c',text:'Note',begin:500},{id:'d',text:'',begin:1600,
+     attachments:[{url:'private'}],modified_at:'date',org_member:{nickname:'Author'}}],total:2}),
+    reply:(id,{text})=>{localStorage.setItem('reply',text);return {id:'r'}},
+    getCommentReplies:()=>[{id:'r',text:localStorage.getItem('reply')}]
+   }
+   document.querySelector('input').onchange=e=>{
+    const f=e.target.files[0]
+    localStorage.setItem('videos',JSON.stringify([{id:'v',title:f.name,size:f.size,type:0,project_id:'p'}]))
+   }
+   if(location.pathname.includes('projects'))fetch('/v4/assets/folder/children')
+  `})
+  assert.equal(target.origin,'https://app.mediatrack.cn')
+  if(target.pathname.includes('children'))return route.fulfill({json:[]})
+  if(target.pathname==='/player/v')return route.fulfill({contentType:'text/html',body:'<video muted src="/sample.webm"></video>'})
+  if(target.pathname==='/sample.webm')return route.fulfill({path:process.env.MT_TEST_WEBM,contentType:'video/webm'})
+  await route.fulfill({contentType:'text/html; charset=utf-8',body:`
+   <input hidden id="target" type="file" multiple><input hidden type="file" multiple accept="">
+   <button onclick="document.querySelector('menu').hidden=false">上传</button>
+   <menu hidden role="menu">
+    <button role="menuitem" onclick="document.getElementById('target').click()">文件</button>
+    <button role="menuitem">文件夹</button>
+   </menu>
+   <script type="module" src="https://s-cdn.mediatrack.cn/sona/team-fixture.js"></script>`})
+ })
+ return context
+}})
+try{
+ const service=new ReviewService(db,accounts)
+ let account=''
+ const call=(op,args={},stream)=>service.call(op,{actor:'alice',canvas:'canvas',account,requestId:randomUUID(),arguments:args},stream)
+ const auth=await call('login')
+ account=auth.revision
+ assert.ok(account)
+ const projects=(await call('list_projects')).items
+ assert.equal(projects[0].id,'p')
+ assert.equal(projects.length,71)
+ assert.equal(projects[70].id,'p70')
+ assert.equal((await call('create_project',{title:'test'})).result.id,'new')
+ const upload=await call('upload_video',{projectId:'p',title:'clip.mp4'},Readable.from([Buffer.from('synthetic')]))
+ assert.equal(upload.state,'completed',JSON.stringify(upload))
+ const assets=await call('list_assets',{projectId:'p'})
+ assert.deepEqual(assets.items.map(a=>a.id),['other','v'])
+ assert.equal(assets.items[0].video,true)
+ const {items:[root,attachment],partial}=await call('list_todos')
+ assert.equal(partial,false)
+ assert.equal(attachment.attachmentCount,1)
+ assert.equal(attachment.author,'Author')
+ assert.equal(attachment.updated,'date')
+ assert.ok(!JSON.stringify(attachment).includes('private'))
+ const args={projectId:root.projectId,videoId:root.videoId,commentId:root.id}
+ if(process.env.MT_TEST_WEBM){
+  const {frame}=await call('preview_frame',args)
+  assert.ok(Buffer.from(frame,'base64').subarray(0,3).equals(Buffer.from([255,216,255])))
+  console.log('PASS synthetic video ID, seek and JPEG preview')
+ }
+ assert.equal((await call('reply_comment',{...args,text:'done'})).state,'completed')
+ assert.equal((await call('get_thread',args)).items[0].text,'done')
+ await accounts.stop('alice')
+ assert.equal((await call('list_projects')).items.length,71)
+ await call('disconnect')
+ assert.ok(!(await call('account')).revision)
+ console.log('PASS synthetic web session, restore, project, file input, new asset, thread, disconnect')
+}finally{await browser.close();db.db.close()}

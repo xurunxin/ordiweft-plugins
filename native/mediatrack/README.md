@@ -4,7 +4,7 @@
 
 ## 交付和信任边界
 
-1. 用支持 `canvas-app` 的宿主 CLI 校验并打包 `plugins/ordiweft-migrations/mediatrack/1.0.0/source`。该包只包含清单、面板数据、许可证和声明。核对 CLI 传回的 release digest。安装和激活都要通过正常管理员入口。
+1. 用支持 `canvas-app` 的宿主 CLI 校验并打包 `plugins/ordiweft-migrations/mediatrack/1.0.1/source`。该包只包含清单、面板数据、许可证和声明。核对 CLI 传回的 release digest。安装和激活都要通过正常管理员入口。
 2. 按同版 recipe 指向的源码提交，独立部署本目录的受信服务。Node 24 及带对应 Chromium 的 Playwright Core 由部署者预置。服务进程不读取宿主部署目录。以无特权账号运行，保留 Chromium 沙箱，隔离服务私有可写目录和临时目录。仅在宿主本机监听 127.0.0.1。单实例持有数据库。仅开放分秒帧网页、其官方登录、静态资源及媒体存储需要的出站网络，禁止访问内网服务。
 3. 服务环境配置 `MT_RELEASE` 为第一步的发行摘要，`MT_STORE` 为私有 SQLite 文件绝对路径，`MT_VAULT_KEY` 为独立随机的 32 字节密钥的 base64 编码，`MT_SERVICE_SECRET` 为至少 32 字符的随机服务凭据。可配置 `MT_PORT`（默认 18471），`MT_PLAYWRIGHT`（预装模块或其 file URL）。使用 `node server.mjs` 启动。密钥与库分别备份，禁止将真实值写入仓库或日志。
 4. 宿主进程通过秘密管理设施提供相同的 `MT_SERVICE_SECRET`，将 `ORDIWEFT_CANVAS_APPS` 设置为以下 JSON 数组，替换摘要。宿主不持有浏览器存储密钥。
@@ -17,9 +17,13 @@
 
 ## 协议及限制
 
-官方开放平台 https://open.mediatrack.cn/ 使用团队应用。个人方案依据 https://app.mediatrack.cn/ 当前网页模块公开导出的业务方法，依赖网页版本，尚无真实账号验收。登录与身份使用 getUserIdentityInfo、getUserFromTeam。团队项目查询和创建分别对应 POST /v4/member/memberships/projects、POST /v4/project。文件夹使用 GET /v4/assets/{id}/children。批注列表、回复列表和发送分别对应 GET /v1/assets/{id}/comments、GET /v1/comments/{id}/replies、POST /v3/comments/{id}/replies。站点上传控件负责分片与临时凭证，服务以远端目录、新 ID、名称和大小核对上传结果。禁止自动重发未知写入。网页模型或控件不可用时需校正版本并重新验收。
+官方开放平台 https://open.mediatrack.cn/ 使用团队应用。个人方案依据 https://app.mediatrack.cn/ 当前网页模块公开导出的业务方法，依赖网页版本。1.0.1 在已登录的网页中验证了身份、项目分页、素材、视频详情和批注读取逻辑。使用独立测试项目验证了创建项目、通过「上传 → 文件」提交合成视频、网页批注和同账号回复回读。独立扫码、跨成员收信和宿主直连仍需另行验收。登录与身份使用 getUserIdentityInfo、getUserFromTeam。团队项目查询和创建分别对应 POST /v4/member/memberships/projects、POST /v4/project。文件夹使用 GET /v4/assets/{id}/children。批注列表、回复列表和发送分别对应 GET /v1/assets/{id}/comments、GET /v1/comments/{id}/replies、POST /v3/comments/{id}/replies。站点上传控件负责分片与临时凭证，服务以远端目录、新 ID、名称和大小核对上传结果。禁止自动重发未知写入。网页模型或控件不可用时需校正版本并重新验收。
+
+同名导出中既有查询键工厂也有 HTTP 业务对象，只调用带 request 方法的业务对象。项目按 project.id 去重，目录按素材自身 id 去重并识别 {total, assets}，批注识别 {total, items}。ID 保持字符串，时间为毫秒。无文字的批注保留附件数量，不传递附件下载地址。1.0.0 会选错业务对象，无法稳定读取真实项目和素材，请使用 1.0.1 配套服务。
 
 ## 验证
+
+- 设置 PLAYWRIGHT_MODULE 和 CHROMIUM_BIN 后，单独执行 `node tests/mediatrack-session.mjs` 和 `node tests/mediatrack-server.mjs`。使用模拟网页、临时数据库，检查多页项目、重复方法、同项目多素材、附件批注和会话恢复。设置 MT_TEST_WEBM 为本地合成 WebM 文件绝对路径后还会校验按视频 ID 定位和 JPEG 预览。维护环境为 PowerShell 7 无配置文件模式，使用 rtk proxy 运行这些原始命令。
 
 - 独立测试阶段执行 `node --test native/mediatrack/service.test.mjs`。浏览器测试需设置 ORDIWEFT_WEB、PLAYWRIGHT_MODULE 和 CHROMIUM_BIN，再运行 `node tests/mediatrack-browser.mjs`。只访问本机 Vite 和模拟数据。
 - 打包阶段使用 `node scripts/registry.mjs check`，再用经核对的宿主 CLI 执行 `verify -root <source>` 和 `pack -root <source> -out <new.zip>`。检查和打包不启动服务、不执行包内脚本。

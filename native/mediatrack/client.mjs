@@ -8,7 +8,7 @@ const valid=value=>{
  return s
 }
 function rows(result){
- const a=[result,result?.items,result?.data,result?.list,result?.data?.items].find(Array.isArray)
+ const a=[result,result?.items,result?.assets,result?.data,result?.list,result?.data?.items].find(Array.isArray)
  if(!a)throw Error('unrecognized page')
  return a
 }
@@ -18,7 +18,8 @@ export const comment=n=>({
  author:String(n.org_member?.nickname??n.user?.nickname??n.nickname??'匿名'),
  begin:Number(n.begin)||0,end:Number(n.end)||0,timecode:String(n.time_entry_point||''),
  count:Number(n.replies_count??n.reply_count??n.had_replies)||0,
- updated:String(n.updated_at??n.last_reply_at??''),annotated:!!n.annotation
+ updated:String(n.updated_at||n.last_reply_at||n.modified_at||n.created_at||''),annotated:!!n.annotation,
+ attachmentCount:Array.isArray(n.attachments)?n.attachments.length:0
 })
 
 // Call the authenticated site's own model methods in the isolated page. No
@@ -30,7 +31,8 @@ export async function model(page,method,args=[]){
   for(const name of new Set(modules)){
    const lib=await import(name)
    for(const instance of Object.values(lib)){
-    if(!instance||typeof instance!=='object'||typeof instance[method]!=='function')continue
+    // Query-key factories expose the same names, but have no HTTP client.
+    if(!instance||typeof instance!=='object'||typeof instance.request!=='function'||typeof instance[method]!=='function')continue
     const value=await instance[method](...args)
     if(method==='getUserIdentityInfo')return {id:value.org?.id,name:value.org?.name}
     if(method==='getUserFromTeam')return {id:value.id,nickname:value.nickname}
@@ -46,7 +48,7 @@ export async function identify(page){
  const member=await model(page,'getUserFromTeam',[valid(org.id)])
  return {team:valid(org.id),member:valid(member.id),label:[org.name,member.nickname].filter(Boolean).join(' · ')}
 }
-async function pages(fetch){
+async function pages(fetch,itemId=item=>item.id){
  const items=[],seen=new Set()
  for(let page=1;page<=100;page++){
   const result=await fetch({page,size:50,limit:50})
@@ -54,7 +56,7 @@ async function pages(fetch){
   if(!list.length)return items
   const before=items.length
   for(const item of list){
-   const id=valid(item.project?.id||item.id)
+   const id=valid(itemId(item))
    if(!seen.has(id)){items.push(item);seen.add(id)}
   }
   if(items.length===before)throw Error('page did not advance')
@@ -64,7 +66,7 @@ async function pages(fetch){
 }
 export function client(page,identity){
  const call=(method,...args)=>model(page,method,args)
- const projects=async()=> (await pages(p=>call('getTeamProjects',{...p,self_org:1}))).map(x=>{
+ const projects=async()=> (await pages(p=>call('getTeamProjects',{...p,self_org:1}),x=>x.project?.id??x.id)).map(x=>{
   const p=x.project??x
   return {id:valid(p.id),title:title(p),root:valid(p.root_asset_id??p.root_asset?.id??p.id)}
  })
@@ -79,7 +81,7 @@ export function client(page,identity){
   const rows=await pages(q=>call('getChildrenList',{id:folder},q))
   return {folderId:folder,items:rows.filter(v=>String(v.project_id??v.project?.id)===projectId).map(v=>({
    id:valid(v.id),title:title(v),folder:Number(v.type)===1||Number(v.type)===2,
-   video:/[.](mov|mp4|webm|avi|mkv|m4v)$/i.test(title(v))||v.mime_type?.startsWith('video/'),size:Number(v.size)||0
+   video:/[.](mov|mp4|webm|avi|mkv|m4v)$/i.test(title(v))||String(v.file?.mime||v.mime_type||'').startsWith('video/'),size:Number(v.size)||0
   }))}
  }
  const video=async(projectId,id)=>{
@@ -88,7 +90,7 @@ export function client(page,identity){
    for(const {name} of performance.getEntriesByType('resource')){
     if(!/^https:\/\/s-cdn\.mediatrack\.cn\/sona\/team-[\w-]+\.js$/.test(name))continue
     const lib=await import(name)
-    const model=Object.values(lib).find(m=>typeof m?.getChildrenList==='function'&&typeof m?.get==='function')
+    const model=Object.values(lib).find(m=>typeof m?.request==='function'&&typeof m?.getChildrenList==='function'&&typeof m?.get==='function')
     if(model){
      const v=await model.get(id)
      return {id:v.id,title:v.title||v.name,projectId:v.project_id??v.project?.id,type:v.type,parent:v.parent_id}
@@ -106,13 +108,12 @@ export function client(page,identity){
    const v=await video(projectId,videoId)
    const player=await page.context().newPage()
    try{
-    const url=new URL('/projects/'+projectId+'/files','https://app.mediatrack.cn')
-    if(v.parent)url.searchParams.set('path',valid(v.parent))
+    // Bind the player to the verified ID, including when filenames collide.
+    const url=new URL('/player/'+v.id+'?fileFrom=file','https://app.mediatrack.cn')
     await player.goto(url.href,{waitUntil:'domcontentloaded'})
-    const item=player.getByText(v.title,{exact:true})
-    await item.dblclick({timeout:6000})
     const media=player.locator('video:visible')
     await media.waitFor({timeout:6000})
+    if(new URL(player.url()).pathname!==url.pathname)throw Error('video changed')
     await media.evaluate((el,ms)=>new Promise((resolve,reject)=>{
      const timer=setTimeout(()=>reject(Error('seek')),5000)
      const finish=()=>{clearTimeout(timer);resolve()}
@@ -160,8 +161,8 @@ export function client(page,identity){
     if(await input.count()!==1){
      const button=upload.getByText('上传',{exact:true})
      if(await button.count()===1)await button.click({timeout:3000})
-     const item=upload.getByText('上传文件',{exact:true})
-     if(await item.count()!==1)throw Error('upload selector unavailable')
+     const item=upload.getByRole('menuitem',{name:/^(上传)?文件$/})
+     await item.waitFor({state:'visible',timeout:4000})
      ;[picker]=await Promise.all([upload.waitForEvent('filechooser',{timeout:4000}),item.click()])
     }
     if(loaded!==target)throw Error('directory changed')

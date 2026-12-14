@@ -41,7 +41,9 @@ try{
    if(op==='set_todo_status')done=r.request().postDataJSON().done
    if(op==='reply_comment')reply=r.request().postDataJSON().text
    const result=({account:{label:'示例团队 · 小周',revision:'rev'},list_uploads:{items:[]},list_projects:{items:[{id:'p',title:'影片'}]},list_assets:{items:[]},
-    list_todos:{videos:[{videoId:'v',title:'夏日来信 V3',projectId:'p'}],items:[{videoId:'v',projectId:'p',id:'n',text:'片头字幕提前两帧',author:'审片人',unread:false,begin:8120,count:0,done}]},
+    list_todos:{videos:[{videoId:'v',title:'夏日来信 V3',projectId:'p'}],items:[
+     {videoId:'v',projectId:'p',id:'n',text:'片头字幕提前两帧',author:'审片人',unread:false,begin:8120,count:0,done},
+     {videoId:'v',projectId:'p',id:'a',text:'',attachmentCount:1,author:'审片人',unread:false,begin:9200,count:0,done:true}]},
     get_thread:{items:reply?[{author:'小周',text:reply}]:[]}})[op]||{}
    return r.fulfill({json:result})
   }
@@ -51,13 +53,14 @@ try{
  await page.goto(origin+'/demo')
  await page.getByTitle('分秒帧审片').first().click()
  const ui=page.frameLocator('iframe')
+ await ui.getByText('1 个附件').waitFor()
  await ui.getByText('片头字幕提前两帧').click()
  await ui.locator('#draft').fill('已调整，请复核')
  if(process.env.MT_SCREENSHOT)await page.screenshot({path:process.env.MT_SCREENSHOT})
  await ui.locator('#send').click()
  await ui.getByText('已调整，请复核',{exact:true}).first().waitFor()
  assert.equal(reply,'已调整，请复核')
- await ui.locator('input[type=checkbox]').check()
+ await ui.locator('input[type=checkbox]:not(:checked)').check()
  await ui.getByText('0 项待办').waitFor()
  await page.getByLabel('最小化').click()
  await page.locator('section[role=dialog]').waitFor({state:'hidden'})

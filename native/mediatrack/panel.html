@@ -162,11 +162,15 @@ function render(){
    $('still').src='data:image/jpeg;base64,'+result.frame;$('preview').showModal()
   })
   top.append(check,time,make('small',(n.unread?'● ':'')+n.author+' · '+(v?.title||''),'grow'))
-  const entry=button(n.text||(n.annotated?'画面标注':'无文字批注'),()=>showThread(n),'entry text')
+  const entry=button(noteText(n),()=>showThread(n),'entry text')
   row.append(top,entry,button('回复 '+n.count,()=>showThread(n)))
   $('notes').append(row)
  }
  event('hud',{label:(notes.filter(n=>!n.done).length+' 待办 · '+notes.filter(n=>n.unread).length+' 未读')+(request?' · 上传中':'')})
+}
+function noteText(n){
+ const extra=[n.annotated?'画面标注':'',n.attachmentCount?n.attachmentCount+' 个附件':''].filter(Boolean)
+ return [n.text,extra.join(' · ')].filter(Boolean).join('\n')||'无文字批注'
 }
 function pick(v){selected=v;thread=null;$('thread').hidden=true;render()}
 $('filter').onchange=render
@@ -177,8 +181,8 @@ async function showThread(n,background=false){
  const result=await call('get_thread',ref(n))
  if(!thread||key(thread)!==key(n))return
  lastThread=n.marker
- $('replies').replaceChildren(make('strong',n.author),make('p',n.text,'text'))
- for(const r of result.items)$('replies').append(make('small',r.author),make('p',r.text,'text'))
+ $('replies').replaceChildren(make('strong',n.author),make('p',noteText(n),'text'))
+ for(const r of result.items)$('replies').append(make('small',r.author),make('p',noteText(r),'text'))
  $('recipient').textContent='回复 '+n.author;$('thread').hidden=false
  if(!background){$('draft').value=drafts.get(key(n))||'';$('thread').scrollIntoView({block:'nearest'})}
  if(!background&&n.unread){await call('mark_read',{...ref(n),marker:n.marker});n.unread=false;render()}
