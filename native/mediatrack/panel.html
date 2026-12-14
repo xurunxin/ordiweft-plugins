@@ -26,6 +26,11 @@ nav button.on{color:var(--fg);background:var(--c-bg-3,#292929)}
 .choice small{display:block;margin-top:3px;font-weight:400}
 #login #signedAs{overflow-wrap:anywhere;color:var(--muted)}
 #scan{text-align:center}#teams{display:grid;gap:6px;margin:12px 0}
+#terms{text-align:left;margin:16px 0}
+#terms details{padding:10px 0;border-top:1px solid var(--line)}
+#terms summary{cursor:pointer;color:var(--accent)}
+#terms p{white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto;padding:8px 0}
+#agree{margin-top:12px;width:100%}
 #qr{display:block;margin:16px auto;max-width:100%;max-height:min(48vh,330px);border-radius:var(--r-md)}
 #linkForm{width:min(430px,94vw);padding:22px;color:var(--fg);background:var(--base);border:1px solid var(--line);border-radius:var(--r-lg,13px);box-shadow:var(--sh-2)}
 #linkForm input{width:100%}
@@ -208,6 +213,11 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
  <div id="scan" hidden>
   <h2 id="scanTitle">微信扫码登录分秒帧</h2>
   <p id="scanHint" class="muted" role="status"></p>
+  <div id="terms" hidden>
+   <details><summary>分秒帧用户协议</summary><p tabindex="0"></p></details>
+   <details><summary>分秒帧隐私政策</summary><p tabindex="0"></p></details>
+   <button class="primary" id="agree">已阅读并同意，获取二维码</button>
+  </div>
   <img id="qr" hidden alt="分秒帧登录二维码"><div id="teams"></div>
   <button id="backToGuide">返回</button><button id="retryLogin">重新获取二维码</button>
  </div>
@@ -336,6 +346,7 @@ function tab(name){
 let loginAttempt=0
 function stopLogin(){
  loginAttempt++;clearTimeout(loginTimer)
+ clearTerms()
  $('teams').replaceChildren();$('qr').hidden=true;$('qr').removeAttribute('src')
 }
 function guide(){
@@ -354,8 +365,12 @@ function clearAccount(){
  $('draft').value='';$('thread').hidden=true
  guide()
 }
-async function login(start,teamId,attempt=loginAttempt){
- if(start){
+function clearTerms(){
+ $('terms').hidden=true;$('agree').onclick=null;$('retryLogin').hidden=false
+ for(const d of $('terms').querySelectorAll('details')){d.open=false;d.querySelector('p').textContent=''}
+}
+async function login(start,teamId,attempt=loginAttempt,consent){
+ if(start&&!consent){
   stopLogin();attempt=loginAttempt
   $('intro').hidden=$('options').hidden=true;$('scan').hidden=false
   $('scanTitle').textContent='微信扫码登录分秒帧'
@@ -364,7 +379,7 @@ async function login(start,teamId,attempt=loginAttempt){
  $('retryLogin').disabled=true
  let v
  try{
-  v=await call(start?'login':'login_status',teamId?{teamId}:{})
+  v=await call(start?'login':'login_status',consent?{consent}:teamId?{teamId}:{})
  }catch(e){
   if(attempt!==loginAttempt)return
   $('qr').hidden=true;$('scanHint').textContent=e.message
@@ -372,6 +387,18 @@ async function login(start,teamId,attempt=loginAttempt){
  }finally{if(attempt===loginAttempt)$('retryLogin').disabled=false}
  if(attempt!==loginAttempt)return
  if(v.revision)return connected(v)
+ if(v.consent&&v.documents?.length===2){
+  $('scanTitle').textContent='扫码前，请先阅读分秒帧协议'
+  $('scanHint').textContent='点开下方两项查看原文。同意后才能获取微信二维码。也可返回，用审阅链接免登录查看。'
+  $('terms').querySelectorAll('p').forEach((el,i)=>el.textContent=v.documents[i])
+  $('terms').hidden=false;$('retryLogin').hidden=true
+  action('agree',async()=>{
+   if(attempt!==loginAttempt||!open)return
+   clearTerms();$('scanTitle').textContent='微信扫码登录分秒帧';$('scanHint').textContent='正在获取二维码…'
+   await login(true,undefined,attempt,v.consent)
+  })
+  return
+ }
  if(v.teams?.length){
   $('qr').hidden=true;$('scanTitle').textContent='选择团队'
   $('scanHint').textContent='请选择视频所在的分秒帧团队。'

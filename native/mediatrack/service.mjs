@@ -23,7 +23,7 @@ export class ReviewService {
   const guest=this.guests.account(actor,canvas)
   if(op==='account')return guest??this.browser.account(actor)
   if(op==='import_review'||guest)return this.guests.call(op,input)
-  if(op==='login'||op==='login_status')return this.browser.login(actor,op==='login',a.teamId)
+  if(op==='login'||op==='login_status')return this.browser.login(actor,op==='login',a.teamId,a.consent)
   const current=this.browser.account(actor)
   if(!account||account!==current.revision)return {error:'请重新连接分秒帧账号',expired:true}
   if(op==='disconnect'){await this.browser.disconnect(actor);return {}}

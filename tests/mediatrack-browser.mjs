@@ -74,7 +74,8 @@ try{
    }
    if(op==='disconnect'){if(!guest)signed=false;guest=false}
    if(op==='login'){
-    if(calls.filter(op=>op==='login').length===1)return r.fulfill({json:{qr:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP+KobjigAAAABJRU5ErkJggg=='}})
+    if(r.request().postDataJSON().consent==='fixture')return r.fulfill({json:{qr:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP+KobjigAAAABJRU5ErkJggg=='}})
+    if(calls.filter(op=>op==='login').length<=2)return r.fulfill({json:{consent:'fixture',documents:['协议示例','隐私示例']}})
     return r.fulfill({json:{teams:[{id:'team',name:'示例团队'}]}})
    }
    if(op==='login_status'){
@@ -175,6 +176,7 @@ try{
  await ui.locator('body.dock .note .time').first().click()
  await ui.locator('body:not(.dock) #transport').waitFor()
  await ui.getByText('1 个附件').waitFor()
+ await settle()
  if(sample){
   await ui.locator('#videos').selectOption('other')
   await ui.getByText('当前没有匹配的意见').waitFor()
@@ -295,6 +297,13 @@ try{
  await card.waitFor({state:'hidden'})
  await add.click()
  await ui.locator('#connect').click()
+ await ui.locator('#terms summary').first().click()
+ await ui.getByText('协议示例').waitFor()
+ await ui.locator('#backToGuide').click()
+ assert.equal(calls.filter(op=>op==='login').length,1)
+ assert.equal(await ui.locator('#terms').textContent().then(t=>t.includes('协议示例')),false)
+ await ui.locator('#connect').click()
+ await ui.locator('#agree').click()
  await ui.locator('#qr').waitFor()
  await ui.getByText(/扫一扫/).waitFor()
  await ui.locator('#backToGuide').click()

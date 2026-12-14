@@ -2,6 +2,27 @@ import {randomUUID,createHash} from 'node:crypto'
 import {client,identify,model} from './client.mjs'
 import {PreviewPool} from './preview.mjs'
 
+const termsURLs=['agreement','privacy'].map(name=>'https://app.mediatrack.cn/static/'+name+'.html')
+async function termsPrompt(page){
+ if(new URL(page.url()).origin!=='https://app.mediatrack.cn')return
+ const dialog=page.getByRole('dialog').filter({hasText:'请阅读并同意'})
+ if(!await dialog.isVisible())return
+ const links=await dialog.locator('a').evaluateAll(els=>els.map(a=>a.href))
+ if(JSON.stringify(links)!==JSON.stringify(termsURLs))return
+ const button=dialog.getByRole('button',{name:'已阅读并同意',exact:true})
+ return await button.isVisible()?button:undefined
+}
+async function readTerms(context,url){
+ const doc=await context.newPage()
+ try{
+  const res=await doc.goto(url,{waitUntil:'domcontentloaded',timeout:10000})
+  if(!res?.ok()||doc.url()!==url)throw Error('document')
+  const text=(await doc.locator('body').innerText()).trim()
+  if(text.length<100||Buffer.byteLength(text)>350000)throw Error('document')
+  return text
+ }finally{await doc.close()}
+}
+
 export class Accounts{
  constructor(db,browser){
   this.db=db;this.browser=browser;this.live=new Map()
@@ -32,11 +53,20 @@ export class Accounts{
   await page.goto('https://app.mediatrack.cn/',{waitUntil:'domcontentloaded'})
   return slot
  }
- async login(actor,start=false,choice=''){
+ async login(actor,start=false,choice='',consent){
   if(start&&this.account(actor).revision)return {error:'请先断开原账号'}
-  const slot=start?await this.start(actor):this.live.get(actor)
+  const slot=start&&!consent?await this.start(actor):this.live.get(actor)
   if(!slot?.login||Date.now()-slot.used>180000)return {error:'登录已超时，请重新扫码'}
   const {page}=slot
+  if(consent){
+   if(!start||!slot.challenge||consent!==slot.challenge)return {error:'确认已失效，请重新获取二维码'}
+   delete slot.challenge
+   const confirm=await termsPrompt(page)
+   if(!confirm)return {error:'分秒帧协议页面已变化，请重新登录'}
+   await confirm.click({timeout:3000})
+   slot.confirmed=true
+   return {waiting:true}
+  }
   if(choice){
    const team=slot.teams?.find(t=>String(t.id)===choice)
    if(!team)return {error:'团队不可用'}
@@ -59,6 +89,12 @@ export class Accounts{
   const qr=page.getByText(/使用微信扫码登录|微信\s*扫码登录/).first()
   if(!slot.qrRequested&&await qr.isVisible()){
    await qr.click({timeout:1500}).then(()=>slot.qrRequested=true).catch(()=>{})
+  }
+  if(!slot.confirmed&&await termsPrompt(page)){
+   const documents=await Promise.all(termsURLs.map(url=>readTerms(slot.context,url))).catch(()=>null)
+   if(!documents)return {error:'无法读取分秒帧协议，请稍后重试'}
+   slot.challenge=randomUUID()
+   return {consent:slot.challenge,documents}
   }
   const widget=page.locator('iframe[src*="open.weixin.qq.com"],iframe[src*="wxlogin"],img[src*="qrcode"],img[alt*="二维码"],canvas[class*="qrcode"]').first()
   if(!await widget.isVisible())return {waiting:true}

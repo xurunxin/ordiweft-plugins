@@ -60,6 +60,28 @@ const accounts=new Accounts(db,{async newContext(options){
  return context
 }})
 try{
+ const consentFlow=new Accounts(db,{async newContext(options){
+  const ctx=await browser.newContext(options)
+  await ctx.route('**/*',route=>{
+   const path=new URL(route.request().url()).pathname
+   const body=path==='/'?`
+    <button onclick="document.querySelector('dialog').showModal()">使用微信扫码登录</button>
+    <dialog>请阅读并同意<a href="/static/agreement.html">用户协议</a>和<a href="/static/privacy.html">隐私政策</a>
+    <button onclick="document.querySelector('dialog').close();document.querySelector('canvas').hidden=false">已阅读并同意</button></dialog>
+    <canvas class="qrcode" hidden></canvas>`:path.repeat(12)
+   return route.fulfill({contentType:'text/html; charset=utf-8',body})
+  })
+  return ctx
+ }})
+ const challenge=await consentFlow.login('fixture',true)
+ assert.ok(challenge.consent)
+ assert.match(challenge.documents[1],/privacy/)
+ assert.ok((await consentFlow.login('fixture',true,'','wrong')).error)
+ assert.ok((await consentFlow.login('other',true,'',challenge.consent)).error)
+ assert.ok((await consentFlow.login('fixture',true,'',challenge.consent)).waiting)
+ assert.ok((await consentFlow.login('fixture',true,'',challenge.consent)).error)
+ assert.ok((await consentFlow.login('fixture')).qr)
+ await consentFlow.stop('fixture')
  const service=new ReviewService(db,accounts)
  let account=''
  const call=(op,args={},stream)=>service.call(op,{actor:'alice',canvas:'canvas',account,requestId:randomUUID(),arguments:args},stream)
