@@ -60,13 +60,19 @@ async function repository(){
   const comfyLibrary = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/comfyui' && recipe.source.path === 'native/comfyui'
   const nodeChannel = maintainedInRepository && publisher === 'ordiweft-migrations' &&
    ({volcengine:'examples/plugin-projects/ark-jimeng',minimax:'examples/plugin-projects/minimax'})[name] === recipe.source.path
+  const reviewApp = maintainedInRepository && recipe.packageId === 'ordiweft-migrations/mediatrack' && recipe.source.path === 'native/mediatrack'
   const productSkills = recipe.packageId === 'ordiweft-migrations/product-skills' && (
    maintainedInRepository && recipe.source.path === `plugins/${key}/source` ||
    version === '1.0.0' && recipe.source.repository === config.hostSource.repository && recipe.source.path === 'internal/agentskills/skills')
-  requireValue((productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||nodeChannel)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
+  requireValue((reviewApp||productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||nodeChannel)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
   const source=await anchored(`plugins/${key}/source`)
   const descriptor=JSON.parse((await regular(path.join(source,'release.json'),1<<20)).toString('utf8'))
   requireValue(descriptor.packageId===recipe.packageId&&descriptor.version===version&&descriptor.license==='Apache-2.0','Recipe and package differ')
+  if(reviewApp){
+   requireValue(descriptor.runtime==='data'&&!descriptor.generation&&descriptor.contributions?.length===1&&descriptor.contributions[0].kind==='content'&&descriptor.contributions[0].id===name,'Canvas app package differs')
+   const definition=await json(`plugins/${key}/source/definitions/mediatrack.json`)
+   requireValue(definition.content?.type==='canvas-app'&&definition.content?.entry==='app.json','Canvas app definition differs')
+  }
   if(bailianSource){
    const executable=recipe.source.path==='executors/dashscope'
    requireValue(descriptor.runtime===(executable?'process':'data')&&descriptor.providerProfile===(executable?'dashscope-exec-v1':'dashscope-v1'),'Bailian profile contract differs')
