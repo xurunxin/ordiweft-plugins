@@ -6,6 +6,7 @@ import {Readable} from 'node:stream'
 import {Vault} from '../native/mediatrack/storage.mjs'
 import {Accounts} from '../native/mediatrack/browser.mjs'
 import {ReviewService} from '../native/mediatrack/service.mjs'
+import {serveVideo} from './mediatrack-video.mjs'
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE))
 const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_BIN})
 const db=new Vault(':memory:',randomBytes(32))
@@ -46,7 +47,7 @@ const accounts=new Accounts(db,{async newContext(options){
   assert.equal(target.origin,'https://app.mediatrack.cn')
   if(target.pathname.includes('children'))return route.fulfill({json:[]})
   if(target.pathname==='/player/v')return route.fulfill({contentType:'text/html',body:'<video muted src="/sample.webm"></video>'})
-  if(target.pathname==='/sample.webm')return route.fulfill({path:process.env.MT_TEST_WEBM,contentType:'video/webm'})
+  if(target.pathname==='/sample.webm')return serveVideo(route)
   await route.fulfill({contentType:'text/html; charset=utf-8',body:`
    <input hidden id="target" type="file" multiple><input hidden type="file" multiple accept="">
    <button onclick="document.querySelector('menu').hidden=false">上传</button>
@@ -85,6 +86,14 @@ try{
  if(process.env.MT_TEST_WEBM){
   const {frame}=await call('preview_frame',args)
   assert.ok(Buffer.from(frame,'base64').subarray(0,3).equals(Buffer.from([255,216,255])))
+  const preview={session:'testing',projectId:'p',videoId:'v'}
+  const poster=await call('preview_seek',{...preview,ms:800,play:false})
+  assert.equal(poster.at,800)
+  assert.ok(poster.duration>=1000)
+  assert.equal((await call('preview_chunk',{...preview,videoId:'other'})).error,'预览已结束')
+  assert.equal((await call('preview_seek',{...preview,videoId:'other',ms:800,play:true})).error,'素材已不可见')
+  await call('preview_close',preview)
+  assert.equal((await call('preview_chunk',preview)).error,'预览已结束')
   console.log('PASS synthetic video ID, seek and JPEG preview')
  }
  assert.equal((await call('reply_comment',{...args,text:'done'})).state,'completed')

@@ -4,9 +4,10 @@ import {createWriteStream} from 'node:fs'
 import {pipeline} from 'node:stream/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
+import {newComment} from './annotations.mjs'
 
 const key=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
-const writes=new Set(['reply_comment','create_project','upload_video','set_todo_status','link_asset','unlink_asset'])
+const writes=new Set(['create_comment','reply_comment','create_project','upload_video','set_todo_status','link_asset','unlink_asset'])
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v)
 export class ReviewService {
  constructor(db,browser){
@@ -30,6 +31,23 @@ export class ReviewService {
    return this.db.get('receipt',k)??{state:'missing'}
   }
   if(op==='list_uploads')return {items:this.db.list('receipt',scope).filter(x=>x.op==='upload_video').slice(-20)}
+  const previewScope=key(scope,account,a.projectId,a.videoId)
+  if(op==='preview_chunk'||op==='preview_close'){
+   const slot=this.browser.live.get(actor)
+   const session=slot?.previews.sessions.get(a.session)
+   if(!session||session.scope!==previewScope)return {error:'预览已结束'}
+   if(op==='preview_close'){await slot.previews.close(a.session);return {}}
+   const group=key(canvas,this.db.get('account',actor).team)
+   if(!this.db.get('link',key(group,a.projectId,a.videoId))){
+    await slot.previews.close(a.session)
+    return {error:'关联已移除'}
+   }
+   slot.used=Date.now()
+   return slot.previews.next(previewScope,a.session,async()=>{
+    const client=await this.browser.client(actor,account)
+    return !!client&&await client.visible(a.projectId,a.videoId)
+   })
+  }
   const remote=await this.browser.client(actor,account)
   if(!remote){if(this.browser.account(actor).revision===account)await this.browser.disconnect(actor);return {error:'会话已过期，请重新登录',expired:true}}
   const team=remote.team
@@ -43,6 +61,10 @@ export class ReviewService {
   }
   if(op==='list_projects')return {items:await remote.projects(),team}
   if(op==='list_assets')return remote.assets(a.projectId,a.folderId)
+  if(op==='preview_seek'||op==='create_comment'){
+   if(!await allowed(link))return {error:'素材已不可见'}
+   if(op==='preview_seek')return this.browser.live.get(actor).previews.seek(previewScope,a)
+  }
   if(op==='list_reviews'||op==='list_todos'){
    const items=[],videos=[]
    let partial=false
@@ -55,7 +77,7 @@ export class ReviewService {
      for(const note of comments){
       const k=key(group,row.videoId,note.id)
       const status=this.db.get('todo',k)
-      const marker=key(note.text,note.count,note.updated)
+      const marker=key(note.text,note.count,note.updated,note.begin,note.end,note.shapes,note.attachments)
       const unread=this.db.get('seen',key(reader,k))?.marker!==marker
       items.push({...note,projectId:row.projectId,videoId:row.videoId,done:!!status?.done,unread,marker})
      }
@@ -94,6 +116,10 @@ export class ReviewService {
   try{
    let result
    switch(op){
+    case 'create_comment':{
+     const payload=newComment(a)
+     guard();result=await remote.publish(a.videoId,payload);break
+    }
     case 'create_project':
      guard(); result=await remote.create(a.title);break
     case 'reply_comment':

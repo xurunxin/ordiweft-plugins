@@ -4,6 +4,9 @@ import {resolve} from 'node:path'
 import {readFile} from 'node:fs/promises'
 import {strict as assert} from 'node:assert'
 import {manifest} from '../native/mediatrack/manifest.mjs'
+import {PreviewPool} from '../native/mediatrack/preview.mjs'
+import {comment} from '../native/mediatrack/client.mjs'
+import {serveVideo} from './mediatrack-video.mjs'
 const root=resolve(process.env.ORDIWEFT_WEB)
 const {createServer}=await import(pathToFileURL(resolve(root,'node_modules/vite/dist/node/index.js')))
 const {chromium}=await import(pathToFileURL(process.env.PLAYWRIGHT_MODULE))
@@ -23,6 +26,21 @@ try{
  const page=await browser.newPage({viewport:{width:1200,height:800}})
  page.setDefaultTimeout(15000)
  const errors=[],calls=[]
+ const context=await browser.newContext()
+ const pool=new PreviewPool(context)
+ const sample=process.env.MT_TEST_WEBM
+ let tasks=Promise.resolve()
+ const strokes=[{type:'rect',useRatio:true,data:{x:.396,y:.513,x2:.601,y2:.606},stroke:'#EC4545',strokeWidth:3},
+  {type:'arrow',useRatio:true,data:{x:.727,y:.418,x2:.604,y2:.536},stroke:'#EC4545',strokeWidth:3},
+  {type:'path',useRatio:true,data:[[.289,.44],[.44,.442],[.705,.447]],stroke:'#EC4545',strokeWidth:3}]
+ const note=n=>({...comment(n),author:'审片人',videoId:'v',projectId:'p',done:true})
+ let created
+ await context.route('**/*',route=>{
+  const p=new URL(route.request().url()).pathname
+  if(p==='/player/v'||p==='/player/other')return route.fulfill({contentType:'text/html',body:'<video src="/clip.webm" preload="auto"></video>'})
+  if(p==='/clip.webm')return serveVideo(route)
+  return route.abort()
+ })
  let enabled=true,done=false,reply=''
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url())})
@@ -35,15 +53,24 @@ try{
   <script type="module" src="/@id/virtual:review-fixture"></script></body>`})
   if(path.includes('review-fixture'))return r.continue()
   if(path==='/api/canvas-apps')return r.fulfill({json:enabled?[app]:[]})
-  if(path.endsWith('/frame'))return r.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-ancestors 'self'"},body:main})
+  if(path.endsWith('/frame'))return r.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; frame-ancestors 'self'"},body:main})
   if(path.includes('/apps/')){
    const op=path.split('/').at(-1);calls.push(op)
+   if(op.startsWith('preview_')&&sample){
+    const a=r.request().postDataJSON()
+    tasks=tasks.then(()=>op==='preview_seek'?pool.seek('actor',a):op==='preview_chunk'?pool.next('actor',a.session,()=>true):pool.close(a.session))
+    const data=await tasks
+    return r.fulfill({json:data||{}})
+   }
+   if(op==='create_comment'){created=r.request().postDataJSON();return r.fulfill({json:{result:{id:'created'}}})}
    if(op==='set_todo_status')done=r.request().postDataJSON().done
    if(op==='reply_comment')reply=r.request().postDataJSON().text
    const result=({account:{label:'示例团队 · 小周',revision:'rev'},list_uploads:{items:[]},list_projects:{items:[{id:'p',title:'影片'}]},list_assets:{items:[]},
-    list_todos:{videos:[{videoId:'v',title:'夏日来信 V3',projectId:'p'}],items:[
-     {videoId:'v',projectId:'p',id:'n',text:'片头字幕提前两帧',author:'审片人',unread:false,begin:8120,count:0,done},
-     {videoId:'v',projectId:'p',id:'a',text:'',attachmentCount:1,author:'审片人',unread:false,begin:9200,count:0,done:true}]},
+    list_todos:{videos:[{videoId:'v',title:'Ordiweft · 审片测试.mp4',projectId:'p'},{videoId:'other',title:'另一个版本',projectId:'p'}],items:[
+     {...note({id:'n',text:'片头字幕提前两帧',begin:1000}),done},
+     note({id:'a',text:'',attachments:[{title:'参考图.png'}],begin:2000}),
+     note({id:'b',text:'核对绿色转紫色时的帧号和标题位置',begin:3000,end:4733,annotation:JSON.stringify(strokes)}),
+     note({id:'d',text:'片尾留白再延长一点',begin:5000,end:5800})]},
     get_thread:{items:reply?[{author:'小周',text:reply}]:[]}})[op]||{}
    return r.fulfill({json:result})
   }
@@ -54,30 +81,88 @@ try{
  await page.getByTitle('分秒帧审片').first().click()
  const ui=page.frameLocator('iframe')
  await ui.getByText('1 个附件').waitFor()
+ if(sample){
+  await ui.locator('#videos').selectOption('other')
+  await ui.getByText('当前没有匹配的意见').waitFor()
+  await ui.locator('#videos').selectOption('')
+  await ui.getByRole('button',{name:'00:03.000 – 00:04.733',exact:true}).click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  assert.equal(await ui.locator('#cursor').inputValue(),'3000')
+  assert.equal(await ui.locator('.mark').count(),4)
+  assert.equal(await ui.locator('.mark.span').count(),2)
+  const drawn=()=>ui.locator('#ink').evaluate(el=>el.getContext('2d').getImageData(0,0,el.width,el.height).data.some(x=>x))
+  assert.ok(await drawn())
+  assert.equal(await ui.locator('#videos').inputValue(),'v')
+  await ui.locator('#filter').selectOption('draw')
+  assert.equal(await ui.locator('.note').count(),1)
+  await ui.locator('#filter').selectOption('all')
+  if(process.env.MT_SCREENSHOT)await page.screenshot({path:process.env.MT_SCREENSHOT})
+  await ui.locator('#eye').click();assert.ok(!await drawn());await ui.locator('#eye').click()
+  await ui.locator('#prev').click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  assert.equal(await ui.locator('#cursor').inputValue(),'2000')
+  await ui.locator('#play').click()
+  await ui.locator('#movie:not([hidden])').waitFor()
+  const frame=page.frames().find(f=>f.url().endsWith('/frame'))
+  await frame.waitForFunction(()=>document.querySelector('#movie').currentTime>.25)
+  await ui.locator('#play').click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  await ui.locator('#range').click()
+  await ui.locator('#next').click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  await ui.locator('#end').click()
+  await ui.getByTitle('矩形',{exact:true}).click()
+  const box=await ui.locator('#ink').boundingBox()
+  await page.mouse.move(box.x+20,box.y+20);await page.mouse.down();await page.mouse.move(box.x+120,box.y+75);await page.mouse.up()
+  await ui.locator('#body').fill('标注测试')
+  await ui.locator('#post').click()
+  await ui.locator('#editor').waitFor({state:'hidden'})
+  assert.equal(JSON.parse(created.annotation)[0].type,'rect')
+  assert.ok(created.end>created.begin)
+  await ui.locator('.mark.span').last().click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  const seeks=()=>calls.filter(op=>op==='preview_seek').length
+  const before=seeks()
+  await ui.locator('#loop').click()
+  await ui.locator('#movie:not([hidden])').waitFor()
+  for(let i=0;i<100&&seeks()<before+2;i++)await new Promise(resolve=>setTimeout(resolve,100))
+  assert.ok(seeks()>=before+2,'range restarted at its beginning')
+  await ui.locator('#play').click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+ }
  await ui.getByText('片头字幕提前两帧').click()
  await ui.locator('#draft').fill('已调整，请复核')
- if(process.env.MT_SCREENSHOT)await page.screenshot({path:process.env.MT_SCREENSHOT})
  await ui.locator('#send').click()
  await ui.getByText('已调整，请复核',{exact:true}).first().waitFor()
  assert.equal(reply,'已调整，请复核')
  await ui.locator('input[type=checkbox]:not(:checked)').check()
  await ui.getByText('0 项待办').waitFor()
+ const closed=sample?page.waitForResponse(r=>r.url().endsWith('/preview_close')):null
  await page.getByLabel('最小化').click()
  await page.locator('section[role=dialog]').waitFor({state:'hidden'})
+ if(sample){await closed;assert.equal(pool.sessions.size,0)}
  await page.getByTitle('分秒帧审片').first().click()
  await page.setViewportSize({width:390,height:740})
+ if(sample){
+  await ui.locator('#closeThread').click()
+  await ui.locator('.mark.draw').click()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
+  if(process.env.MT_MOBILE_SCREENSHOT)await page.screenshot({path:process.env.MT_MOBILE_SCREENSHOT})
+ }
  await ui.locator('#browseTab').click()
  await ui.getByText('当前目录没有视频').waitFor()
  await ui.locator('#uploadTab').click()
- if(process.env.MT_MOBILE_SCREENSHOT)await page.screenshot({path:process.env.MT_MOBILE_SCREENSHOT})
  await ui.locator('#local').setInputFiles({name:'movie.mp4',mimeType:'video/mp4',buffer:Buffer.from('fixture')})
  page.once('dialog',d=>d.accept())
  await ui.locator('#submit').click()
  await ui.locator('#review').waitFor({state:'visible'})
+ if(sample)await ui.locator('#hint:empty').waitFor({state:'attached'})
  assert.ok(calls.includes('upload_video'))
  enabled=false
  await page.evaluate(()=>window.dispatchEvent(new Event('canvas-apps-changed')))
  await page.locator('iframe').waitFor({state:'detached'})
+ await tasks
+ for(const session of pool.sessions.keys())await pool.close(session)
  assert.deepEqual(errors,[])
  console.log('PASS',calls.join(','))
 }finally{await browser.close();await vite.close()}

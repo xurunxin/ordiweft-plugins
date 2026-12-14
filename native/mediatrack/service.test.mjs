@@ -5,12 +5,15 @@ import {Readable} from 'node:stream'
 import {Vault} from './storage.mjs'
 import {ReviewService} from './service.mjs'
 import {comment} from './client.mjs'
+import {newComment} from './annotations.mjs'
 
 function fixture(t){
  const db=new Vault(':memory:',randomBytes(32))
  t.after(()=>db.db.close())
  let replies=[],visible=true,unknown=false
+ const posts=[]
  const remote={
+  publish:async(videoId,payload)=>{posts.push({videoId,payload});return {id:'created',videoId}},
   team:'team',visible:async()=>visible,video:async()=>({title:'剪辑 V1'}),
   comments:async()=>[comment({id:'1877654321098765432',text:'提前两帧',begin:1040,replies_count:replies.length})],
   replies:async()=>replies,
@@ -19,9 +22,36 @@ function fixture(t){
  }
  const service=new ReviewService(db,{account:actor=>({revision:actor}),client:async()=>remote})
  const call=(op,args={},over={},body)=>service.call(op,{actor:'A',canvas:'c',account:'A',requestId:randomUUID(),arguments:args,...over},body)
- return {db,call,hide:()=>visible=false,drop:()=>unknown=true}
+ return {db,call,posts,hide:()=>visible=false,drop:()=>unknown=true}
 }
 const video={projectId:'project',videoId:'v1'},thread={...video,commentId:'1877654321098765432'}
+test('timed review, native drawings, attachment privacy and original write receipt',async t=>{
+ const {call,posts,hide}=fixture(t)
+ const data={x:.1,y:.2,x2:.7,y2:.8}
+ const annotation=JSON.stringify(['rect','arrow','path','text'].map(type=>({
+  type,stroke:'#EC4545',strokeWidth:3,useRatio:true,data:type==='path'?[[.1,.2],[.3,.4]]:{...data,text:'说明',fontSize:16}
+ })))
+ const a={...video,begin:3000,end:4733,text:'',annotation}
+ assert.equal(comment({id:'a',begin:0,end:0}).kind,'point')
+ assert.equal(comment({id:'b',begin:null}).kind,'general')
+ const mapped=comment({...a,id:'c',attachments:[{title:'附件',url:'secret',file:{mime:'image/png',src:'secret'}}]})
+ assert.equal(mapped.kind,'range')
+ assert.equal(mapped.shapes.length,4)
+ assert.ok(!JSON.stringify(mapped).includes('secret'))
+ assert.throws(()=>newComment({...a,end:2000}))
+ assert.throws(()=>newComment({...a,annotation:annotation.replace('0.1','-2')}))
+ assert.deepEqual(comment({id:'c',annotation:'<svg>'}).shapes,[])
+ assert.ok((await call('create_comment',a)).error)
+ await call('link_asset',video)
+ for(let i=0;i<2;i++)assert.equal((await call('create_comment',a,{requestId:'post'})).result.id,'created')
+ assert.equal(posts.length,1)
+ assert.deepEqual(posts[0].payload.mentions,{})
+ assert.equal(posts[0].payload.end,4733)
+ assert.equal(posts[0].videoId,video.videoId)
+ hide()
+ assert.ok((await call('create_comment',a)).error)
+ assert.equal(posts.length,1)
+})
 test('shared checks, private read markers, original thread and remote visibility',async t=>{
  const {call,hide}=fixture(t)
  await call('link_asset',video)

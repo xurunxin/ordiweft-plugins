@@ -1,5 +1,6 @@
 import {randomUUID,createHash} from 'node:crypto'
 import {client,identify,model} from './client.mjs'
+import {PreviewPool} from './preview.mjs'
 
 export class Accounts{
  constructor(db,browser){
@@ -12,7 +13,10 @@ export class Accounts{
  async stop(actor){
   const slot=this.live.get(actor)
   this.live.delete(actor)
-  if(slot)await slot.context.close().catch(()=>{})
+  if(slot){
+   for(const id of slot.previews.sessions.keys())await slot.previews.close(id)
+   await slot.context.close().catch(()=>{})
+  }
  }
  async disconnect(actor){
   this.db.remove('account',actor)
@@ -23,7 +27,7 @@ export class Accounts{
   const context=await this.browser.newContext({storageState:saved?.storage,locale:'zh-CN',viewport:{width:1280,height:800},acceptDownloads:false})
   await context.addInitScript(()=>performance.setResourceTimingBufferSize(3000))
   const page=await context.newPage()
-  const slot={page,context,used:Date.now(),login:!saved}
+  const slot={page,context,used:Date.now(),login:!saved,previews:new PreviewPool(context)}
   this.live.set(actor,slot)
   await page.goto('https://app.mediatrack.cn/',{waitUntil:'domcontentloaded'})
   return slot

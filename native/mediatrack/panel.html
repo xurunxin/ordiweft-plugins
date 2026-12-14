@@ -8,13 +8,80 @@ button{cursor:pointer}button:hover,button.on{background:var(--wash);color:var(--
 h2,h3,p{margin:0}small,time,.muted{font-size:12px;color:var(--muted)}time{font-variant-numeric:tabular-nums;color:var(--accent)}
 header,.row,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}header,nav{padding:12px 16px;border-bottom:1px solid var(--line)}.grow{flex:1;min-width:0}
 #login{padding:28px;text-align:center;display:grid;gap:14px;justify-items:center}#qr{max-width:100%;max-height:350px}
-#message:not([hidden])~main{height:calc(100dvh - 42px)}main{height:100dvh;display:flex;flex-direction:column}section{padding:16px;overflow:auto;min-height:0}#review{display:grid;grid-template-columns:minmax(170px,30%) 1fr;padding:0;flex:1}
-aside{background:var(--bg);padding:14px 10px;border-right:1px solid var(--line);overflow:auto}
-aside button,.entry{display:block;text-align:left;border:none;width:100%;background:transparent;overflow-wrap:anywhere}
-article{overflow:auto;min-width:0;padding:12px 16px}
-.note{border-bottom:1px solid var(--line);padding:12px 0}.note.done .text{text-decoration:line-through;color:var(--muted)}.text{white-space:pre-wrap;overflow-wrap:anywhere}
-.thread{margin:8px 0 4px 21px;padding:12px;border-radius:10px;background:var(--bg)}
-.thread p{margin:4px 0 12px}textarea{width:100%;min-height:70px;resize:vertical}
+main{height:100dvh;display:flex;flex-direction:column;min-height:0}
+header{padding:8px 12px;gap:5px;flex-wrap:nowrap;font-size:13px}header button,#review button{border:0;background:transparent;padding:5px 8px;line-height:20px}
+header button:hover,#review button:hover,#review button.on,header button.on{background:var(--wash);color:var(--accent)}
+header #uploadTab,#review .primary{background:#6457de;color:white}
+header #account{font-size:12px;color:var(--muted);text-align:right}
+section{padding:16px;overflow:auto;min-height:0}
+#review{display:grid;grid-template-columns:minmax(0,1fr) clamp(280px,34%,395px);padding:0;flex:1;overflow:hidden;font-size:13px}
+#workspace,article{display:flex;flex-direction:column;min-height:0;min-width:0}
+#workspace{background:var(--bg);overflow:auto}
+.filebar,#summary{padding:7px 12px;min-height:48px;border-bottom:1px solid var(--line);flex-wrap:nowrap}
+.filebar select,#filter{background:transparent;padding:5px 6px;border:0;text-overflow:ellipsis;cursor:pointer;font-weight:600}
+option{background:var(--base)}
+.filebar button,#filter{font-size:12px;color:var(--muted)}
+#stage{background:#0c0d11;position:relative;display:grid;place-items:center;flex:1;min-height:125px;overflow:hidden;color:#eee}
+#picture,#picture>*{position:absolute;inset:0;width:100%;height:100%;margin:auto}
+#picture{inset:auto;max-width:100%;max-height:100%}
+#picture>*{object-fit:contain}#ink{touch-action:none}
+#hint{position:absolute;bottom:8px;max-width:95%;pointer-events:none;text-align:center;background:#101017c9;padding:4px 10px;border-radius:6px;font-size:12px}
+#hint:empty{display:none}#review #retry{position:absolute;background:#282934;color:white}
+#transport{padding:4px 14px 7px;background:#16181e;color:#e9e9f1}
+#timeline{height:46px;position:relative;margin:0 6px}
+#ticks{background:repeating-linear-gradient(to right,#515461 0 1px,transparent 1px 5%);height:5px;position:absolute;inset:4px 0 auto}
+#cursor{appearance:none;position:absolute;top:26px;left:-6px;width:calc(100% + 12px);max-width:none;height:20px;padding:0;margin:0;background:transparent;cursor:pointer;border:0}
+#cursor::-webkit-slider-runnable-track{height:4px;border-radius:3px;background:linear-gradient(to right,#a39aff var(--at),#424550 var(--at))}
+#cursor::-webkit-slider-thumb{appearance:none;width:12px;height:12px;background:white;border-radius:50%;margin-top:-4px}
+#review .mark{position:absolute;padding:0;top:10px;height:18px;border:0;border-radius:4px;min-width:12px;transform:translateX(-50%);display:grid;place-items:center;overflow:visible}
+.mark:after{content:'';height:9px;width:9px;border-radius:50%;background:#b5b0ff}
+#review .mark.span{transform:none}.mark.span:after{width:100%;border-radius:3px;background:#8275ef}
+.mark.draw:after{background:#ffb76b}.mark.hot:after{outline:2px solid white}
+#review .controls{gap:2px;flex-wrap:nowrap}
+#review .controls button:hover,#review .controls .on{background:#353849;color:#dbd7ff}
+#review .icon{width:32px;height:30px;padding:6px;display:grid;place-items:center}
+.icon svg{width:17px;height:17px;display:block}
+#clock{font:12px ui-monospace,monospace;color:#d2d5df;margin-left:6px;white-space:nowrap}
+#compose{padding:9px 12px;border-top:1px solid var(--line);background:var(--base)}
+#stamp{font-variant-numeric:tabular-nums;color:var(--accent);font-size:12px;font-weight:600}
+#tools{gap:4px;border-top:1px solid var(--line);padding:7px 0;margin-top:6px}
+#color{height:26px;width:28px;padding:2px}
+textarea{resize:vertical;width:100%;min-height:48px;max-height:132px;padding:6px 9px;line-height:1.5}
+article{border-left:1px solid var(--line)}
+#notes{min-height:80px;overflow:auto;flex:1;scrollbar-width:thin}
+.note{padding:11px 13px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+.note.current{background:var(--wash);border-left-color:var(--accent)}
+.note.done:not(.current) .entry{color:var(--muted)}
+#review .entry{padding:4px 0;width:100%;text-align:left;line-height:1.6}
+.note .row{gap:5px}.note small{overflow-wrap:anywhere}
+#review .note .time{font:600 12px ui-monospace,monospace;color:var(--accent);padding:3px 0}
+#review .note .reply{padding:1px 4px;font-size:12px;color:var(--muted)}
+.note .badge{font-size:11px;color:var(--accent);padding:1px 5px;background:var(--wash);border-radius:4px}
+.text{white-space:pre-wrap;overflow-wrap:anywhere}
+#thread{border-top:1px solid var(--line);padding:8px 12px;background:var(--bg);max-height:52%;overflow:auto}
+#replies{font-size:12px}#replies p{margin-bottom:7px}
+#notes>p{padding:16px}
+#message{position:fixed;z-index:5;top:6px;left:5%;right:5%;border:1px solid var(--line);border-radius:9px;cursor:pointer}
+#message:after{content:'×';float:right}#compose .row{gap:4px}
+#review .mark:hover,#review .mark:focus-visible{z-index:2}
+#review .mark:focus-visible{outline:1px solid white}
+#review .point{z-index:1}
+#review .mark.span{min-width:6px}
+#review .time:hover{background:transparent;text-decoration:underline}
+#review .note.current .time{color:var(--fg)}
+#review .note input{margin:0 3px 0 0}
+#uploads:empty{display:none}
+@media(max-width:720px){
+ #review{grid-template-columns:1fr;grid-template-rows:auto minmax(160px,1fr);overflow:auto}
+ #stage{height:clamp(145px,50vw,35vh);flex:none}
+ #workspace{overflow:visible}
+ #account{display:none}header{gap:1px;padding:5px 4px;flex-wrap:wrap}
+ header button{padding:4px 5px;font-size:12px}
+ #summary,.filebar{padding:4px 8px;min-height:38px}
+ #transport{padding:0 7px 3px}#compose{padding:5px 6px}
+ #review .controls .icon{width:27px;padding:4px}#clock{font-size:11px}
+ #thread{max-height:65%}article{min-height:230px}
+}
 #message{padding:8px 16px;background:var(--wash);overflow-wrap:anywhere}
 #browse .row,#upload .row{margin-bottom:12px}
 #files button{display:block;text-align:left;width:100%;margin-bottom:5px}
@@ -22,7 +89,6 @@ article{overflow:auto;min-width:0;padding:12px 16px}
 #uploads .row{padding:6px 0;border-top:1px solid var(--line)}
 #uploads small{overflow-wrap:anywhere}#account{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 input[type=checkbox]{accent-color:#594bd3;width:17px;height:17px}
-@media(max-width:540px){#review{display:flex;flex-direction:column}aside{max-height:124px;flex-shrink:0}header,nav,article{padding:9px}button{padding:6px 8px}.thread{margin-left:0}}
 </style></head><body>
 <div id="message" hidden role="status"></div>
 <div id="login">
@@ -32,15 +98,45 @@ input[type=checkbox]{accent-color:#594bd3;width:17px;height:17px}
  <button class="primary" id="connect">扫码登录</button>
 </div>
 <main hidden>
- <header><strong id="account" class="grow"></strong><button id="refresh">刷新</button><button id="disconnect">断开账号</button></header>
- <nav><button id="reviewsTab">审阅待办</button><button id="browseTab">项目与视频</button><button id="uploadTab" class="primary">上传视频</button></nav>
- <section id="review"><aside id="videos"></aside><article>
- <div class="row"><strong class="grow" id="count"></strong>
- <select id="filter" aria-label="筛选待办"><option value="all">全部意见</option><option value="open">未完成</option><option value="done">已完成</option><option value="unread">未读</option></select></div>
- <div id="notes"></div><div id="thread" class="thread" hidden><div id="replies"></div>
- <textarea placeholder="回复这条审阅意见…" maxlength="1800" id="draft"></textarea>
- <div class="row"><small class="grow" id="recipient"></small><button id="send" class="primary">发送回复</button></div></div>
- </article></section>
+ <header><button id="reviewsTab">审阅待办</button><button id="browseTab">项目与视频</button><button id="uploadTab">上传视频</button><strong id="account" class="grow"></strong><button id="refresh">刷新</button><button id="disconnect">断开账号</button></header>
+ <section id="review">
+  <div id="workspace">
+   <div class="row filebar"><select id="videos" class="grow" aria-label="审阅视频"></select><button id="canvasPreview" hidden>画布原片</button><button id="unlink">取消关联</button></div>
+   <div id="stage">
+    <div id="picture"><video id="movie" playsinline></video><img id="still" hidden alt="当前审片帧"><canvas id="ink"></canvas></div>
+    <span id="hint" role="status"></span>
+    <button id="retry" hidden>重新载入画面</button>
+   </div>
+   <div id="transport">
+    <div id="timeline"><div id="ticks"></div><div id="marks"></div><input id="cursor" aria-label="定位视频时间" type="range" min="0" max="1" step="1" value="0"></div>
+    <div class="row controls">
+     <button id="prev" title="上一条批注"></button><button id="play" title="播放"></button><button id="next" title="下一条批注"></button>
+     <span id="clock" class="grow"></span><button id="loop" title="循环播放选中区间"></button><button id="eye" title="显示或隐藏画面标注"></button><button id="mute" title="静音"></button>
+    </div>
+   </div>
+   <div id="compose">
+    <div class="row">
+     <button id="stamp" title="使用当前时间点"></button><button id="range">设为起点</button>
+     <button id="end" hidden>设为终点</button><span class="grow"></span>
+     <button id="write" class="primary">写批注</button>
+    </div>
+    <div id="editor" hidden>
+     <div id="tools" class="row"><input type="color" aria-label="标注颜色" id="color" value="#ec4545"><button id="undo" title="撤销上一个标注"></button></div>
+     <div class="row"><textarea id="body" rows="2" class="grow" placeholder="写下审片意见，也可以直接在画面上标注" maxlength="1800"></textarea>
+     <button id="cancel">取消</button><button class="primary" id="post">发送批注</button></div>
+    </div>
+   </div>
+  </div>
+  <article>
+   <div id="summary" class="row"><strong class="grow" id="count"></strong>
+    <select id="filter" aria-label="筛选待办"><option value="all">全部意见</option><option value="open">未完成</option><option value="done">已完成</option><option value="unread">未读</option><option value="point">时间点</option><option value="range">时间范围</option><option value="draw">画面标注</option><option value="files">有附件</option></select>
+   </div>
+   <div id="notes"></div>
+   <div id="thread" hidden><div class="row"><strong class="grow" id="recipient"></strong><button id="closeThread" aria-label="收起回复">×</button></div><div id="replies"></div>
+    <div class="row"><textarea class="grow" rows="2" placeholder="回复这条审阅意见…" maxlength="1800" id="draft"></textarea><button id="send" class="primary">发送回复</button></div>
+   </div>
+  </article>
+ </section>
  <section id="browse" hidden>
  <div class="row"><input id="projectName" class="grow" placeholder="新项目名称" maxlength="100"><button id="create">创建项目</button></div>
  <div class="row"><select id="project" aria-label="项目" class="grow"></select><button id="back">上一级</button></div>
@@ -51,7 +147,6 @@ input[type=checkbox]{accent-color:#594bd3;width:17px;height:17px}
  <div class="row"><input type="file" id="local" accept="video/*" hidden><button id="pickFile">选择本地视频</button><small id="localName">尚未选择</small></div>
  <div class="row"><input class="grow" id="filename" placeholder="视频名称（含扩展名）"><button class="primary" id="submit">上传并关联</button></div>
  <p class="muted">单文件最大 4 GiB。上传完成后自动关联到当前画布。</p></section>
- <dialog id="preview"><button id="closeFrame">关闭预览</button><img id="still" style="display:block;max-height:70vh;max-width:80vw" alt="批注时间点画面"></dialog>
  <footer id="uploads"></footer>
 </main>
 <script>
@@ -75,14 +170,16 @@ async function safe(fn,b){
  try{message();await fn()}catch(e){message(e.message)}finally{if(b)b.disabled=false}
 }
 const action=(id,fn)=>{$(id).onclick=()=>safe(fn,$(id))}
+$('message').onclick=()=>message()
 function tab(name){
+ if(name!=='review'&&session)closePlayer(true)
  for(const [key,id] of [['review','reviewsTab'],['browse','browseTab'],['upload','uploadTab']]){
   $(key).hidden=key!==name;$(id).classList.toggle('on',key===name)
  }
 }
 function clearAccount(){
  clearTimeout(timer);clearTimeout(poll);clearTimeout(loginTimer)
- $('preview').close();$('still').removeAttribute('src');account='';notes=[];videos=[];thread=null;projects=[];path=[];selected='';drafts.clear();request=''
+ closePlayer();edit(false);account='';notes=[];videos=[];thread=null;projects=[];path=[];selected='';drafts.clear();request=''
  for(const id of ['notes','replies','videos','files','uploads','teams','project'])$(id).replaceChildren()
  $('draft').value='';$('thread').hidden=true;$('qr').hidden=true;$('qr').removeAttribute('src')
  $('login').hidden=false;document.querySelector('main').hidden=true;event('hud',{label:''})
@@ -103,7 +200,6 @@ async function connected(v){
  account=v.revision;$('account').textContent=v.label;$('login').hidden=true;document.querySelector('main').hidden=false
  tab('review');await refresh();await uploads()
 }
-action('closeFrame',()=>{$('preview').close();$('still').removeAttribute('src')})
 action('connect',()=>login(true))
 action('disconnect',async()=>{await call('disconnect');clearAccount()})
 action('refresh',()=>refresh())
@@ -123,7 +219,7 @@ async function folder(next){
  for(const f of result.items){
   if(f.folder)$('files').append(button('▸ '+f.title,()=>folder([...path,f])))
   else if(f.video)$('files').append(button('关联视频 · '+f.title,async()=>{
-   await call('link_asset',{projectId,videoId:f.id});tab('review');selected=f.id;await refresh()
+   await call('link_asset',{projectId,videoId:f.id});tab('review');pick(f.id);await refresh()
   }))
  }
  if(!$('files').childElementCount)$('files').append(make('p','当前目录没有视频','muted'))
@@ -136,55 +232,378 @@ action('create',async()=>{
  const v=await call('create_project',{title});$('projectName').value='';await browse()
  $('project').value=v.result.id;await folder([])
 })
-function render(){
- const aside=$('videos')
- aside.replaceChildren(button('全部视频 · '+videos.length,()=>pick(''),!selected?'on':''))
- for(const v of videos)aside.append(button(v.title,()=>pick(v.videoId),selected===v.videoId?'on':''))
- if(selected)aside.append(button('取消关联',async()=>{
-  const v=videos.find(v=>v.videoId===selected)
-  await call('unlink_asset',{projectId:v.projectId,videoId:selected});pick('');await refresh()
- }))
+const movie=$('movie'),ink=$('ink'),stage=$('stage')
+const icons={
+ play:'M6 4L19 12 6 20Z',pause:'M8 5V19M16 5V19',prev:'M5 5V19M19 5L9 12 19 19Z',next:'M19 5V19M5 5L15 12 5 19Z',
+ loop:'M17 2L21 6 17 10M21 6H7Q3 6 3 10M7 22L3 18 7 14M3 18H17Q21 18 21 14',
+ eye:'M2 12Q12 -2 22 12Q12 26 2 12ZM15 12A3 3 0 1 1 9 12A3 3 0 1 1 15 12',
+ mute:'M3 9H7L12 4V20L7 15H3ZM16 8Q20 12 16 16M19 5Q25 12 19 19',
+ silent:'M3 9H7L12 4V20L7 15H3ZM16 9L22 15M22 9L16 15',
+ arrow:'M4 20L20 4M8 4H20V16',rect:'M3 5H21V19H3Z',path:'M3 15Q14 -3 11 7T12 15T16 17T21 16',
+ text:'M5 7V4H19V7M12 4V20M8 20H16',undo:'M9 4L3 10 9 16M3 10H14Q22 10 20 20'
+}
+function icon(el,name,title){
+ el.classList.add('icon');el.title=title||el.title;el.ariaLabel=el.title
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+ const path=document.createElementNS(svg.namespaceURI,'path')
+ for(const [k,v] of Object.entries({d:icons[name],stroke:'currentColor','stroke-width':'1.8','stroke-linejoin':'round','stroke-linecap':'round',fill:'none'}))path.setAttribute(k,v)
+ svg.setAttribute('viewBox','0 0 24 24');svg.append(path);el.replaceChildren(svg)
+}
+for(const id of ['prev','play','next','loop','eye','mute','undo'])icon($(id),id)
+function clock(ms){
+ const s=Math.max(0,Math.round(ms)),pad=n=>String(n).padStart(2,'0')
+ return (s>=3600000?pad(Math.floor(s/3600000))+':':'')+pad(Math.floor(s/60000)%60)+':'+pad(Math.floor(s/1000)%60)+'.'+String(s%1000).padStart(3,'0')
+}
+let session,epoch=0,url='',playing=false,position=0,duration=0,aspect=16/9,focusNote,loop=false,showInk=true,changing=false
+let editing=false,start=null,finish=null,tool='',shapes=[],stroke=null
+const currentVideo=()=>videos.find(v=>v.videoId===selected)
+const scoped=()=>notes.filter(n=>n.videoId===selected&&n.timed!==false)
+const activeAt=n=>n.end>n.begin?position>=n.begin&&position<=n.end:Math.abs(position-n.begin)<(playing?160:22)
+function layout(){
+ const width=Math.min(stage.clientWidth,stage.clientHeight*aspect)
+ if(!width)return
+ const height=width/aspect
+ Object.assign($('picture').style,{width:width+'px',height:height+'px'})
+ ink.width=Math.round(width*devicePixelRatio);ink.height=Math.round(height*devicePixelRatio)
+ paint()
+}
+new ResizeObserver(layout).observe(stage)
+function paint(){
+ const ctx=ink.getContext('2d'),w=ink.width,h=ink.height
+ ctx.clearRect(0,0,w,h)
+ const lines=editing?[...shapes,stroke]:showInk?scoped().filter(activeAt).flatMap(n=>n.shapes||[]):[]
+ for(const s of lines){
+  if(!s)continue
+  const d=s.data,x=d.x*w,y=d.y*h,X=d.x2*w,Y=d.y2*h
+  ctx.strokeStyle=ctx.fillStyle=s.stroke;ctx.lineJoin=ctx.lineCap='round'
+  ctx.lineWidth=Math.max(1.6,s.strokeWidth*w/1200||2)
+  ctx.beginPath()
+  if(s.type==='rect')ctx.strokeRect(x,y,X-x,Y-y)
+  if(s.type==='path'){for(const [a,b] of d)ctx.lineTo(a*w,b*h);ctx.stroke()}
+  if(s.type==='arrow'){
+   const a=Math.atan2(Y-y,X-x),f=Math.min(Math.hypot(X-x,Y-y)*.45,ctx.lineWidth*9)
+   ctx.moveTo(x,y)
+   for(const [l,r] of [[f,.06],[f,.34],[0,0],[f,-.34],[f,-.06]])ctx.lineTo(X-l*Math.cos(a)-r*f*Math.sin(a),Y-l*Math.sin(a)+r*f*Math.cos(a))
+   ctx.closePath();ctx.fill()
+  }
+  if(s.type==='text'){
+   const size=Math.max(10,Math.abs(Y-y)*.78||d.fontSize*w/960)
+   ctx.font=size+'px sans-serif';ctx.textBaseline='top'
+   d.text.split('\n').forEach((t,i)=>ctx.fillText(t,x,y+size*i,Math.abs(X-x)||w-x))
+  }
+ }
+}
+function update(){
+ $('cursor').max=duration||1;$('cursor').value=position
+ $('cursor').style.setProperty('--at',(duration?100*position/duration:0)+'%')
+ $('clock').textContent=clock(position)+' / '+clock(duration).split('.')[0]
+ $('stamp').textContent=start===null?clock(position):clock(start)+(finish===null?' …':' – '+clock(finish))
+ for(const e of document.querySelectorAll('[data-note]')){
+  const n=notesById.get(e.dataset.note)
+  e.classList.toggle(e.classList.contains('mark')?'hot':'current',!!n&&(activeAt(n)||(!playing&&focusNote===n.id)))
+ }
+ paint()
+}
+function togglePlay(value){
+ playing=value;icon($('play'),playing?'pause':'play',playing?'暂停':'播放')
+}
+function resetMedia(){
+ epoch++;togglePlay(false);movie.pause();movie.onended=movie.onerror=movie.ontimeupdate=null
+ movie.removeAttribute('src');movie.load()
+ if(url)URL.revokeObjectURL(url)
+ url='';movie.hidden=true
+}
+let resumeAt=0
+function closePlayer(remember=false){
+ resumeAt=remember?position:0
+ resetMedia()
+ if(session)call('preview_close',session).catch(()=>{})
+ session=null;duration=0;position=0;focusNote=null;loop=false;$('loop').classList.remove('on')
+ ink.hidden=true;$('still').hidden=true;$('still').removeAttribute('src');$('hint').textContent='';$('retry').hidden=true;changing=false
+ update()
+}
+function previewError(e){
+ closePlayer(true);$('hint').textContent='无法播放预览，请检查视频转码及账号权限。';$('retry').hidden=false
+}
+const once=(node,name)=>new Promise((resolve,reject)=>{
+ const end=e=>{node.removeEventListener(name,end);node.removeEventListener('error',end);e.type===name?resolve():reject(Error('预览解码失败'))}
+ node.addEventListener(name,end);node.addEventListener('error',end)
+})
+async function playStream(token,args,r){
+ if(!window.MediaSource||!MediaSource.isTypeSupported(r.mime))throw Error('浏览器不支持 WebM')
+ const media=new MediaSource()
+ url=URL.createObjectURL(media)
+ const ready=once(media,'sourceopen')
+ movie.src=url
+ await ready
+ if(token!==epoch)return
+ const buffer=media.addSourceBuffer(r.mime)
+ let started=false
+ movie.onerror=()=>{if(token===epoch)previewError()}
+ const tick=()=>{
+  if(token!==epoch||!playing)return
+  const ms=Math.min(duration,Math.round(r.at+movie.currentTime*1000))
+  if(loop&&focusNote){
+   const n=notesById.get(focusNote)
+   if(n&&ms>=n.end){seek(n.begin,true);return}
+  }
+  if(!changing&&ms!==position){position=ms;update()}
+  requestAnimationFrame(tick)
+ }
+ movie.onended=()=>{
+  if(token!==epoch)return
+  if(loop&&notesById.has(focusNote))seek(notesById.get(focusNote).begin,true)
+  else{position=duration;togglePlay(false);update()}
+ }
+ while(token===epoch){
+  const part=await call('preview_chunk',args)
+  if(token!==epoch)return
+  if(part.chunk){
+   const appended=once(buffer,'updateend')
+   buffer.appendBuffer(Uint8Array.from(atob(part.chunk),c=>c.charCodeAt(0)))
+   await appended
+   if(token!==epoch)return
+   if(!started&&(buffer.buffered.length||part.done)){
+    started=true;movie.hidden=false
+    movie.play().then(()=>{
+     if(token!==epoch)return
+     $('hint').textContent='';$('still').hidden=true;tick()
+    }).catch(()=>{if(token===epoch){movie.muted=true;icon($('mute'),'silent','开启声音');movie.play().then(()=>{if(token===epoch){$('hint').textContent='';$('still').hidden=true;tick()}}).catch(()=>{if(token===epoch)previewError()})}})
+   }
+   if(movie.currentTime>30&&buffer.buffered.length&&buffer.buffered.start(0)<movie.currentTime-25){
+    const removed=once(buffer,'updateend');buffer.remove(0,movie.currentTime-10);await removed
+   }
+  }
+  if(part.done){
+   if(!started)throw Error('empty stream')
+   if(media.readyState==='open')media.endOfStream()
+   return
+  }
+ }
+}
+async function seek(ms,play=false){
+ const v=currentVideo()
+ if(!v||!open||$('review').hidden)return
+ resetMedia()
+ const token=epoch
+ if(!session)session={videoId:v.videoId,projectId:v.projectId,session:crypto.randomUUID()}
+ const args=session
+ position=Math.round(Math.max(0,Math.min(duration||86400000,ms)))
+ togglePlay(play);update()
+ $('retry').hidden=true;$('hint').textContent=play?'正在缓冲…':'定位中…'
+ $('still').hidden=true;ink.hidden=true
+ try{
+  const r=await call('preview_seek',{...args,ms:position,play})
+  if(token!==epoch)return
+  if(!r.frame||!r.duration)throw Error('preview')
+  aspect=r.width/r.height;duration=r.duration;position=r.at
+  $('still').src='data:image/jpeg;base64,'+r.frame
+  await $('still').decode()
+  if(token!==epoch)return
+  $('still').hidden=false;ink.hidden=false
+  layout();markers();update()
+  if(play)playStream(token,args,r).catch(e=>{if(token===epoch)previewError(e)})
+  else $('hint').textContent=''
+ }catch(e){if(token===epoch)previewError(e)}
+}
+function jump(n){
+ if(n.videoId!==selected){
+  pick(n.videoId,false)
+  if(selected!==n.videoId)return
+ }
+ focusNote=n.id
+ if(n.end<=n.begin){loop=false;$('loop').classList.remove('on')}
+ seek(n.begin)
+ const row=Array.from($('notes').children).find(e=>e.dataset.note===n.id)
+ if(row)row.scrollIntoView({block:'nearest'})
+}
+function markers(){
+ $('marks').replaceChildren()
+ if(!duration)return
+ const times=new Map()
+ for(const n of scoped()){
+  const span=n.end>n.begin
+  const m=button('',()=>jump(n),'mark'+(span?' span':' point')+(n.annotated?' draw':''))
+  m.title=m.ariaLabel=clock(n.begin)+(span?' – '+clock(n.end):'')+' '+noteText(n).slice(0,90)
+  m.dataset.note=n.id
+  m.style.left=Math.min(100,100*n.begin/duration)+'%'
+  if(span)m.style.width=Math.min(100,100*(n.end-n.begin)/duration)+'%'
+  const slot=Math.round(n.begin/duration*$('timeline').clientWidth/12)
+  const depth=times.get(slot)||0;times.set(slot,depth+1)
+  m.style.top=(10-depth%3*5)+'px'
+  $('marks').append(m)
+ }
+}
+function step(dir){
+ const a=scoped()
+ if(!a.length)return
+ const idx=a.findIndex(n=>n.id===focusNote)
+ const n=idx>=0?a[(idx+dir+a.length)%a.length]:dir>0?a.find(n=>n.begin>position)||a[0]:a.findLast(n=>n.begin<position)||a.at(-1)
+ jump(n)
+}
+action('prev',()=>step(-1));action('next',()=>step(1))
+action('play',()=>seek(position>=duration-10?0:position,!playing))
+action('retry',()=>seek(resumeAt))
+action('mute',()=>{movie.muted=!movie.muted;icon($('mute'),movie.muted?'silent':'mute',movie.muted?'开启声音':'静音')})
+action('eye',()=>{showInk=!showInk;$('eye').classList.toggle('on',showInk);paint()})
+$('eye').classList.add('on')
+action('loop',()=>{
+ const n=notesById.get(focusNote)||scoped().find(v=>activeAt(v)&&v.end>v.begin)
+ if(!n||n.end<=n.begin)throw Error('请先选中一条区间批注')
+ focusNote=n.id;loop=!loop;$('loop').classList.toggle('on',loop)
+ if(loop)seek(n.begin,true)
+})
+$('cursor').oninput=()=>{changing=true;focusNote=null;loop=false;$('loop').classList.remove('on');position=+$('cursor').value;update()}
+$('cursor').onchange=()=>{changing=false;seek(position)}
+action('canvasPreview',()=>{
+ if(playing)seek(position)
+ event('preview',{assetId:currentVideo().assetId,ms:position})
+})
+function setTool(name){
+ tool=name;ink.style.cursor=name?'crosshair':'default'
+ for(const b of $('tools').querySelectorAll('[data-tool]'))b.classList.toggle('on',b.dataset.tool===name)
+}
+for(const [name,title] of [['path','画笔'],['arrow','箭头'],['rect','矩形'],['text','文字']]){
+ const b=button('',()=>setTool(tool===name?'':name))
+ b.dataset.tool=name;icon(b,name,title);$('tools').insertBefore(b,$('color'))
+}
+function edit(on){
+ editing=on;$('editor').hidden=!on;$('write').hidden=on
+ if(!on){
+  if($('hint').textContent.startsWith('拖动时间轴'))$('hint').textContent=''
+  start=finish=stroke=null;shapes=[];setTool('');$('body').value='';$('end').hidden=true
+ }
+ update()
+}
+action('write',()=>{
+ if(!duration)throw Error('请先载入视频')
+ if(playing)seek(position)
+ edit(true);$('body').focus()
+})
+action('cancel',()=>edit(false))
+action('stamp',()=>{start=finish=null;$('end').hidden=true;$('hint').textContent='';update()})
+action('range',()=>{
+ if(!duration)throw Error('请先载入视频')
+ start=position;finish=null;$('end').hidden=false;edit(true)
+ $('hint').textContent='拖动时间轴，再点「设为终点」'
+})
+action('end',()=>{
+ if(position<=start)throw Error('请将播放头移到起点之后')
+ finish=position;if(playing)seek(position);update()
+})
+action('undo',()=>{shapes.pop();paint()})
+function point(e){
+ const b=ink.getBoundingClientRect(),clamp=n=>+Math.max(0,Math.min(1,n)).toFixed(4)
+ return [clamp((e.clientX-b.left)/b.width),clamp((e.clientY-b.top)/b.height)]
+}
+ink.onpointerdown=e=>{
+ if(!tool||!editing||!duration||e.button!==0)return
+ if(playing){seek(position);message('已暂停，请在画面上绘制');return}
+ ink.setPointerCapture(e.pointerId)
+ const [x,y]=point(e)
+ stroke={type:tool,stroke:$('color').value,useRatio:true,strokeWidth:3,data:tool==='path'?[[x,y]]:{x,y,x2:x,y2:y}}
+ if(tool==='text'){
+  const text=$('body').value.trim()
+  if(!text||text.length>100){stroke=null;message('先在下方输入 1–100 字，再点画面放置文字');return}
+  stroke.fontSize=16
+  Object.assign(stroke.data,{text,fontSize:16,x2:Math.min(1,x+text.length*.022),y2:Math.min(1,y+.055)})
+ }
+ paint()
+}
+ink.onpointermove=e=>{
+ if(!stroke||!ink.hasPointerCapture(e.pointerId))return
+ const p=point(e),d=stroke.data
+ if(stroke.type==='path'){
+  if(d.length<300&&Math.hypot(d.at(-1)[0]-p[0],d.at(-1)[1]-p[1])>.003)d.push(p)
+ }else if(stroke.type!=='text')[d.x2,d.y2]=p
+ paint()
+}
+ink.onpointerup=e=>{
+ if(!stroke)return
+ ink.onpointermove(e)
+ const d=stroke.data
+ if(stroke.type==='path'?d.length>1:d.x!==d.x2||d.y!==d.y2)shapes.push(stroke)
+ stroke=null;paint()
+}
+ink.onpointercancel=()=>{stroke=null;paint()}
+action('post',async()=>{
+ const v=currentVideo(),text=$('body').value.trim(),annotation=shapes.length?JSON.stringify(shapes):''
+ if(!v||!duration||(!text&&!annotation))throw Error('请填写意见或添加画面标注')
+ if(playing||changing||ink.hidden)throw Error('请先暂停并确认画面位置')
+ if(start!==null&&finish===null)throw Error('请设置终点，或点击时间切回单点')
+ const begin=start??position,end=finish??begin
+ const args={videoId:v.videoId,projectId:v.projectId,text,begin,end,annotation}
+ if(annotation.length>8000||new TextEncoder().encode(JSON.stringify(args)).length>10400)throw Error('标注过长，请撤销部分笔画或拆分批注')
+ const r=await call('create_comment',args)
+ if(currentVideo()?.videoId===v.videoId){edit(false);focusNote=r.result.id;seek(begin)}
+ await refresh()
+})
+let notesById=new Map()
+function noteText(n){
+ return n.text||n.shapes?.find(s=>s.type==='text')?.data.text||(n.annotated?'画面标注':n.attachmentCount?n.attachmentCount+' 个附件':'无文字批注')
+}
+function render(load=true){
+ const v=currentVideo()
+ $('videos').replaceChildren(...(videos.length?videos.map(i=>new Option(i.title,i.videoId)):[new Option('暂无关联视频','')]))
+ if(videos.length>1)$('videos').prepend(new Option('全部视频 · '+videos.length,''))
+ $('videos').value=selected
+ $('unlink').hidden=!v;$('canvasPreview').hidden=!v?.assetId||!source.some(s=>s.assetId===v.assetId)
+ $('transport').hidden=$('compose').hidden=!v
+ if(!v)$('hint').textContent=videos.length?'选择批注定位到对应视频':'请先在「项目与视频」中关联一条视频'
  const filter=$('filter').value
- const list=notes.filter(n=>(!selected||selected===n.videoId)&&(filter==='all'||filter==='open'&&!n.done||filter==='done'&&n.done||filter==='unread'&&n.unread))
- $('count').textContent=notes.filter(n=>!n.done).length+' 项待办'
+ notesById=new Map(notes.filter(n=>n.videoId===selected).map(n=>[n.id,n]))
+ const all=v?[...notesById.values()]:notes
+ const list=all.filter(n=>filter==='all'||filter==='open'&&!n.done||filter==='done'&&n.done||filter==='unread'&&n.unread||filter===n.kind||filter==='draw'&&n.annotated||filter==='files'&&n.attachmentCount)
+ $('count').textContent=all.filter(n=>!n.done).length+' 项待办'
  $('notes').replaceChildren()
- if(!list.length)$('notes').append(make('p',videos.length?'当前没有匹配的意见':'在「项目与视频」关联已有视频，或上传画布视频开始审片。','muted'))
+ if(!list.length)$('notes').append(make('p',videos.length?'当前没有匹配的意见':'关联视频或上传画布视频开始审片。','muted'))
  for(const n of list){
   const row=make('div','','note'+(n.done?' done':'')),top=make('div','','row')
+  row.dataset.note=n.id
   const check=document.createElement('input');check.type='checkbox';check.checked=n.done;check.ariaLabel='完成待办'
   check.onchange=()=>safe(async()=>{try{await call('set_todo_status',{...ref(n),done:check.checked});n.done=check.checked;await refresh()}finally{check.checked=n.done}},check)
-  const v=videos.find(v=>v.videoId===n.videoId)
-  const tc=ms=>new Date(Math.min(86399999,Math.max(0,ms))).toISOString().slice(11,19)
-  const t=(n.timecode||tc(n.begin))+(n.end>n.begin?' – '+tc(n.end):'')
-  const time=button(t,async()=>{
-   if(v?.assetId&&source.some(s=>s.assetId===v.assetId))return event('preview',{assetId:v.assetId,ms:n.begin})
-   const result=await call('preview_frame',ref(n))
-   $('still').src='data:image/jpeg;base64,'+result.frame;$('preview').showModal()
-  })
-  top.append(check,time,make('small',(n.unread?'● ':'')+n.author+' · '+(v?.title||''),'grow'))
-  const entry=button(noteText(n),()=>showThread(n),'entry text')
-  row.append(top,entry,button('回复 '+n.count,()=>showThread(n)))
-  $('notes').append(row)
+  const t=n.timed===false?'全片':clock(n.begin)+(n.end>n.begin?' – '+clock(n.end):'')
+  const time=button(t,()=>n.timed===false?showThread(n):jump(n),'time')
+  top.append(check,time)
+  if(n.annotated)top.append(make('span',n.shapes?.length?'标注':'未识别标注','badge'))
+  const entry=button(noteText(n),()=>{if(n.timed!==false)jump(n);return showThread(n)},'entry text')
+  const meta=make('div','','row')
+  const sourceName=v?'':' · '+(videos.find(i=>i.videoId===n.videoId)?.title||'')
+  meta.append(make('small',(n.unread?'● ':'')+n.author+sourceName+(n.remoteCompleted?' · 原站已完成':''),'grow'),button('回复 '+n.count,()=>showThread(n),'reply'))
+  row.append(top,entry)
+  for(const a of n.attachments||[])row.append(make('small','附件 · '+a.name,'text'))
+  row.append(meta);$('notes').append(row)
  }
+ markers();update()
  event('hud',{label:(notes.filter(n=>!n.done).length+' 待办 · '+notes.filter(n=>n.unread).length+' 未读')+(request?' · 上传中':'')})
+ if(load&&open&&v&&!session&&!$('review').hidden&&$('retry').hidden)seek(resumeAt)
 }
-function noteText(n){
- const extra=[n.annotated?'画面标注':'',n.attachmentCount?n.attachmentCount+' 个附件':''].filter(Boolean)
- return [n.text,extra.join(' · ')].filter(Boolean).join('\n')||'无文字批注'
+let aggregate=false
+function pick(v,load=true){
+ if(editing&&($('body').value||shapes.length)){ $('videos').value=selected;message('请先发送或取消当前批注');return }
+ closePlayer();edit(false);selected=v;aggregate=!v;thread=null;$('thread').hidden=true;render(load)
 }
-function pick(v){selected=v;thread=null;$('thread').hidden=true;render()}
+$('videos').onchange=()=>pick($('videos').value)
+action('unlink',async()=>{
+ const v=currentVideo()
+ if(!v||editing)throw Error('请先结束批注编辑')
+ await call('unlink_asset',{projectId:v.projectId,videoId:selected})
+ closePlayer();selected='';await refresh()
+})
+action('closeThread',()=>{thread=null;$('thread').hidden=true})
 $('filter').onchange=render
 const ref=n=>({projectId:n.projectId,videoId:n.videoId,commentId:n.id})
 const key=n=>n.videoId+':'+n.id
 async function showThread(n,background=false){
+ if(!selected)pick(n.videoId)
  thread=n
  const result=await call('get_thread',ref(n))
- if(!thread||key(thread)!==key(n))return
+ if(!thread||key(thread)!==key(n)||selected!==n.videoId)return
  lastThread=n.marker
  $('replies').replaceChildren(make('strong',n.author),make('p',noteText(n),'text'))
  for(const r of result.items)$('replies').append(make('small',r.author),make('p',noteText(r),'text'))
  $('recipient').textContent='回复 '+n.author;$('thread').hidden=false
- if(!background){$('draft').value=drafts.get(key(n))||'';$('thread').scrollIntoView({block:'nearest'})}
+ if(!background){$('draft').value=drafts.get(key(n))||'';$('thread').scrollTop=0}
  if(!background&&n.unread){await call('mark_read',{...ref(n),marker:n.marker});n.unread=false;render()}
 }
 $('draft').oninput=()=>{if(thread)drafts.set(key(thread),$('draft').value)}
@@ -192,17 +611,18 @@ action('send',async()=>{
  const n=thread,text=$('draft').value.trim()
  if(!text||!n)throw Error('请填写回复')
  await call('reply_comment',{...ref(n),text});drafts.delete(key(n))
- if(thread===n){$('draft').value='';await showThread(n)}await refresh()
+ if(thread&&key(thread)===key(n)){$('draft').value='';await showThread(n)}await refresh()
 })
 function schedule(){clearTimeout(timer);if(account)timer=setTimeout(()=>safe(refresh),Math.min(240000,(open?15000:60000)*2**failures))}
 async function refresh(){
  if(!account||busy)return
  busy=true
  try{
-  const r=await call('list_todos')
+  const actor=account,r=await call('list_todos')
+  if(account!==actor)return
   notes=r.items;videos=r.videos;failures=0
   if(r.partial)message('部分视频已不可见或同步失败，请核对权限。')
-  if(!videos.some(v=>v.videoId===selected))selected=''
+  if(!videos.some(v=>v.videoId===selected)&&!(aggregate&&videos.length>1)){closePlayer();edit(false);aggregate=false;selected=videos[0]?.videoId||'';thread=null;$('thread').hidden=true}
   if(thread){
    const next=notes.find(n=>key(thread)===key(n))
    if(!next){thread=null;$('thread').hidden=true;$('replies').replaceChildren()}
@@ -265,6 +685,7 @@ window.addEventListener('message',e=>{
   const wasOpen=open;open=d.open;source=d.videos;document.body.classList.toggle('dark',d.dark)
   if(!started){started=true;safe(async()=>connected(await call('account')))}
   if(open){sources(d.action==='video'?d.selected:null);if(d.action==='video')uploadTab();if(!wasOpen)safe(refresh)}
+ if(wasOpen&&!open)closePlayer(true)
   if(open!==wasOpen)schedule()
  }
 })

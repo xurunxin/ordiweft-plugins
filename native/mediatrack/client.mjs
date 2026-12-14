@@ -1,5 +1,6 @@
 import {setTimeout as delay} from 'node:timers/promises'
 import {stat} from 'node:fs/promises'
+import {details} from './annotations.mjs'
 
 const valid=value=>{
  if(typeof value==='number'&&!Number.isSafeInteger(value))throw Error('precision')
@@ -18,8 +19,7 @@ export const comment=n=>({
  author:String(n.org_member?.nickname??n.user?.nickname??n.nickname??'匿名'),
  begin:Number(n.begin)||0,end:Number(n.end)||0,timecode:String(n.time_entry_point||''),
  count:Number(n.replies_count??n.reply_count??n.had_replies)||0,
- updated:String(n.updated_at||n.last_reply_at||n.modified_at||n.created_at||''),annotated:!!n.annotation,
- attachmentCount:Array.isArray(n.attachments)?n.attachments.length:0
+ updated:String(n.updated_at||n.last_reply_at||n.modified_at||n.created_at||''),...details(n)
 })
 
 // Call the authenticated site's own model methods in the isolated page. No
@@ -131,6 +131,10 @@ export function client(page,identity){
   },
   async comments(videoId){return (await pages(p=>call('getComments',videoId,p))).map(comment)},
   async replies(id){return (await pages(p=>call('getCommentReplies',id,p))).map(comment)},
+  async publish(videoId,body){
+   const v=await call('reply',videoId,body)
+   return {id:valid(v.id??v.comment?.id),videoId}
+  },
   async reply(id,text){
    const v=await call('reply',id,{text,attachments_asset_ids:[]})
    return {id:valid(v.id??v.comment?.id),parentId:id}
