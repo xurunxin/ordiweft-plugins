@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {createWriteStream} from 'node:fs'
 import {pipeline} from 'node:stream/promises'
+import {VideoParts,validTitle} from './parts.mjs'
 import {transferMeter} from './transfer.mjs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -12,7 +13,8 @@ const key=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest(
 const writes=new Set(['create_comment','reply_comment','create_project','upload_video','set_todo_status','link_asset','unlink_asset'])
 const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v)
 export class ReviewService {
- constructor(db,browser){
+ constructor(db,browser,store){
+  this.parts=new VideoParts(db,store)
   this.db=db
   this.browser=browser
   this.active=new Map()
@@ -32,10 +34,37 @@ export class ReviewService {
   const operation=key(scope,requestId)
   if(op==='get_upload_status'||op==='cancel_upload'){
    const k=key(scope,a.requestId)
-   if(op==='cancel_upload')this.active.get(k)?.abort()
-   return this.db.get('receipt',k)??{state:'missing'}
+   if(op==='cancel_upload'){
+    this.active.get(k)?.abort()
+    if(!this.parts.busy.has(k)&&this.db.get('stage',k)){
+     await this.parts.discard(k)
+     return {state:'cancelled'}
+    }
+   }
+   return this.db.get('receipt',k)??this.db.get('stage',k)??{state:'missing'}
   }
-  if(op==='list_uploads')return {items:this.db.list('receipt',scope).filter(x=>x.op==='upload_video').slice(-20)}
+  if(op==='list_uploads'){
+   const rows=this.db.list('receipt',scope).filter(x=>x.op==='upload_video').slice(-20)
+   const staged=this.db.list('stage',scope).filter(x=>!this.db.get('receipt',key(scope,x.requestId)))
+   return {items:rows.concat(staged)}
+  }
+  if(op==='upload_video'&&a.offset!==undefined){
+   const existing=this.db.get('receipt',operation)
+   if(existing)return existing
+   if(this.parts.busy.has(operation))return {error:'正在处理该文件，请稍后核对进度'}
+   this.parts.busy.add(operation)
+   try{
+    const {row,source}=await this.parts.accept(operation,scope,requestId,a,stream)
+    if(!source)return row
+    // Once all bytes are here, browser disconnects no longer own this job.
+    // The normal receipt claim, provider guard, explicit stop and suspend still apply.
+    const {title,projectId,folderId}=row
+    return await this.call(op,{...input,signal:undefined,assembled:true,arguments:{title,projectId,folderId}},source)
+   }finally{
+    if(this.db.get('receipt',operation))await this.parts.discard(operation).catch(()=>{})
+    this.parts.busy.delete(operation)
+   }
+  }
   const previewScope=key(scope,account,a.projectId,a.videoId)
   if(op==='preview_chunk'||op==='preview_close'){
    const slot=this.browser.live.get(actor)
@@ -113,9 +142,9 @@ export class ReviewService {
    this.db.put('link',k,row)
    return {videoId,title}
   }
-  let dispatched=false
+  let dispatched=false,received=false
   const guard=()=>{
-   if(this.browser.account(actor).revision!==account||input.signal?.aborted)throw Error('stale')
+   if(this.browser.account(actor).revision!==account||!received&&input.signal?.aborted)throw Error('stale')
    dispatched=true
   }
   try{
@@ -138,12 +167,12 @@ export class ReviewService {
      guard();result=await bind(a.videoId,video.title);break
     }
     case 'upload_video':{
-     if(!stream||!a.title||/[\\/<>:"|?*\x00-\x1f]/.test(a.title)||!/[.](mp4|mov|webm|mkv|avi|m4v)$/i.test(a.title))return save({state:'failed',error:'请使用有效的视频文件名及扩展名'})
+     if(!stream||!validTitle(a.title))return save({state:'failed',error:'请使用有效的视频文件名及扩展名'})
      const dir=await mkdtemp(join(tmpdir(),'ow-review-'))
      const path=join(dir,a.title)
      const ctrl=new AbortController()
      this.active.set(operation,ctrl)
-     input.signal?.addEventListener('abort',()=>ctrl.abort(),{once:true})
+     input.signal?.addEventListener('abort',()=>{if(!received)ctrl.abort()},{once:true})
      try{
       if(input.signal?.aborted)ctrl.abort()
       ctrl.signal.throwIfAborted()
@@ -151,15 +180,17 @@ export class ReviewService {
       const total=Number(stream.headers?.['content-length']||0)
       if(!Number.isSafeInteger(total)||total<0||total>4*1024**3)return save({state:'failed',error:'请选择不超过 4 GiB 的视频'})
       const receive=transferMeter(total,sample=>save({...sample,bytes}))
-      receive('receiving')
+      if(input.assembled)save({phase:'preparing',bytes:total,total,loaded:0,updatedAt:Date.now()})
+      else receive('receiving')
       const hash=createHash('sha256')
       stream.on('data',chunk=>{
        hash.update(chunk);bytes+=chunk.length
        if(bytes>4*1024**3)ctrl.abort()
-       receive('receiving',bytes)
+       if(!input.assembled)receive('receiving',bytes)
       })
       await pipeline(stream,createWriteStream(path,{flags:'wx',mode:0o600}),{signal:ctrl.signal})
       if(!bytes||total&&total!==bytes||a.assetId&&hash.digest('hex')!==a.sha256)throw Error('mismatch')
+      received=true
       const report=transferMeter(bytes,sample=>save({...sample,bytes}))
       report('preparing')
       const video=await remote.upload(a,path,ctrl.signal,guard,report)

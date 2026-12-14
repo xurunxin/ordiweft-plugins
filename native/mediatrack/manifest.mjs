@@ -6,7 +6,8 @@ const video={...project,videoId:field}
 const thread={...video,commentId:field}
 const ms={type:'integer',minimum:0,maximum:86400000}
 const preview={...video,session:field}
-const upload={...project,title,folderId:field,nodeId:field,assetId:field,sha256:{type:'string',pattern:'^[a-f0-9]{64}$'}}
+const hash={type:'string',pattern:"^[a-f0-9]{64}$"}
+const upload={...project,title,offset:{type:'integer',minimum:0,maximum:4294967295},total:{type:'integer',minimum:1,maximum:4294967296},fingerprint:hash,partHash:hash,folderId:field,nodeId:field,assetId:field,sha256:{type:'string',pattern:'^[a-f0-9]{64}$'}}
 const op=(name,description,readOnly,properties={},required=Object.keys(properties))=>({
  name,description,readOnly,...(name==='upload_video'?{video:true}:{}),
  inputSchema:{type:'object',additionalProperties:false,properties,required}
