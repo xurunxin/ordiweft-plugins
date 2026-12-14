@@ -139,6 +139,26 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
 .dock .compact #stage.peek{right:8px;width:min(76vw,73vh);border-radius:var(--r-md)}
 .dock .compact #stage.peek:after{font-size:10px;bottom:4px;left:4px}
 .dock #hint{font-size:11px}
+@media(prefers-reduced-motion:no-preference){
+ .note{transition:background-color var(--t-base) var(--ease),border-color var(--t-base) var(--ease)}
+ .note .entry,nav button{transition:color var(--t-base) var(--ease),background-color var(--t-fast) var(--ease)}
+ .note.changed.done input{animation:check-on var(--t-slow) var(--ease-reveal) backwards}
+ .note.changed:not(.done) input{animation:check-off var(--t-reveal) var(--ease-reveal) backwards}
+ .note.changed.done .entry{animation:confirm-text var(--t-slow) var(--ease-reveal) backwards}
+ .mark:after{transition:scale var(--t-fast) var(--ease)}
+ .mark.hot:after,.mark:hover:after{scale:1.18}
+ .mark.span:after{scale:1}
+ .mark.span.hot:after,.mark.span:hover:after{scale:1 1.18}
+ #thread:not([hidden]),#editor:not([hidden]),#linkForm[open]{animation:reveal var(--t-reveal) var(--ease-reveal) backwards}
+ .compact #stage.peek{animation:reveal var(--t-reveal) var(--ease-reveal) backwards}
+ .compact #stage.peek #picture{transition:opacity var(--t-fast) var(--ease)}
+ .compact #stage.peek:not(.ready) #picture{opacity:0}
+ .compact #stage.peek:not(.ready):after{visibility:hidden}
+}
+@keyframes reveal{from{opacity:0;translate:0 5px}}
+@keyframes check-on{0%{scale:.84}45%{scale:1.14}100%{scale:1}}
+@keyframes check-off{from{scale:.84}}
+@keyframes confirm-text{from{text-decoration-color:transparent}}
 </style></head><body>
 <div id="message" hidden role="status"></div>
 <div id="login">
@@ -429,7 +449,7 @@ function resetMedia(){
 }
 let resumeAt=0
 function closePlayer(remember=false){
- clearTimeout(hoverTimer);clearTimeout(hoverClose);peek=null;stage.classList.remove('peek');stage.style.top=''
+ clearTimeout(hoverTimer);clearTimeout(hoverClose);peek=null;stage.classList.remove('peek','ready');stage.style.top=''
  resumeAt=remember?position:0
  resetMedia()
  if(session)call('preview_close',session).catch(()=>{})
@@ -505,17 +525,22 @@ async function seek(ms,play=false){
  const args=session
  position=Math.round(Math.max(0,Math.min(duration||86400000,ms)))
  togglePlay(play);update()
- $('retry').hidden=true;$('hint').textContent=play?'正在缓冲…':'定位中…'
- $('still').hidden=true;ink.hidden=true
+ // Keep the previous frame visible while scrubbing within one annotation.
+ const scrubbing=peek&&stage.classList.contains('ready')
+ $('retry').hidden=true;$('hint').textContent=scrubbing?'':play?'正在缓冲…':'定位中…'
+ if(!scrubbing){$('still').hidden=true;ink.hidden=true}
  try{
   const r=await call('preview_seek',{...args,ms:position,play})
   if(token!==epoch)return
   if(!r.frame||!r.duration)throw Error('preview')
-  aspect=r.width/r.height;duration=r.duration;position=r.at
-  $('still').src='data:image/jpeg;base64,'+r.frame
-  await $('still').decode()
+  const image=new Image()
+  image.src='data:image/jpeg;base64,'+r.frame
+  await image.decode()
   if(token!==epoch)return
+  aspect=r.width/r.height;duration=r.duration;position=r.at
+  $('still').src=image.src
   $('still').hidden=false;ink.hidden=false
+  if(peek){stage.dataset.time=clock(position);stage.classList.add('ready')}
   layout();markers();update()
   if(play)playStream(token,args,r).catch(e=>{if(token===epoch)previewError(e)})
   else $('hint').textContent=''
@@ -523,7 +548,7 @@ async function seek(ms,play=false){
 }
 function hidePeek(){
  if(!compact)return
- clearTimeout(hoverTimer);peek=null;stage.classList.remove('peek')
+ clearTimeout(hoverTimer);peek=null;stage.classList.remove('peek','ready')
  resetMedia();$('still').hidden=true;ink.hidden=true;update()
  clearTimeout(hoverClose);hoverClose=setTimeout(()=>{if(compact&&!peek)closePlayer()},12000)
 }
@@ -533,7 +558,7 @@ function previewRow(n,row,ms=n.begin||0){
  hoverTimer=setTimeout(()=>{
   if(!row.isConnected||!open||!compact)return
   if(session&&session.videoId!==n.videoId)closePlayer()
-  peek=n;stage.classList.add('peek');stage.dataset.time=clock(ms)
+  peek=n;stage.classList.add('peek')
   const b=row.getBoundingClientRect(),h=stage.offsetHeight
   stage.style.top=Math.max(4,b.bottom+h+10<innerHeight?b.bottom+6:b.top-h-6)+'px'
   seek(ms)
@@ -691,6 +716,9 @@ function sendStatus(){
  const label=(total-done)+' 待办 · '+notes.filter(n=>n.unread).length+' 未读'+(request?' · 上传中':'')
  event('hud',{label,progress:total&&!editing&&!request?{title:'审阅待办',done,total}:null})
 }
+function updateCount(all){
+ $('count').textContent=all.filter(n=>!n.done).length+' 项待办'+(guest?' · 只读审阅':'')
+}
 function render(load=true){
  if(compact&&peek)hidePeek()
  const v=currentVideo()
@@ -704,7 +732,7 @@ function render(load=true){
  notesById=new Map(notes.filter(n=>n.videoId===selected).map(n=>[n.id,n]))
  const all=v?[...notesById.values()]:notes
  const list=all.filter(n=>filter==='all'||filter==='open'&&!n.done||filter==='done'&&n.done||filter==='unread'&&n.unread||filter===n.kind||filter==='draw'&&n.annotated||filter==='files'&&n.attachmentCount)
- $('count').textContent=all.filter(n=>!n.done).length+' 项待办'+(guest?' · 只读审阅':'')
+ updateCount(all)
  $('notes').replaceChildren()
  if(!list.length)$('notes').append(make('p',videos.length?'当前没有匹配的意见':'关联视频或上传画布视频开始审片。','muted'))
  for(const n of list){
@@ -727,7 +755,11 @@ function render(load=true){
     await call('set_todo_status',{...ref(n),done:check.checked})
     n.done=check.checked
     if(peek)hidePeek()
-    render(false);await refresh()
+    if(row.isConnected&&filter!=='open'&&filter!=='done'){
+     row.classList.add('changed');row.classList.toggle('done',n.done)
+     updateCount(all);sendStatus()
+    }else render(false)
+    await refresh(true)
    }finally{check.checked=n.done}
   },check)
   const t=n.timed===false?'全片':clock(n.begin)+(n.end>n.begin?' – '+clock(n.end):'')
@@ -784,14 +816,14 @@ action('send',async()=>{
  if(thread&&key(thread)===key(n)){$('draft').value='';await showThread(n)}await refresh()
 })
 function schedule(){clearTimeout(timer);if(account)timer=setTimeout(()=>safe(refresh),Math.min(240000,(open?15000:60000)*2**failures))}
-async function refresh(){
+async function refresh(preserveRows=false){
  if(!account||busy)return
  const actor=account
  busy=true
  try{
   const r=await call('list_todos')
   if(account!==actor)return
-  if(peek&&!r.partial&&JSON.stringify([notes,videos])===JSON.stringify([r.items,r.videos]))return
+  if((peek||preserveRows)&&!r.partial&&JSON.stringify([notes,videos])===JSON.stringify([r.items,r.videos]))return
   notes=r.items;videos=r.videos;failures=0
   if(r.partial)message('部分视频已不可见或同步失败，请核对权限。')
   if(!videos.some(v=>v.videoId===selected)&&!(aggregate&&videos.length>1)){closePlayer();edit(false);aggregate=false;selected=videos[0]?.videoId||'';thread=null;$('thread').hidden=true}
@@ -862,7 +894,7 @@ window.addEventListener('message',e=>{
   if(d.action==='dock'){
    if(!account||editing||request||form.open){event('expand',{});return}
    setDock(true)
-  }else if(docked&&(d.action==='expand'||!open||d.action==='video')){
+  }else if(docked&&open&&['expand','open','video'].includes(d.action)){
    setDock(false);tab('review')
    if(open&&d.action==='expand')render()
   }
