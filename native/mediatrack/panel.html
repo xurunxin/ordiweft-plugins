@@ -128,6 +128,17 @@ article{border-left:1px solid var(--line)}
 #uploads .row{padding:6px 0;border-top:1px solid var(--line)}
 #uploads small{overflow-wrap:anywhere}#account{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17px;height:17px}
+.dock main>header,.dock #uploads,.dock #summary,.dock .note .row:last-child,.dock .note .badge{display:none}
+.dock .filebar{padding:0 10px;min-height:36px;background:var(--base)}
+.dock #videos{font-size:12px;color:var(--muted);font-weight:400}
+.dock #review .note{display:grid;grid-template-columns:20px minmax(0,1fr);grid-template-rows:20px 16px;gap:2px 8px;padding:8px 12px}
+.dock .note .row:first-child{display:contents}
+.dock .note input{grid-row:1/3;align-self:center}
+.dock #review .entry{grid-column:2;grid-row:1;margin:0;padding:0;white-space:nowrap;font-size:13px;line-height:20px}
+.dock #review .note .time{grid-column:2;grid-row:2;justify-self:start;font:11px/16px ui-monospace,monospace;color:var(--muted);padding:0}
+.dock .compact #stage.peek{right:8px;width:min(76vw,73vh);border-radius:var(--r-md)}
+.dock .compact #stage.peek:after{font-size:10px;bottom:4px;left:4px}
+.dock #hint{font-size:11px}
 </style></head><body>
 <div id="message" hidden role="status"></div>
 <div id="login">
@@ -208,7 +219,19 @@ const button=(label,fn,cls='')=>{const b=make('button',label,cls||'ui-button ui-
 function message(text=''){$('message').textContent=text;$('message').hidden=!text}
 function event(type,data){port.postMessage({type,...data,...(type==='hud'?{videoAction:!guest}:{})})}
 const calls=new Map(),drafts=new Map()
-let guest=false,compact=false,peek,hoverTimer,hoverClose
+let guest=false,compact=false,docked=false,peek,hoverTimer,hoverClose
+let savedFilter='all'
+function setDock(value){
+ if(docked===value)return
+ docked=value;document.body.classList.toggle('dock',value)
+ if(value){
+  savedFilter=$('filter').value;$('filter').value='all'
+  tab('compact');render(false)
+ }else $('filter').value=savedFilter
+}
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&docked)event('hide',{})
+})
 let port,account='',open=false,started=false,timer,poll,loginTimer,projects=[],path=[],videos=[],notes=[],selected='',thread,source=[],request='',busy=false,lastThread='',failures=0
 function call(op,args={},file,id=crypto.randomUUID()){
  return new Promise((resolve,reject)=>{
@@ -242,7 +265,8 @@ function clearAccount(){
  closePlayer();edit(false);account='';guest=busy=aggregate=false;document.body.classList.remove('guest');$('filter').value='all';notes=[];videos=[];thread=null;projects=[];path=[];selected='';drafts.clear();request=''
  for(const id of ['notes','replies','videos','files','uploads','teams','project'])$(id).replaceChildren()
  $('draft').value='';$('thread').hidden=true;$('qr').hidden=true;$('qr').removeAttribute('src')
- $('login').hidden=false;document.querySelector('main').hidden=true;event('hud',{label:''})
+ if(docked){setDock(false);event('expand',{})}
+ $('login').hidden=false;document.querySelector('main').hidden=true;event('hud',{label:'',progress:null})
 }
 async function login(start,teamId){
  clearTimeout(loginTimer)
@@ -518,6 +542,7 @@ function previewRow(n,row,ms=n.begin||0){
 $('notes').onscroll=hidePeek
 window.addEventListener('resize',hidePeek)
 function jump(n){
+ if(docked){setDock(false);event('expand',{})}
  if(compact){
   const reusable=session?.videoId===n.videoId?session:null
   if(reusable)session=null
@@ -587,6 +612,7 @@ for(const [name,title] of [['path','画笔'],['arrow','箭头'],['rect','矩形'
 }
 function edit(on){
  editing=on;$('editor').hidden=!on;$('write').hidden=on
+ if(account)sendStatus()
  if(!on){
   if($('hint').textContent.startsWith('拖动时间轴'))$('hint').textContent=''
   start=finish=stroke=null;shapes=[];setTool('');$('body').value='';$('end').hidden=true
@@ -660,6 +686,11 @@ let notesById=new Map()
 function noteText(n){
  return n.text||n.shapes?.find(s=>s.type==='text')?.data.text||(n.annotated?'画面标注':n.attachmentCount?n.attachmentCount+' 个附件':'无文字批注')
 }
+function sendStatus(){
+ const done=notes.filter(n=>n.done).length,total=notes.length
+ const label=(total-done)+' 待办 · '+notes.filter(n=>n.unread).length+' 未读'+(request?' · 上传中':'')
+ event('hud',{label,progress:total&&!editing&&!request?{title:'审阅待办',done,total}:null})
+}
 function render(load=true){
  if(compact&&peek)hidePeek()
  const v=currentVideo()
@@ -691,7 +722,14 @@ function render(load=true){
    }
   }
   const check=document.createElement('input');check.type='checkbox';check.checked=n.done;check.ariaLabel='完成待办'
-  check.onchange=()=>safe(async()=>{try{await call('set_todo_status',{...ref(n),done:check.checked});n.done=check.checked;await refresh()}finally{check.checked=n.done}},check)
+  check.onchange=()=>safe(async()=>{
+   try{
+    await call('set_todo_status',{...ref(n),done:check.checked})
+    n.done=check.checked
+    if(peek)hidePeek()
+    render(false);await refresh()
+   }finally{check.checked=n.done}
+  },check)
   const t=n.timed===false?'全片':clock(n.begin)+(n.end>n.begin?' – '+clock(n.end):'')
   const time=button(t,()=>!compact&&n.timed===false?showThread(n):jump(n),'time')
   top.append(check,time)
@@ -706,7 +744,7 @@ function render(load=true){
   row.append(meta);$('notes').append(row)
  }
  markers();update()
- event('hud',{label:(notes.filter(n=>!n.done).length+' 待办 · '+notes.filter(n=>n.unread).length+' 未读')+(request?' · 上传中':'')})
+ sendStatus()
  if(!compact&&load&&open&&v&&!session&&!$('review').hidden&&$('retry').hidden)seek(resumeAt)
 }
 let aggregate=false
@@ -766,7 +804,7 @@ async function refresh(){
  }catch(e){
   if(actor!==account)return
   if(guest){closePlayer();videos=[];notes=[];thread=null;$('thread').hidden=true;$('replies').replaceChildren();render(false)}
-  failures++;event('hud',{label:'同步异常'});throw e}finally{if(actor===account){busy=false;schedule()}}
+  failures++;event('hud',{label:'同步异常',progress:null});throw e}finally{if(actor===account){busy=false;schedule()}}
 }
 function sources(preferred){
  const current=preferred||$('source').value
@@ -821,6 +859,13 @@ window.addEventListener('message',e=>{
    return
   }
   const wasOpen=open;open=d.open;source=d.videos;document.body.classList.toggle('dark',d.dark)
+  if(d.action==='dock'){
+   if(!account||editing||request||form.open){event('expand',{});return}
+   setDock(true)
+  }else if(docked&&(d.action==='expand'||!open||d.action==='video')){
+   setDock(false);tab('review')
+   if(open&&d.action==='expand')render()
+  }
   if(!started){started=true;safe(async()=>connected(await call('account')))}
   if(open){sources(d.action==='video'?d.selected:null);if(d.action==='video'&&!guest&&account)uploadTab();if(!wasOpen)safe(refresh)}
  if(wasOpen&&!open){closePlayer(true);if(form.open)form.close()}

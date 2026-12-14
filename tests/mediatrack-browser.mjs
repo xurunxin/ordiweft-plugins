@@ -90,8 +90,24 @@ try{
   await r.continue()
  })
  await page.goto(origin+'/demo')
- await page.getByTitle('分秒帧审片').first().click()
  const ui=page.frameLocator('iframe')
+ const status=page.getByRole('button',{name:/审阅待办，/})
+ await status.click()
+ await ui.locator('body.dock .note').first().waitFor()
+ assert.equal(await ui.locator('#transport').isVisible(),false)
+ if(sample){
+  await ui.locator('.note .entry').first().hover()
+  await ui.locator('#stage.peek #still').waitFor()
+ }
+ await ui.locator('.note input').first().check()
+ await page.getByRole('button',{name:/审阅待办，0 待办/}).waitFor()
+ await ui.locator('.note input').first().uncheck()
+ await page.getByRole('button',{name:/审阅待办，1 待办/}).waitFor()
+ await page.getByRole('button',{name:'展开完整视图'}).click()
+ await ui.locator('body:not(.dock) #transport').waitFor()
+ await page.getByLabel('停靠待办').click()
+ await ui.locator('body.dock .note .time').first().click()
+ await ui.locator('body:not(.dock) #transport').waitFor()
  await ui.getByText('1 个附件').waitFor()
  if(sample){
   await ui.locator('#videos').selectOption('other')
@@ -168,7 +184,7 @@ try{
  await page.getByLabel('最小化').click()
  await page.locator('section[role=dialog]').waitFor({state:'hidden'})
  if(sample){await closed;assert.equal(pool.sessions.size,0)}
- await page.getByTitle('分秒帧审片').first().click()
+ await page.getByRole('button',{name:'展开视图',exact:true}).click()
  await page.setViewportSize({width:390,height:740})
  if(sample){
   await ui.locator('#closeThread').click()
