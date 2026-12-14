@@ -201,6 +201,11 @@ header .ui-button.on{background:var(--c-bg-3,#292929);color:var(--fg)}
 #uploadProgress #transferName{display:none}
 #uploadProgress #meter{height:7px;margin:10px 0}
 #uploadProgress #stopUpload{order:3;align-self:flex-end;margin-top:16px}
+#uploadProgress #pauseUpload{order:4;align-self:flex-start;margin-top:-32px}
+#history .row{flex-wrap:wrap;gap:6px}
+#history .row .grow{min-width:85px}
+#history button{border:1px solid var(--line);padding:5px 10px}
+#history button:first-of-type{color:var(--accent)}
 #uploadProgress #speed{color:var(--fg);font-weight:600}
 #uploadProgress #transferInfo{min-height:22px}
 #uploadProgress #estimate:empty{display:none}
@@ -340,7 +345,7 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
   <h2 id="activeName"></h2><p id="activeDestination" class="muted"></p>
   <div id="steps"><span data-step="1">传到织序</span><i></i><span data-step="2">传到分秒帧</span><i></i><span data-step="3">关联画布</span></div>
   <div id="progressSlot"></div>
-  <p class="muted">可以收起窗口继续工作。请保持这张画布打开。</p>
+  <p id="transferHelp" class="muted"></p>
  </div>
  <fieldset id="uploadFields">
   <div><label for="choose">上传位置</label>
@@ -354,7 +359,7 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
  <div class="row" id="uploadAction"><small id="uploadHint" class="grow" aria-live="polite"></small><button class="primary" id="submit">上传并关联</button></div>
  <details id="history" hidden><summary>最近上传</summary><div id="records"></div></details></section>
  <footer id="uploads" hidden>
-  <div class="row"><strong id="phase" role="status"></strong><span id="transferName" class="grow truncate"></span><b id="percent"></b><button id="stopUpload">取消上传</button><button id="dismiss">知道了</button></div>
+  <div id="phaseRow" class="row"><strong id="phase" role="status"></strong><span id="transferName" class="grow truncate"></span><b id="percent"></b><button id="pauseUpload" hidden>暂停</button><button id="stopUpload">取消上传</button><button id="dismiss">知道了</button></div>
   <div id="meter" role="progressbar" aria-label="当前阶段进度"><i></i></div>
   <div class="row" id="transferInfo"><small id="volume"></small><small id="speed"></small><small id="estimate" class="grow"></small><small id="elapsed"></small></div>
  </footer>
@@ -387,9 +392,9 @@ window.addEventListener('keydown',e=>{
 let port,account='',open=false,started=false,timer,poll,loginTimer,projects=[],path=[],videos=[],notes=[],selected='',thread,source=[],request='',busy=false,lastThread='',failures=0
 function call(op,args={},file,id=crypto.randomUUID()){
  return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>{calls.delete(id);event('cancel',{id});reject(Error('请求超时，请核对原操作。'))},op==='upload_video'?600000:60000)
+  const timeout=setTimeout(()=>{calls.delete(id);event('cancel',{id});reject(Error('请求超时，请核对原操作。'))},op==='upload_video'?86400000:60000)
   calls.set(id,{account,op,resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}})
-  event('call',{op,args,account,file,id,progress:!!file})
+  event('call',{op,args,account,file,id,progress:!!file,parts:file&&op==='upload_video'?{offset:resumeFrom?.loaded||0,fingerprint:resumeFrom?.fingerprint}:undefined})
  })
 }
 async function safe(fn,b){
@@ -1080,6 +1085,7 @@ async function refresh(preserveRows=false){
   failures++;event('hud',{label:'同步异常',progress:null});throw e}finally{if(actor===account){busy=false;schedule()}}
 }
 let target,localMode,transfer,localSample,transferClock,polling=0,confirmStop=0
+let resumeFrom,clockStart,eta,stopping=false,paused=false,samples=[],receivingLocal=false
 function sizeText(bytes){
  const i=Math.min(3,Math.max(0,Math.floor(Math.log2(bytes||1)/10)))
  return Number((bytes/1024**i).toFixed(i?1:0))+' '+['B','KB','MB','GB'][i]
@@ -1090,7 +1096,7 @@ function transferTime(s){
 }
 function resetTransfer(){
  clearTimeout(poll);clearInterval(transferClock);polling++
- transfer=target=localMode=localSample=undefined
+ transfer=target=localMode=localSample=resumeFrom=undefined
  positionTransfer()
  $('uploads').hidden=$('history').hidden=true
  $('local').value=$('source').value=$('filename').value=''
@@ -1121,16 +1127,19 @@ function syncForm(){
   /[\\/<>:"|?*\x00-\x1f]/.test(title)?'文件名不能包含特殊符号。':!/\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(title)?'请保留视频扩展名，如 .mp4 或 .mov。':''
  $('uploadHint').textContent=reason||'确认位置和文件名后即可上传。'
  $('submit').disabled=!!reason;$('uploadFields').disabled=!!(transfer||request)
- $('submit').textContent=transfer||request?'正在上传…':'上传并关联'
+ $('submit').textContent=transfer||request?'正在上传…':resumeFrom?'继续上传':'上传并关联'
+ $('filename').readOnly=!!resumeFrom
+ if(resumeFrom&&!transfer)$('uploadHint').textContent='已保存 '+sizeText(resumeFrom.loaded)+' / '+sizeText(resumeFrom.total)+'，请选择同一个原视频。'
 }
-$('fromCanvas').onclick=()=>{if(localMode)chooseSource(false)}
+$('fromCanvas').onclick=()=>{resumeFrom=undefined;if(localMode)chooseSource(false)}
 $('fromLocal').onclick=()=>{if(!localMode)chooseSource(true)}
 $('source').onchange=()=>chooseSource(false)
-$('local').onchange=()=>chooseSource(true)
+$('local').onchange=()=>{chooseSource(true);if(resumeFrom){$('filename').value=resumeFrom.title;syncForm()}}
 $('filename').oninput=syncForm
 action('pickFile',()=>$('local').click())
 function uploadTab(keep=false){
  if(!keep&&!transfer){
+  resumeFrom=undefined
   const project=$('project').selectedOptions[0]
   if(project)target={id:project.value,label:[project.text,...path.map(f=>f.title)].join(' / '),folderId:path.at(-1)?.id,path}
  }
@@ -1139,7 +1148,7 @@ function uploadTab(keep=false){
  syncForm()
 }
 action('uploadTab',()=>uploadTab($('browse').hidden||!$('locationBar').hidden))
-const stages={receiving:'正在接收视频',preparing:'正在打开分秒帧项目',uploading:'正在上传到分秒帧',checking:'正在核对分秒帧文件',binding:'正在关联画布'}
+const stages={confirming:'等待确认',hashing:'正在校验视频',receiving:'正在接收视频',preparing:'正在打开分秒帧项目',uploading:'正在上传到分秒帧',checking:'正在核对分秒帧文件',binding:'正在关联画布'}
 function positionTransfer(){
  const active=!!transfer&&!$('upload').hidden
  $('upload').classList.toggle('active',active)
@@ -1150,22 +1159,22 @@ function positionTransfer(){
 function drawTransfer(){
  if(!transfer)return
  const r=transfer
- const step=r.phase==='receiving'?1:['checking','binding'].includes(r.phase)?3:2
+ const step=['confirming','hashing','receiving'].includes(r.phase)?1:['checking','binding'].includes(r.phase)?3:2
  for(const el of $('steps').querySelectorAll('span')){
   el.className=+el.dataset.step===step?'now':+el.dataset.step<step?'past':''
   if(el.className==='now')el.setAttribute('aria-current','step')
   else el.removeAttribute('aria-current')
  }
- const sample=r.phase==='receiving'&&localSample?.loaded>=r.loaded?localSample:r
+ const sample=step===1&&localSample&&localSample.loaded>=(r.loaded||0)?localSample:r
  const {loaded=0,total=0,rate=0}=sample
  const stale=Date.now()-sample.updatedAt>5000
- const measured=r.phase==='receiving'||r.phase==='uploading'&&loaded>0
+ const measured=r.phase==='receiving'||r.phase==='hashing'||r.phase==='uploading'&&loaded>0
  const pct=measured&&total?Math.floor(100*loaded/total):null
  const meter=$('meter')
  $('uploads').hidden=false
  $('dismiss').hidden=true
  $('transferInfo').hidden=meter.hidden=false
- const phase=stages[r.phase]||'准备上传'
+ const phase=sample.retrying?'正在重新连接…':stages[r.phase]||'准备上传'
  if($('phase').textContent!==phase)$('phase').textContent=phase
  $('transferName').textContent=$('transferName').title=r.title
  $('percent').textContent=pct===null?'':pct+'%'
@@ -1173,23 +1182,77 @@ function drawTransfer(){
  else meter.setAttribute('aria-valuenow',pct)
  meter.firstElementChild.style.width=$('percent').textContent
  $('volume').textContent=measured?sizeText(loaded)+(total?' / '+sizeText(total):''):total?sizeText(total):''
- const moving=measured&&rate>0&&!stale&&pct!==100
+ const moving=measured&&rate>0&&!stale&&!sample.retrying&&pct!==100
  $('speed').textContent=moving?sizeText(rate)+'/s':''
- $('estimate').textContent=moving&&total?'本阶段约剩 '+transferTime((total-loaded)/rate):pct===100?'等待确认':stale?'等待进度更新…':''
- $('elapsed').textContent='已用 '+transferTime(Math.max(0,Date.now()-r.at)/1000)
- $('stopUpload').hidden=['checking','binding'].includes(r.phase)
+ $('estimate').textContent=moving&&total?'本阶段约剩 '+estimate(r.phase,sample):pct===100?'等待确认':stale?'等待进度更新…':''
+ $('elapsed').textContent=clockStart==null?'':'已用 '+transferTime((performance.now()-clockStart)/1000)
+ $('transferHelp').textContent=step===1&&receivingLocal?'可收起窗口。每传完 4 MB 自动保存，24 小时内可重选原视频续传。':'可收起窗口继续工作，进度会显示在画布下方。'
+ $('pauseUpload').hidden=!(receivingLocal&&r.phase==='receiving'&&pct!==100)
+ $('stopUpload').hidden=['confirming','checking','binding'].includes(r.phase)
  $('stopUpload').textContent=r.phase==='uploading'?(confirmStop>Date.now()?'再次点击停止，之后需核对项目':'停止上传'):'取消上传'
  sendStatus()
 }
-function fileProgress({id,loaded,total}){
- if(id!==request||!localSample||transfer?.phase!=='receiving'||!total||loaded<=localSample.loaded)return
- const now=Date.now(),dt=now-localSample.updatedAt
- if(dt<250&&loaded<total)return
- localSample={loaded,total,updatedAt:now,rate:dt>0?(loaded-localSample.loaded)*1000/dt:0}
+function fileProgress({id,loaded,total,phase}){
+ if(id!==request||!localSample||!transfer)return
+ const now=Date.now()
+ if(phase==='confirmed'){
+  clockStart=performance.now()
+  transfer.phase='receiving'
+  localSample={loaded:0,total,updatedAt:now,rate:0}
+ }else if(phase==='hashing'||phase==='receiving'){
+  transfer.phase=phase
+  localSample={loaded,total,updatedAt:now,rate:0}
+  samples=[[performance.now(),loaded]]
+ }else if(phase==='retrying'){
+  localSample.retrying=true
+ }else{
+  if(transfer.phase!=='receiving'||!total||loaded<=localSample.loaded)return
+  const t=performance.now()
+  if(!samples.length)samples=[[t,localSample.loaded]]
+  if(t-samples.at(-1)[0]<300&&loaded<total)return
+  samples.push([t,loaded])
+  while(samples.length>2&&samples[1][0]<t-5500)samples.shift()
+  const [start,bytes]=samples[0],dt=t-start
+  const speed=dt>0?(loaded-bytes)*1000/dt:0
+  let rate=localSample.rate||0
+  if(dt>=800)rate=rate?rate*.75+Math.max(rate*.5,Math.min(rate*1.5,speed))*.25:speed
+  localSample={loaded,total,updatedAt:now,rate}
+ }
  drawTransfer()
+}
+function estimate(phase,sample){
+ const now=performance.now(),seconds=(sample.total-sample.loaded)/sample.rate
+ if(!eta||eta.phase!==phase)eta={phase,remaining:seconds,stamp:now}
+ if(now-eta.stamp>=950){
+  const predicted=Math.max(0,eta.remaining-(now-eta.stamp)/1000)
+  eta={phase,stamp:now,remaining:Math.min(predicted+3,Math.max(predicted-3,predicted*.6+seconds*.4))}
+ }
+ return transferTime(Math.max(1,eta.remaining))
+}
+function resumeRow(row,r){
+ const resume=make('button','继续上传'),remove=make('button','移除')
+ resume.disabled=remove.disabled=!!(request||transfer)
+ resume.onclick=()=>{
+  if(request||transfer)return
+  resumeFrom=r
+  target={id:r.projectId,folderId:r.folderId,label:projects.find(p=>p.id===r.projectId)?.title||'上次选择的项目和文件夹'}
+  $('local').value=''
+  chooseSource(true);uploadTab(true)
+  $('filename').value=r.title
+  $('uploadHint').textContent='已保存 '+sizeText(r.loaded)+'，请重新选择原视频。'
+  $('local').click()
+ }
+ remove.onclick=()=>safe(async()=>{
+  if(request||transfer)return
+  const result=await call('cancel_upload',{requestId:r.requestId})
+  if(result.state==='cancelled'){resumeFrom=undefined;syncForm();await uploads()}
+ },remove)
+ row.append(resume,remove)
 }
 function beginTransfer(r){
  if(!transfer){
+  clockStart=r.phase==='confirming'?null:performance.now()-Math.max(0,Date.now()-r.at)
+  eta=undefined;samples=[]
   clearInterval(transferClock);transferClock=setInterval(drawTransfer,1000)
   confirmStop=0
   $('activeName').textContent=r.title
@@ -1198,9 +1261,10 @@ function beginTransfer(r){
  }
  transfer=r;positionTransfer();syncForm();drawTransfer()
 }
-const statusText={completed:'已关联',unknown:'结果待核对，请先到分秒帧查看，避免重复上传',failed:'未完成',cancelled:'已取消'}
+const statusText={paused:'已暂停',completed:'已关联',unknown:'结果待核对，请先到分秒帧查看，避免重复上传',failed:'未完成',cancelled:'已取消'}
 function finishTransfer(r){
  clearInterval(transferClock);transfer=localSample=undefined
+ $('pauseUpload').hidden=true;receivingLocal=false
  positionTransfer()
  $('uploads').hidden=!r;$('stopUpload').hidden=$('transferInfo').hidden=$('meter').hidden=true
  $('dismiss').hidden=false;$('percent').textContent=''
@@ -1209,9 +1273,13 @@ function finishTransfer(r){
  syncForm();sendStatus()
 }
 $('dismiss').onclick=()=>{$('uploads').hidden=true}
+$('pauseUpload').onclick=()=>{
+ if(request&&receivingLocal){paused=true;event('cancel',{id:request})}
+}
 action('stopUpload',async()=>{
  const id=transfer.requestId
  if(transfer.phase==='uploading'&&confirmStop<Date.now()){confirmStop=Date.now()+5000;drawTransfer();return}
+ if(id===request&&receivingLocal&&['hashing','receiving'].includes(transfer.phase)){stopping=true;event('cancel',{id});return}
  const r=await call('cancel_upload',{requestId:id})
  if(id===request&&r.state==='missing')event('cancel',{id})
 })
@@ -1229,12 +1297,15 @@ async function uploads(){
    if(!$('login').hidden&&account)uploadTab(true)
   }
   else if(transfer&&!request)finishTransfer(uploadRows.find(r=>r.requestId===transfer.requestId))
-  const records=uploadRows.filter(r=>r.state!=='pending').slice(0,5)
+  const records=uploadRows.filter(r=>r.state==='paused'&&r.requestId!==request)
+  if(records.length)$('history').open=true
+  records.push(...uploadRows.filter(r=>!['pending','paused'].includes(r.state)).slice(0,5))
   $('history').hidden=!records.length
   $('records').replaceChildren(...records.map(r=>{
    const row=make('div','','row'),name=make('span',r.title,'grow truncate')
    name.title=r.title
    row.append(name,make('small',(r.bytes?sizeText(r.bytes)+' · ':'')+(statusText[r.state]||'待核对')))
+   if(r.state==='paused')resumeRow(row,r)
    return row
   }))
  }catch{
@@ -1248,9 +1319,11 @@ $('submit').onclick=()=>safe(async()=>{
  const title=$('filename').value.trim(),file=localMode?$('local').files[0]:null
  const v=!localMode&&source.find(v=>v.assetId===$('source').value)
  if(!title||(!file&&!v))throw Error('请重新选择视频')
- const id=request=crypto.randomUUID(),actor=account,at=Date.now()
+ if(resumeFrom&&(resumeFrom.projectId!==target.id||resumeFrom.folderId!==target.folderId||resumeFrom.title!==title||resumeFrom.total!==file?.size))throw Error('请从最近上传中选择原文件和原位置')
+ const id=request=resumeFrom?.requestId||crypto.randomUUID(),actor=account,at=Date.now()
+ receivingLocal=!!file;paused=stopping=false
  localSample={updatedAt:at,loaded:0,total:file?.size||0}
- beginTransfer({...localSample,title,at,requestId:id,phase:'receiving'})
+ beginTransfer({...localSample,title,at,requestId:id,phase:'confirming'})
  clearTimeout(poll);polling++;poll=setTimeout(uploads,800)
  let receipt
  try{
@@ -1259,14 +1332,21 @@ $('submit').onclick=()=>safe(async()=>{
   if(account===actor&&e.message!=='已取消'){
    try{
     receipt=await call('get_upload_status',{requestId:id})
-    if(receipt.state==='missing'||receipt.state==='pending')receipt=undefined
+    if(receipt.state==='missing')receipt=undefined
+    if(receipt?.state==='paused'&&stopping)receipt=await call('cancel_upload',{requestId:id})
    }catch{}
   }
-  if(receipt?.state!=='completed')throw e
+  if(receipt?.state==='paused')resumeFrom=receipt
+  if(paused&&!receipt)message('尚未保存首个分片，请重新上传。')
+  if(!paused&&!stopping&&!['completed','pending','cancelled'].includes(receipt?.state))throw e
  }finally{
   if(account===actor&&request===id){
    polling++;request=''
-   finishTransfer(receipt)
+   if(receipt?.state==='pending')beginTransfer(receipt)
+   else{
+    if(receipt?.state!=='paused')resumeFrom=undefined
+    finishTransfer(receipt)
+   }
    void uploads()
   }
  }
@@ -1312,7 +1392,7 @@ window.addEventListener('message',e=>{
    sources(d.action==='video'?d.selected:null)
    if(d.action==='video'&&!guest&&account)uploadTab(true)
    else if(!wasOpen&&account&&!guest&&!videos.length&&!request&&!transfer)guide()
-   if(!wasOpen&&!transfer)safe(refresh)
+   if(!wasOpen&&!transfer){safe(refresh);if(account&&!guest&&!request)void uploads()}
   }
   if(wasOpen&&!open){closePlayer(true);if(form.open)form.close();if(!account)guide()}
   if(open!==wasOpen)schedule()

@@ -2,6 +2,8 @@
 
 ## 分秒帧画布应用
 
+1.6.0 本地视频按 4 MiB 分片传输。先更新织序宿主，再安装配套服务与面板。分片在私有存储加密保留 24 小时，刷新后从最近上传中重选原文件。详见[断点续传说明](../native/mediatrack/README.md)。
+
 1.5.0 增加上传位置选择、按阶段显示的传输进度和最近记录。独立服务需包含同一源码版本的 `transfer.mjs`，宿主可通过 `upload-progress` 消息反馈本地文件进度。请按[插件说明](../native/mediatrack/README.md)核对受信服务、发行摘要和模拟测试。
 
 包 `@daoxialiuren/ordiweft-mediatrack` 使用 `xurunxin/ordiweft-plugins` 的 `npm-release.yml` 和 `npm-release` 环境。先将已验证的首次发行登记到 `repository/npm-releases.json`，再单独审核 `repository/npm-auto-release-requests.json` 中锁定 packageId、version、sha256 的请求。合入 main 后由工作流通过 OIDC 发布并提出目录更新。只改候选清单不会发布。npm 发布不会部署独立服务，也不会启用插件。

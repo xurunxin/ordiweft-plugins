@@ -1,17 +1,23 @@
 // Only persist numeric samples, never storage URLs, file bodies or headers.
 export function transferMeter(total,publish,now=Date.now){
- let phase='',last=0,loaded=0,rate=0
+ let phase='',last=0,loaded=0,rate=0,window=[]
  return (next,value=0)=>{
   const stamp=now()
   if(phase!==next){
-   phase=next;last=stamp;loaded=rate=0
+   phase=next;last=stamp;loaded=rate=0;window=[[stamp,0]]
    publish({phase,total,loaded,rate,updatedAt:stamp})
   }
   if(!Number.isSafeInteger(value)||value<=loaded||total&&value>total)return
   const ms=stamp-last
   if(ms<400&&value!==total)return
-  const sample=ms>0?(value-loaded)*1000/ms:0
-  rate=Math.round(rate?rate*.6+sample*.4:sample)
+  // Ignore connection setup for the provider estimate. Smooth a rolling
+  // window, not a single progress burst after a stalled PUT.
+  if(next==='uploading'&&!loaded&&ms>1200)window=[[stamp,value]]
+  while(window.length>1&&window[1][0]<stamp-6000)window.shift()
+  const [start,from]=window[0],duration=stamp-start
+  const sample=duration>0?(value-from)*1000/duration:0
+  if(duration>=400)rate=Math.round(rate?rate*.75+Math.min(rate*1.5,Math.max(rate*.5,sample))*.25:sample)
+  window.push([stamp,value])
   loaded=value;last=stamp
   publish({phase,total,loaded,rate,updatedAt:stamp})
  }
