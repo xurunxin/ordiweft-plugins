@@ -45,6 +45,7 @@ try{
   return route.abort()
  })
  let signed=true,guest=false,enabled=true,done=false,reply=''
+ let onboarding=false,linked=false
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url())})
  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,180))})
@@ -72,6 +73,20 @@ try{
     return r.fulfill({json:{revision:'link',guest:true,label:'审阅链接 · 只读'}})
    }
    if(op==='disconnect'){if(!guest)signed=false;guest=false}
+   if(op==='login'){
+    if(calls.filter(op=>op==='login').length===1)return r.fulfill({json:{qr:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4////fwAJ+wP+KobjigAAAABJRU5ErkJggg=='}})
+    return r.fulfill({json:{teams:[{id:'team',name:'示例团队'}]}})
+   }
+   if(op==='login_status'){
+    assert.equal(r.request().postDataJSON().teamId,'team')
+    signed=onboarding=true
+    return r.fulfill({json:{label:'示例团队 · 小周',revision:'again'}})
+   }
+   if(onboarding&&!guest){
+    if(op==='list_todos')return r.fulfill({json:{videos:linked?[{videoId:'v',title:'样片',projectId:'p'}]:[],items:[]}})
+    if(op==='list_assets')return r.fulfill({json:{items:[{video:true,id:'v',title:'样片'}]}})
+    if(op==='link_asset'||op==='unlink_asset')linked=op==='link_asset'
+   }
    if(op==='account'&&!signed)return r.fulfill({json:{}})
    if(guest)assert.ok(['list_todos','account','get_thread','set_todo_status','mark_read'].includes(op))
    if(op==='create_comment'){created=r.request().postDataJSON();return r.fulfill({json:{result:{id:'created'}}})}
@@ -96,7 +111,8 @@ try{
  await status.click()
  await ui.locator('body.dock .note').first().waitFor()
  const card=page.locator('.app-window')
- assert.match(await card.evaluate(el=>getComputedStyle(el).animationName),/dock-arrive/)
+ const settle=()=>card.evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished.catch(()=>{}))).then(()=>true))
+ await settle()
  assert.equal(await ui.locator('#transport').isVisible(),false)
  if(sample){
   await ui.locator('.note .entry').first().hover()
@@ -106,7 +122,10 @@ try{
  await page.getByRole('button',{name:/审阅待办，0 待办/}).waitFor()
  assert.match(await ui.locator('.note input').first().evaluate(el=>getComputedStyle(el).animationName),/check-on/)
  await page.emulateMedia({reducedMotion:'reduce'})
- assert.equal(await card.evaluate(el=>getComputedStyle(el).animationName),'none')
+ await page.getByLabel('展开完整视图').click()
+ assert.equal(await card.evaluate(el=>el.getAnimations().length),0)
+ await page.getByLabel('停靠待办').click()
+ assert.equal(await card.evaluate(el=>el.getAnimations().length),0)
  assert.equal(await page.locator('.progress circle:last-child').evaluate(el=>getComputedStyle(el).transitionProperty),'none')
  await ui.locator('.note input').first().uncheck()
  await page.getByRole('button',{name:/审阅待办，1 待办/}).waitFor()
@@ -116,6 +135,42 @@ try{
  await page.locator('.app-window.docked:not([inert])').waitFor()
  await page.getByRole('button',{name:'展开完整视图'}).click()
  await ui.locator('body:not(.dock) #transport').waitFor()
+ await settle()
+ const initial=await card.boundingBox()
+ const halfway=await card.evaluate(async el=>{
+  // Vite compresses 320ms into .32s in production.
+  el.style.setProperty('--t-slow','.32s')
+  el.querySelector('button[aria-label="最大化窗口"]').click()
+  await new Promise(requestAnimationFrame)
+  const motion=el.getAnimations().find(a=>a.id==='canvas-window-open')
+  el.style.removeProperty('--t-slow')
+  if(!motion||Number(motion.effect.getTiming().duration)!==320)throw Error('incorrect window zoom duration')
+  motion.pause()
+  motion.currentTime=Number(motion.effect.getTiming().duration)*.25
+  const width=el.getBoundingClientRect().width
+  motion.play()
+  return width
+ })
+ await settle()
+ assert.ok(initial.width<halfway&&halfway<(await card.boundingBox()).width)
+ await page.getByLabel('还原窗口').click()
+ await settle()
+ assert.deepEqual(await card.boundingBox(),initial)
+ const folding=await card.evaluate(async el=>{
+  el.querySelector('button[aria-label="最小化"]').click()
+  await new Promise(requestAnimationFrame)
+  const motion=el.getAnimations().find(a=>a.id==='canvas-window-close')
+  if(!motion||Number(motion.effect.getTiming().duration)<100)throw Error('missing minimize motion')
+  motion.pause()
+  motion.currentTime=Number(motion.effect.getTiming().duration)*.5
+  const rect=el.getBoundingClientRect()
+  motion.play()
+  return {width:rect.width,inert:el.inert}
+ })
+ assert.ok(folding.inert&&folding.width>0&&folding.width<initial.width)
+ await card.waitFor({state:'hidden'})
+ await page.getByRole('button',{name:'展开视图',exact:true}).click()
+ await settle()
  await page.getByLabel('停靠待办').click()
  await ui.locator('body.dock .note .time').first().click()
  await ui.locator('body:not(.dock) #transport').waitFor()
@@ -234,11 +289,44 @@ try{
  await ui.locator('#disconnect').click()
  await ui.locator('#uploadTab').waitFor()
  await ui.locator('#disconnect').click()
+ const add=page.getByRole('button',{name:'添加审阅',exact:true})
+ await add.waitFor()
+ await page.getByLabel('最小化').click()
+ await card.waitFor({state:'hidden'})
+ await add.click()
+ await ui.locator('#connect').click()
+ await ui.locator('#qr').waitFor()
+ await ui.getByText(/扫一扫/).waitFor()
+ await ui.locator('#backToGuide').click()
+ assert.equal(await ui.locator('#qr').getAttribute('src'),null)
+ await ui.locator('#connect').click()
+ await ui.getByText('选择团队').waitFor()
+ await ui.locator('#teams button').click()
+ await ui.locator('#signedAs').waitFor()
+ assert.match(await ui.locator('#signedAs').textContent(),/小周/)
+ await add.waitFor()
+ await ui.locator('#chooseVideo').click()
+ await ui.locator('#backToOptions').click()
+ await ui.locator('#chooseVideo').click()
+ await ui.locator('#files button').click()
+ await page.getByText('暂无批注').waitFor()
+ assert.ok(await add.isHidden())
+ await ui.locator('#unlink').click()
+ await add.waitFor()
+ await ui.locator('#guideDisconnect').click()
+ await ui.locator('#connect').waitFor()
  await ui.locator('#openLink').click()
+ await ui.locator('#importLink').click()
+ await ui.getByText('请先粘贴分秒帧审阅链接。').waitFor()
+ await ui.locator('#linkUrl').fill('https://example.org/')
+ await ui.locator('#importLink').click()
+ await ui.getByText(/请只粘贴/).waitFor()
  await ui.locator('#linkUrl').fill('https://mdl.ink/plain')
  await ui.locator('#importLink').click()
  await ui.locator('.guest .note').first().waitFor()
  assert.ok(!signed&&guest)
+ await status.waitFor()
+ assert.ok(await add.isHidden())
  enabled=false
  await page.evaluate(()=>window.dispatchEvent(new Event('canvas-apps-changed')))
  await page.locator('iframe').waitFor({state:'detached'})

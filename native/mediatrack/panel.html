@@ -14,8 +14,33 @@ nav{padding:3px;gap:0;background:var(--bg);border-radius:var(--r-full,99px);flex
 nav button{border-radius:inherit;padding:5px 12px;color:var(--muted);white-space:nowrap}
 nav button.on{color:var(--fg);background:var(--c-bg-3,#292929)}
 #account{font-weight:400}
-#login{margin:5vh auto 0}
-#linkForm{width:min(400px,90vw);padding:20px;color:var(--fg);background:var(--base);border:1px solid var(--line);border-radius:var(--r-lg,13px);box-shadow:var(--sh-2)}
+#login{width:min(100%,468px);margin:auto;padding:clamp(18px,5vw,32px);min-height:100dvh;display:grid;align-content:center;gap:16px}
+#login h2{font-size:21px;line-height:1.4;margin-bottom:5px}
+#login p,#linkForm p{line-height:1.7;font-size:13px}
+#options{display:grid;gap:10px}
+#options .choice{display:grid;grid-template-columns:24px 1fr 10px;align-items:center;gap:14px;height:auto;width:100%;text-align:left;padding:16px;white-space:normal;border:1px solid var(--line);border-radius:var(--r-lg);line-height:1.55}
+#options .choice:after{content:'';width:6px;height:6px;border-top:1.5px solid;border-right:1.5px solid;transform:rotate(45deg);color:var(--muted)}
+#options .choice:hover{border-color:var(--muted)}
+.choice svg{width:23px;fill:none;stroke:var(--accent);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.choice b{font-size:14px;font-weight:600}
+.choice small{display:block;margin-top:3px;font-weight:400}
+#login #signedAs{overflow-wrap:anywhere;color:var(--muted)}
+#scan{text-align:center}#teams{display:grid;gap:6px;margin:12px 0}
+#qr{display:block;margin:16px auto;max-width:100%;max-height:min(48vh,330px);border-radius:var(--r-md)}
+#linkForm{width:min(430px,94vw);padding:22px;color:var(--fg);background:var(--base);border:1px solid var(--line);border-radius:var(--r-lg,13px);box-shadow:var(--sh-2)}
+#linkForm input{width:100%}
+#linkForm .row{margin-top:16px;justify-content:flex-end}
+#linkForm #linkError:empty{display:none}
+main.picking>header{display:none}
+.picking #browse{width:min(100%,500px);margin:auto;padding:22px}
+.picking #files{margin-bottom:18px}
+.picking #files .ui-button{border-radius:var(--r-md);height:auto;white-space:normal;overflow-wrap:anywhere;padding:10px 12px}
+.picking #back:disabled{display:none}
+.picking #path{margin-bottom:6px}
+#browseHelp h3{font-size:18px}
+#newProject summary{color:var(--muted);cursor:pointer;margin:8px 0}
+#newProject[open] summary{margin-bottom:12px}
+#newProject summary:hover{color:var(--fg)}
 #linkForm::backdrop{background:#0009}
 #linkForm label{display:grid;gap:5px;margin:14px 0}
 #linkForm p{margin-top:6px}
@@ -49,7 +74,6 @@ nav button.on{color:var(--fg);background:var(--c-bg-3,#292929)}
  #disconnect:after,#switchLink:after{font-size:12px}
  #disconnect:after{content:"断开"}#switchLink:after{content:"链接"}
 }
-#login{padding:28px;text-align:center;display:grid;gap:14px;justify-items:center}#qr{max-width:100%;max-height:350px}
 main{height:100dvh;display:flex;flex-direction:column;min-height:0}
 header #account{font-size:12px;color:var(--muted);text-align:right}
 section{padding:16px;overflow:auto;min-height:0}
@@ -149,7 +173,7 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
  .mark.hot:after,.mark:hover:after{scale:1.18}
  .mark.span:after{scale:1}
  .mark.span.hot:after,.mark.span:hover:after{scale:1 1.18}
- #thread:not([hidden]),#editor:not([hidden]),#linkForm[open]{animation:reveal var(--t-reveal) var(--ease-reveal) backwards}
+ #thread:not([hidden]),#editor:not([hidden]),#linkForm[open],#options:not([hidden]),#scan:not([hidden]){animation:reveal var(--t-reveal) var(--ease-reveal) backwards}
  .compact #stage.peek{animation:reveal var(--t-reveal) var(--ease-reveal) backwards}
  .compact #stage.peek #picture{transition:opacity var(--t-fast) var(--ease)}
  .compact #stage.peek:not(.ready) #picture{opacity:0}
@@ -162,18 +186,39 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
 </style></head><body>
 <div id="message" hidden role="status"></div>
 <div id="login">
- <h2>连接分秒帧</h2>
- <button id="openLink" class="primary">通过审阅链接导入</button>
- <p class="muted">无需登录，支持有密码和无密码的审阅链接</p>
- <img id="qr" hidden alt="分秒帧登录二维码"><div id="teams"></div>
- <button id="connect">微信扫码登录</button>
+ <div id="intro">
+  <h2>添加审阅</h2>
+  <p class="muted">审阅意见会变成画布待办。点击一条待办，就能看到对应画面。</p>
+ </div>
+ <div id="options">
+  <button id="openLink" class="choice">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>
+   <span><b>粘贴审阅链接</b><small>收到别人发来的链接？无需登录，就能看视频和批注。</small></span>
+  </button>
+  <button id="connect" class="choice">
+   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4a1 1 0 0 1 1-1h4m8 0h4a1 1 0 0 1 1 1v4m0 8v4a1 1 0 0 1-1 1h-4m-8 0H4a1 1 0 0 1-1-1v-4M4 12h16"/></svg>
+   <span><b>微信扫码登录</b><small>从自己的项目选视频，也能上传视频、回复批注。</small></span>
+  </button>
+  <button id="chooseVideo" class="choice" hidden>
+   <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg>
+   <span><b>从分秒帧选择视频</b><small>打开项目，点选要审阅的视频，已有批注会自动导入。</small></span>
+  </button>
+  <div class="row" id="identity" hidden><small class="grow" id="signedAs"></small><button id="guideDisconnect">断开账号</button></div>
+ </div>
+ <div id="scan" hidden>
+  <h2 id="scanTitle">微信扫码登录分秒帧</h2>
+  <p id="scanHint" class="muted" role="status"></p>
+  <img id="qr" hidden alt="分秒帧登录二维码"><div id="teams"></div>
+  <button id="backToGuide">返回</button><button id="retryLogin">重新获取二维码</button>
+ </div>
 </div>
-<dialog id="linkForm">
- <h3>导入审阅链接</h3><p class="muted">只读查看视频、批注和回复。勾选待办只会更新当前画布。</p>
- <label>分秒帧审阅链接<input id="linkUrl" type="url" placeholder="https://mdl.ink/…" autocomplete="off" maxlength="2048"></label>
+<dialog id="linkForm" aria-labelledby="linkTitle">
+ <h3 id="linkTitle">粘贴审阅链接</h3><p class="muted">复制对方发来的分秒帧审阅链接，粘贴到下方。如果没有链接，请对方在分秒帧里分享审阅。</p>
+ <label>审阅链接<input id="linkUrl" type="url" placeholder="https://mdl.ink/…" autocomplete="off" maxlength="2048" spellcheck="false"></label>
  <label>访问密码（选填）<input type="password" id="linkPassword" placeholder="无密码请留空" autocomplete="off" maxlength="128"></label>
  <p id="linkError" role="alert"></p>
- <div class="row"><small class="grow">链接和密码由服务端加密保存</small><button id="cancelLink">取消</button><button class="primary" id="importLink">导入审阅</button></div>
+ <small>可查看视频和批注，勾选待办只影响这张画布。链接和密码会加密保存。</small>
+ <div class="row"><button id="cancelLink">取消</button><button class="primary" id="importLink">导入审阅</button></div>
 </dialog>
 <main hidden>
  <header><nav><button id="reviewsTab">审阅</button><button id="compactTab" title="精简待办">待办</button></nav><button id="browseTab">项目与视频</button><button id="uploadTab">上传视频</button><strong id="account" class="grow"></strong><button id="switchLink" title="导入审阅链接">审阅链接</button><button id="refresh" title="刷新"></button><button id="disconnect">断开账号</button></header>
@@ -216,9 +261,15 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
   </article>
  </section>
  <section id="browse" hidden>
- <div class="row"><input id="projectName" class="grow" placeholder="新项目名称" maxlength="100"><button id="create">创建项目</button></div>
+ <div id="browseHelp" hidden>
+  <div class="row"><h3 class="grow">从分秒帧选择视频</h3><button id="backToOptions">返回</button></div>
+  <div class="row"><label for="project">1. 选择视频所在的项目</label></div>
+ </div>
  <div class="row"><select id="project" aria-label="项目" class="grow"></select><button id="back">上一级</button></div>
- <p id="path" class="muted"></p><div id="files"></div></section>
+ <div class="row" id="pickHelp" hidden><span class="grow">2. 点击视频，导入审阅意见</span><button id="firstUpload">上传新视频</button></div>
+ <p id="path" class="muted"></p><div id="files"></div>
+ <details id="newProject"><summary>新建项目</summary><div class="row"><input id="projectName" class="grow" placeholder="新项目名称" maxlength="100"><button id="create">创建项目</button></div></details>
+ </section>
  <section id="upload" hidden>
  <div class="row"><strong id="destination" class="grow"></strong><button id="choose">选择项目和文件夹</button></div>
  <div class="row"><select class="grow" id="source" aria-label="画布视频"></select></div>
@@ -237,7 +288,7 @@ for(const el of document.querySelectorAll('input:not([type]),input[type=url],inp
 const make=(tag,text,cls='')=>{const e=document.createElement(tag);e.textContent=text;e.className=cls;return e}
 const button=(label,fn,cls='')=>{const b=make('button',label,cls||'ui-button ui-button--sm');b.onclick=()=>safe(fn,b);return b}
 function message(text=''){$('message').textContent=text;$('message').hidden=!text}
-function event(type,data){port.postMessage({type,...data,...(type==='hud'?{videoAction:!guest}:{})})}
+function event(type,data){port.postMessage({type,...data,...(type==='hud'?{videoAction:!!account&&!guest}:{})})}
 const calls=new Map(),drafts=new Map()
 let guest=false,compact=false,docked=false,peek,hoverTimer,hoverClose
 let savedFilter='all'
@@ -267,6 +318,8 @@ async function safe(fn,b){
 const action=(id,fn)=>{$(id).onclick=()=>safe(fn,$(id))}
 $('message').onclick=()=>message()
 function tab(name){
+ $('login').hidden=true;document.querySelector('main').hidden=false
+ document.querySelector('main').classList.toggle('picking',name==='browse'&&!videos.length)
  const simple=name==='compact'
  if(simple&&editing)throw Error('请先发送或取消当前批注')
  if(simple&&!playing&&session){
@@ -280,27 +333,62 @@ function tab(name){
   $(key).hidden=key!==name;$(id).classList.toggle('on',!compact&&key===name)
  }
 }
+let loginAttempt=0
+function stopLogin(){
+ loginAttempt++;clearTimeout(loginTimer)
+ $('teams').replaceChildren();$('qr').hidden=true;$('qr').removeAttribute('src')
+}
+function guide(){
+ stopLogin()
+ if(docked){setDock(false);event('expand',{})}
+ $('scan').hidden=true;$('intro').hidden=$('options').hidden=false
+ $('connect').hidden=!!account;$('identity').hidden=$('chooseVideo').hidden=!account
+ $('signedAs').textContent=account?'已登录 · '+$('account').textContent:''
+ $('login').hidden=false;document.querySelector('main').hidden=true
+ sendStatus()
+}
 function clearAccount(){
- clearTimeout(timer);clearTimeout(poll);clearTimeout(loginTimer)
+ clearTimeout(timer);clearTimeout(poll)
  closePlayer();edit(false);account='';guest=busy=aggregate=false;document.body.classList.remove('guest');$('filter').value='all';notes=[];videos=[];thread=null;projects=[];path=[];selected='';drafts.clear();request=''
  for(const id of ['notes','replies','videos','files','uploads','teams','project'])$(id).replaceChildren()
- $('draft').value='';$('thread').hidden=true;$('qr').hidden=true;$('qr').removeAttribute('src')
- if(docked){setDock(false);event('expand',{})}
- $('login').hidden=false;document.querySelector('main').hidden=true;event('hud',{label:'',progress:null})
+ $('draft').value='';$('thread').hidden=true
+ guide()
 }
-async function login(start,teamId){
- clearTimeout(loginTimer)
- const v=await call(start?'login':'login_status',teamId?{teamId}:{})
+async function login(start,teamId,attempt=loginAttempt){
+ if(start){
+  stopLogin();attempt=loginAttempt
+  $('intro').hidden=$('options').hidden=true;$('scan').hidden=false
+  $('scanTitle').textContent='微信扫码登录分秒帧'
+  $('scanHint').textContent='正在获取二维码…'
+ }
+ $('retryLogin').disabled=true
+ let v
+ try{
+  v=await call(start?'login':'login_status',teamId?{teamId}:{})
+ }catch(e){
+  if(attempt!==loginAttempt)return
+  $('qr').hidden=true;$('scanHint').textContent=e.message
+  return
+ }finally{if(attempt===loginAttempt)$('retryLogin').disabled=false}
+ if(attempt!==loginAttempt)return
  if(v.revision)return connected(v)
  if(v.teams?.length){
-  $('teams').replaceChildren(...v.teams.map(t=>button(t.name,()=>login(false,String(t.id)))));return
+  $('qr').hidden=true;$('scanTitle').textContent='选择团队'
+  $('scanHint').textContent='请选择视频所在的分秒帧团队。'
+  $('teams').replaceChildren(...v.teams.map(t=>button(t.name,async()=>{
+   $('teams').replaceChildren();$('scanHint').textContent='正在进入团队…'
+   await login(false,String(t.id))
+  })));return
  }
- if(v.qr){$('qr').src='data:image/png;base64,'+v.qr;$('qr').hidden=false}
- else message('正在等待分秒帧网页登录…')
- loginTimer=setTimeout(()=>safe(()=>login(false)),2500)
+ if(v.qr){
+  $('qr').src='data:image/png;base64,'+v.qr;$('qr').hidden=false
+  $('scanHint').textContent='打开手机微信，点右上角「+」里的「扫一扫」，扫描下方二维码并在手机上确认。'
+ }else if($('qr').hidden)$('scanHint').textContent='等待分秒帧确认登录…'
+ loginTimer=setTimeout(()=>safe(()=>login(false,undefined,attempt)),2500)
 }
 async function connected(v){
- if(!v.revision)return
+ if(!v.revision){guide();return}
+ stopLogin()
  guest=!!v.guest;document.body.classList.toggle('guest',guest)
  $('disconnect').textContent=guest?'断开链接':'断开账号'
  $('disconnect').ariaLabel=$('disconnect').textContent
@@ -321,7 +409,13 @@ action('cancelLink',()=>form.close())
 form.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('importLink').click()}
 action('importLink',async()=>{
  const url=$('linkUrl').value.trim(),password=$('linkPassword').value
+ if(!url){$('linkError').textContent='请先粘贴分秒帧审阅链接。';$('linkUrl').focus();return}
+ if(!/^https:\/\/(?:mdl\.ink\/|app\.mediatrack\.cn\/reviews\/)\S+$/i.test(url)){
+  $('linkError').textContent='请只粘贴以 https://mdl.ink/ 或 https://app.mediatrack.cn/reviews/ 开头的审阅链接，密码填在下一栏。'
+  $('linkUrl').select();return
+ }
  $('cancelLink').disabled=true;$('linkError').textContent=''
+ $('importLink').textContent='正在导入…'
  try{
   if(session)closePlayer(true)
   const v=await call('import_review',password?{url,password}:{url})
@@ -330,25 +424,46 @@ action('importLink',async()=>{
   if(!form.open)throw e
   $('linkError').textContent=e.message
   if(e.message.includes('密码'))$('linkPassword').focus()
- }finally{$('cancelLink').disabled=false}
+ }finally{$('cancelLink').disabled=false;$('importLink').textContent='导入审阅'}
 })
 action('connect',()=>login(true))
-action('disconnect',async()=>{closePlayer();await call('disconnect');clearAccount();await connected(await call('account'))})
+action('retryLogin',()=>login(true))
+action('backToGuide',guide)
+action('chooseVideo',browse)
+action('backToOptions',guide)
+action('firstUpload',uploadTab)
+async function disconnect(){closePlayer();await call('disconnect');clearAccount();await connected(await call('account'))}
+action('disconnect',disconnect);action('guideDisconnect',disconnect)
 action('refresh',()=>refresh())
 action('compactTab',()=>{tab('compact');render(false)})
 action('reviewsTab',()=>{tab('review');return refresh()})
-async function browse(){
- tab('browse');projects=(await call('list_projects')).items
+async function browse(preferred){
+ $('browseHelp').hidden=!!videos.length
+ $('files').replaceChildren();$('project').replaceChildren();$('path').textContent='正在读取项目…'
+ $('pickHelp').hidden=true;$('newProject').open=false
+ const actor=account
+ tab('browse')
+ let result
+ try{result=await call('list_projects')}catch(e){$('path').textContent='项目读取失败，请返回后重试。';throw e}
+ if(actor!==account)return
+ projects=result.items
  $('project').replaceChildren(...projects.map(p=>new Option(p.title,p.id)))
+ if(preferred&&projects.some(p=>p.id===preferred))$('project').value=preferred
+ $('newProject').open=!projects.length
+ $('pickHelp').hidden=!!videos.length||!projects.length
  await folder([])
 }
 async function folder(next){
  const projectId=$('project').value
  path=next;$('path').textContent=path.map(f=>f.title).join(' / ')||'项目根目录'
  $('files').replaceChildren();$('back').disabled=!path.length
- if(!projectId)return message('请先创建项目')
- const result=await call('list_assets',{projectId,...(path.length?{folderId:path.at(-1).id}:{})})
+ if(!projectId){$('path').textContent='还没有项目。请在下方填写项目名称，创建后就可以上传视频。';return}
+ $('files').append(make('p','正在读取视频…','muted'))
+ let result
+ try{result=await call('list_assets',{projectId,...(path.length?{folderId:path.at(-1).id}:{})})}
+ catch(e){if(next===path)$('files').replaceChildren(button('读取失败，点此重试',()=>folder(next)));throw e}
  if(projectId!==$('project').value||next!==path)return
+ $('files').replaceChildren()
  for(const f of result.items){
   if(f.folder)$('files').append(button('▸ '+f.title,()=>folder([...path,f])))
   else if(f.video)$('files').append(button('关联视频 · '+f.title,async()=>{
@@ -362,7 +477,7 @@ $('project').onchange=()=>safe(()=>folder([]))
 action('back',()=>folder(path.slice(0,-1)))
 action('create',async()=>{
  const title=$('projectName').value.trim();if(!title)throw Error('请填写项目名称')
- const v=await call('create_project',{title});$('projectName').value='';await browse()
+ const v=await call('create_project',{title});$('projectName').value='';await browse(v.result?.id)
  $('project').value=v.result.id;await folder([])
 })
 const movie=$('movie'),ink=$('ink'),stage=$('stage')
@@ -713,7 +828,10 @@ function noteText(n){
 }
 function sendStatus(){
  const done=notes.filter(n=>n.done).length,total=notes.length
- const label=(total-done)+' 待办 · '+notes.filter(n=>n.unread).length+' 未读'+(request?' · 上传中':'')
+ if(!guest&&!videos.length&&!request){
+  event('hud',{addLabel:'添加审阅',label:'添加审阅',progress:null});return
+ }
+ const label=(total?(total-done)+' 待办 · '+notes.filter(n=>n.unread).length+' 未读':'暂无批注')+(request?' · 上传中':'')
  event('hud',{label,progress:total&&!editing&&!request?{title:'审阅待办',done,total}:null})
 }
 function updateCount(all){
@@ -825,6 +943,7 @@ async function refresh(preserveRows=false){
   if(account!==actor)return
   if((peek||preserveRows)&&!r.partial&&JSON.stringify([notes,videos])===JSON.stringify([r.items,r.videos]))return
   notes=r.items;videos=r.videos;failures=0
+  if(videos.length&&!$('login').hidden)tab('review')
   if(r.partial)message('部分视频已不可见或同步失败，请核对权限。')
   if(!videos.some(v=>v.videoId===selected)&&!(aggregate&&videos.length>1)){closePlayer();edit(false);aggregate=false;selected=videos[0]?.videoId||'';thread=null;$('thread').hidden=true}
   if(thread){
@@ -833,6 +952,7 @@ async function refresh(preserveRows=false){
    else if(open&&next.marker!==lastThread)await showThread(next,true)
   }
   render()
+  if(!guest&&!videos.length&&!request&&!$('review').hidden&&!r.partial)guide()
  }catch(e){
   if(actor!==account)return
   if(guest){closePlayer();videos=[];notes=[];thread=null;$('thread').hidden=true;$('replies').replaceChildren();render(false)}
@@ -898,9 +1018,20 @@ window.addEventListener('message',e=>{
    setDock(false);tab('review')
    if(open&&d.action==='expand')render()
   }
-  if(!started){started=true;safe(async()=>connected(await call('account')))}
-  if(open){sources(d.action==='video'?d.selected:null);if(d.action==='video'&&!guest&&account)uploadTab();if(!wasOpen)safe(refresh)}
- if(wasOpen&&!open){closePlayer(true);if(form.open)form.close()}
+  if(!started){
+   started=true
+   safe(async()=>{
+    try{await connected(await call('account'))}
+    catch(e){if(!account){started=false;guide()}throw e}
+   })
+  }
+  if(open){
+   sources(d.action==='video'?d.selected:null)
+   if(d.action==='video'&&!guest&&account)uploadTab()
+   else if(!wasOpen&&account&&!guest&&!videos.length&&!request)guide()
+   if(!wasOpen)safe(refresh)
+  }
+  if(wasOpen&&!open){closePlayer(true);if(form.open)form.close();if(!account)guide()}
   if(open!==wasOpen)schedule()
  }
 })
