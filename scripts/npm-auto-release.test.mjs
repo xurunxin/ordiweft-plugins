@@ -35,6 +35,15 @@ test('excludes all unfinished TTS packages, not the distinct SeedAudio package',
   const seed = {...candidate,npmPackage:'@daoxialiuren/ordiweft-doubao-audio'}
   assert.deepEqual(plan([request],[seed],[{...seed,version:'1.0.0'}]),[seed])
 })
+test('MediaTrack requires a catalogued predecessor and explicit matching approval', () => {
+  const mt = {...candidate,packageId:'ordiweft-migrations/mediatrack',npmPackage:'@daoxialiuren/ordiweft-mediatrack',version:'1.5.0'}
+  const before = {...mt,version:'1.4.1'}
+  const approval = {packageId:mt.packageId,version:mt.version,sha256:mt.sha256}
+  assert.deepEqual(plan([], [mt], [before]), [])
+  assert.throws(() => plan([approval],[mt],[]), /manual onboarding/)
+  assert.deepEqual(plan([approval],[mt],[before]), [mt])
+})
+
 test('catalogued versions and withdrawals never republish or resurrect', () => {
   assert.deepEqual(plan([request],[candidate],[old,candidate]), [])
   assert.deepEqual(plan([request],[candidate],[old,{...candidate,withdrawn:true}]), [])

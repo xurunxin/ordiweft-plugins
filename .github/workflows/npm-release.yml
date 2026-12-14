@@ -31,6 +31,7 @@ on:
           - ordiweft-migrations/comfyui
           - ordiweft-migrations/higgsfield
           - ordiweft-migrations/apimart
+          - ordiweft-migrations/mediatrack
           - ordiweft-migrations/volcengine
           - ordiweft-migrations/minimax
       version:
