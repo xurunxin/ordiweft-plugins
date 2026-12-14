@@ -2,6 +2,7 @@ import {createHash} from 'node:crypto'
 import {mkdtemp,rm} from 'node:fs/promises'
 import {createWriteStream} from 'node:fs'
 import {pipeline} from 'node:stream/promises'
+import {transferMeter} from './transfer.mjs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {newComment} from './annotations.mjs'
@@ -144,18 +145,29 @@ export class ReviewService {
      this.active.set(operation,ctrl)
      input.signal?.addEventListener('abort',()=>ctrl.abort(),{once:true})
      try{
-      let bytes=0,last=0
+      if(input.signal?.aborted)ctrl.abort()
+      ctrl.signal.throwIfAborted()
+      let bytes=0
+      const total=Number(stream.headers?.['content-length']||0)
+      if(!Number.isSafeInteger(total)||total<0||total>4*1024**3)return save({state:'failed',error:'请选择不超过 4 GiB 的视频'})
+      const receive=transferMeter(total,sample=>save({...sample,bytes}))
+      receive('receiving')
       const hash=createHash('sha256')
       stream.on('data',chunk=>{
        hash.update(chunk);bytes+=chunk.length
        if(bytes>4*1024**3)ctrl.abort()
-       if(Date.now()-last>500){last=Date.now();save({bytes,phase:'receiving'})}
+       receive('receiving',bytes)
       })
       await pipeline(stream,createWriteStream(path,{flags:'wx',mode:0o600}),{signal:ctrl.signal})
-      if(!bytes||a.assetId&&hash.digest('hex')!==a.sha256)throw Error('mismatch')
-      save({bytes,phase:'uploading'})
-      const video=await remote.upload(a,path,ctrl.signal,guard)
+      if(!bytes||total&&total!==bytes||a.assetId&&hash.digest('hex')!==a.sha256)throw Error('mismatch')
+      const report=transferMeter(bytes,sample=>save({...sample,bytes}))
+      report('preparing')
+      const video=await remote.upload(a,path,ctrl.signal,guard,report)
+      report('binding')
       result=await bind(video.id,video.title,a.assetId,a.nodeId)
+     }catch(e){
+      if(ctrl.signal.aborted&&!dispatched)return save({state:'cancelled'})
+      throw e
      }finally{this.active.delete(operation);await rm(dir,{recursive:true,force:true})}
      break
     }

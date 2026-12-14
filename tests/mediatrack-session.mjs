@@ -38,13 +38,23 @@ const accounts=new Accounts(db,{async newContext(options){
     reply:(id,{text})=>{localStorage.setItem('reply',text);return {id:'r'}},
     getCommentReplies:()=>[{id:'r',text:localStorage.getItem('reply')}]
    }
-   document.querySelector('input').onchange=e=>{
+   document.querySelector('input').onchange=async e=>{
     const f=e.target.files[0]
+    for(const i of [1,1,2])await new Promise(resolve=>{
+     const xhr=new XMLHttpRequest()
+     xhr.open('PUT','/part?partNumber='+i)
+     xhr.onload=resolve
+     const part=i===1?f.slice(0,4):f.slice(4)
+     xhr.send(part)
+     // Intercepted requests never reach a socket.
+     xhr.upload.dispatchEvent(new ProgressEvent('progress',{loaded:part.size,total:part.size,lengthComputable:true}))
+    })
     localStorage.setItem('videos',JSON.stringify([{id:'v',title:f.name,size:f.size,type:0,project_id:'p'}]))
    }
    if(location.pathname.includes('projects'))fetch('/v4/assets/folder/children')
   `})
   assert.equal(target.origin,'https://app.mediatrack.cn')
+  if(target.pathname==='/part')return route.fulfill({body:'ok'})
   if(target.pathname.includes('children'))return route.fulfill({json:[]})
   if(target.pathname==='/player/v')return route.fulfill({contentType:'text/html',body:'<video muted src="/sample.webm"></video>'})
   if(target.pathname==='/sample.webm')return serveVideo(route)
@@ -120,8 +130,12 @@ try{
  assert.equal(projects.length,71)
  assert.equal(projects[70].id,'p70')
  assert.equal((await call('create_project',{title:'test'})).result.id,'new')
+ const phases=[]
+ const put=db.put.bind(db)
+ db.put=(table,k,row)=>{if(table==='receipt'&&row.op==='upload_video')phases.push(row.phase);return put(table,k,row)}
  const upload=await call('upload_video',{projectId:'p',title:'clip.mp4'},Readable.from([Buffer.from('synthetic')]))
  assert.equal(upload.state,'completed',JSON.stringify(upload))
+ assert.deepEqual([...new Set(phases)],['receiving','preparing','uploading','checking','binding'])
  const assets=await call('list_assets',{projectId:'p'})
  assert.deepEqual(assets.items.map(a=>a.id),['other','v'])
  assert.equal(assets.items[0].video,true)

@@ -138,7 +138,6 @@ article{border-left:1px solid var(--line)}
 #review .time:hover{background:transparent;text-decoration:underline}
 #review .note.current .time{color:var(--fg)}
 #review .note input{margin:0 3px 0 0}
-#uploads:empty{display:none}
 @media(max-width:720px){
  #review{grid-template-columns:1fr;grid-template-rows:auto minmax(160px,1fr);overflow:auto}
  #stage{height:clamp(145px,50vw,35vh);flex:none}
@@ -151,11 +150,65 @@ article{border-left:1px solid var(--line)}
  #thread{max-height:65%}article{min-height:230px}
 }
 #message{padding:8px 16px;background:var(--base);overflow-wrap:anywhere}
-#browse .row,#upload .row{margin-bottom:12px}
-#files button{display:block;text-align:left;width:100%;margin-bottom:5px}
-#uploads{max-height:128px;overflow:auto;padding:0 15px}
-#uploads .row{padding:6px 0;border-top:1px solid var(--line)}
-#uploads small{overflow-wrap:anywhere}#account{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#browse,#upload{width:min(100%,610px);margin:0 auto;flex:1;padding:clamp(16px,5vw,40px) clamp(16px,4vw,28px)}
+#browse .row{margin-bottom:12px}
+#files{margin:8px 0 18px}
+#files button{display:flex;text-align:left;justify-content:space-between;width:100%;height:auto;padding:10px;white-space:normal;overflow-wrap:anywhere}
+#files small{flex:none;color:var(--accent)}
+#account,.truncate{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#upload h2,#browse h3{font-size:18px;font-weight:600}
+#uploadFields{display:grid;gap:20px;border:0;margin:22px 0 16px;padding:0;min-width:0}
+#uploadFields>div{display:grid;gap:8px;min-width:0}
+#uploadFields nav{width:fit-content}
+#uploadFields select,#project,#filename{width:100%;height:38px;padding-inline:11px}
+#uploadFields button[aria-pressed=true]{background:var(--c-bg-3,#292929);color:var(--fg)}
+#upload #choose,#upload #pickFile{width:100%;height:auto;min-height:44px;border:1px solid var(--line);border-radius:var(--r-md,9px);text-align:left;padding:10px 12px;gap:10px}
+header .ui-button.on{background:var(--c-bg-3,#292929);color:var(--fg)}
+#upload #pickFile{min-height:68px;border-style:dashed}
+#upload :is(#choose,#pickFile):hover{border-color:var(--accent)}
+#upload svg{width:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.6;stroke-linejoin:round;stroke-linecap:round}
+#upload #choose span,#pickFile span{white-space:normal;overflow-wrap:anywhere}
+#upload :is(#choose,#pickFile) small{color:var(--accent);flex:none}
+#upload #submit{height:36px;padding-inline:18px}
+#submit:disabled{cursor:default}
+#uploadHint{min-width:140px}
+#history{margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+#history summary{cursor:pointer;color:var(--muted);margin-bottom:8px}
+#history .row{padding:6px 0}
+#history small{max-width:65%;text-align:right}
+#uploads{flex:none;border-top:1px solid var(--line);padding:10px 18px;background:var(--base);font-variant-numeric:tabular-nums}
+#transferInfo{gap:6px 14px}
+#transferInfo small{white-space:nowrap}
+#meter{height:5px;overflow:hidden;border-radius:9px;background:var(--c-bg-3,#333);margin:7px 0 9px}
+#meter i{display:block;height:100%;background:var(--accent);border-radius:inherit;transition:width .28s ease-out}
+#meter:not([aria-valuenow]) i{width:32%;animation:transit 1.8s ease-in-out infinite alternate}
+#upload.active{display:flex;flex-direction:column}
+#upload.active>:is(#uploadIntro,#uploadFields,#uploadAction){display:none}
+#uploadProgress{margin:auto 0;padding:12px 0 36px}
+#uploadProgress h2{overflow-wrap:anywhere;font-size:20px}
+#uploadProgress>p{margin-top:5px;overflow-wrap:anywhere}
+#steps{display:flex;align-items:center;gap:10px;margin:26px 0;color:var(--muted);font-size:12px}
+#steps span{display:flex;align-items:center;gap:6px}
+#steps span:before{content:attr(data-step);display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--c-bg-3,#303030)}
+#steps .past:before{content:'✓';color:var(--accent)}
+#steps .now{color:var(--fg);font-weight:600}
+#steps .now:before{color:var(--bg);background:var(--accent)}
+#steps i{height:1px;background:var(--line);flex:1}
+#uploadProgress #uploads{padding:0;border:0;display:flex;flex-direction:column}
+#uploadProgress #uploads>.row:first-child{display:contents}
+#uploadProgress #phase{font-size:14px;line-height:30px}
+#uploadProgress #percent{align-self:flex-end;font-size:21px;line-height:30px;margin-top:-30px}
+#uploadProgress #transferName{display:none}
+#uploadProgress #meter{height:7px;margin:10px 0}
+#uploadProgress #stopUpload{order:3;align-self:flex-end;margin-top:16px}
+#uploadProgress #speed{color:var(--fg);font-weight:600}
+#uploadProgress #transferInfo{min-height:22px}
+#uploadProgress #estimate:empty{display:none}
+#elapsed{margin-left:auto}
+@media(max-width:440px){#steps{gap:4px}#steps span{gap:4px}#transferInfo{gap:4px 10px}}
+@keyframes transit{to{transform:translateX(212%)}}
+@media(prefers-reduced-motion:reduce){#meter i,#meter:not([aria-valuenow]) i{animation:none;transition:none}}
+.empty{padding:26px 16px;text-align:center;display:grid;gap:6px;justify-items:center}
 input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17px;height:17px}
 .dock main>header,.dock #uploads,.dock #summary,.dock .note .row:last-child,.dock .note .badge{display:none}
 .dock .filebar{padding:0 10px;min-height:36px;background:var(--base)}
@@ -271,6 +324,7 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
   </article>
  </section>
  <section id="browse" hidden>
+ <div class="row" id="locationBar" hidden><h3 class="grow">选择上传位置</h3><button id="returnUpload">返回</button><button id="useFolder" class="primary">上传到此处</button></div>
  <div id="browseHelp" hidden>
   <div class="row"><h3 class="grow">从分秒帧选择视频</h3><button id="backToOptions">返回</button></div>
   <div class="row"><label for="project">1. 选择视频所在的项目</label></div>
@@ -281,12 +335,29 @@ input[type=checkbox]{cursor:pointer;accent-color:var(--c-primary,#eee);width:17p
  <details id="newProject"><summary>新建项目</summary><div class="row"><input id="projectName" class="grow" placeholder="新项目名称" maxlength="100"><button id="create">创建项目</button></div></details>
  </section>
  <section id="upload" hidden>
- <div class="row"><strong id="destination" class="grow"></strong><button id="choose">选择项目和文件夹</button></div>
- <div class="row"><select class="grow" id="source" aria-label="画布视频"></select></div>
- <div class="row"><input type="file" id="local" accept="video/*" hidden><button id="pickFile">选择本地视频</button><small id="localName">尚未选择</small></div>
- <div class="row"><input class="grow" id="filename" placeholder="视频名称（含扩展名）"><button class="primary" id="submit">上传并关联</button></div>
- <p class="muted">单文件最大 4 GiB。上传完成后自动关联到当前画布。</p></section>
- <footer id="uploads"></footer>
+ <div id="uploadIntro"><h2>上传视频</h2><p class="muted">上传到分秒帧后，视频和审阅意见会自动关联到这张画布。</p></div>
+ <div id="uploadProgress" hidden>
+  <h2 id="activeName"></h2><p id="activeDestination" class="muted"></p>
+  <div id="steps"><span data-step="1">传到织序</span><i></i><span data-step="2">传到分秒帧</span><i></i><span data-step="3">关联画布</span></div>
+  <div id="progressSlot"></div>
+  <p class="muted">可以收起窗口继续工作。请保持这张画布打开。</p>
+ </div>
+ <fieldset id="uploadFields">
+  <div><label for="choose">上传位置</label>
+   <button id="choose"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6Q3 4 5 4H10L13 7H19Q21 7 21 9V18Q21 20 19 20H5Q3 20 3 18ZM3 10H21"/></svg><span id="destination" class="grow"></span><small>选择位置</small></button></div>
+  <div><nav aria-label="视频来源"><button id="fromCanvas">画布视频</button><button id="fromLocal">本地文件</button></nav>
+   <select id="source" aria-label="画布视频"></select>
+   <input type="file" id="local" accept="video/*" hidden>
+   <button id="pickFile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3M6 9L12 3 18 9M3 15V20H21V15"/></svg><span class="grow" id="localName"></span><small id="localSize"></small></button></div>
+  <div><label for="filename">在分秒帧中显示的文件名</label><input id="filename" maxlength="160" placeholder="选择视频后自动填写"></div>
+ </fieldset>
+ <div class="row" id="uploadAction"><small id="uploadHint" class="grow" aria-live="polite"></small><button class="primary" id="submit">上传并关联</button></div>
+ <details id="history" hidden><summary>最近上传</summary><div id="records"></div></details></section>
+ <footer id="uploads" hidden>
+  <div class="row"><strong id="phase" role="status"></strong><span id="transferName" class="grow truncate"></span><b id="percent"></b><button id="stopUpload">取消上传</button><button id="dismiss">知道了</button></div>
+  <div id="meter" role="progressbar" aria-label="当前阶段进度"><i></i></div>
+  <div class="row" id="transferInfo"><small id="volume"></small><small id="speed"></small><small id="estimate" class="grow"></small><small id="elapsed"></small></div>
+ </footer>
 </main>
 <script>
 'use strict'
@@ -317,8 +388,8 @@ let port,account='',open=false,started=false,timer,poll,loginTimer,projects=[],p
 function call(op,args={},file,id=crypto.randomUUID()){
  return new Promise((resolve,reject)=>{
   const timeout=setTimeout(()=>{calls.delete(id);event('cancel',{id});reject(Error('请求超时，请核对原操作。'))},op==='upload_video'?600000:60000)
-  calls.set(id,{account,resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}})
-  event('call',{op,args,account,file,id})
+  calls.set(id,{account,op,resolve:v=>{clearTimeout(timeout);resolve(v)},reject:e=>{clearTimeout(timeout);reject(e)}})
+  event('call',{op,args,account,file,id,progress:!!file})
  })
 }
 async function safe(fn,b){
@@ -342,6 +413,7 @@ function tab(name){
  for(const [key,id] of [['review','reviewsTab'],['browse','browseTab'],['upload','uploadTab']]){
   $(key).hidden=key!==name;$(id).classList.toggle('on',!compact&&key===name)
  }
+ positionTransfer()
 }
 let loginAttempt=0
 function stopLogin(){
@@ -361,7 +433,8 @@ function guide(){
 function clearAccount(){
  clearTimeout(timer);clearTimeout(poll)
  closePlayer();edit(false);account='';guest=busy=aggregate=false;document.body.classList.remove('guest');$('filter').value='all';notes=[];videos=[];thread=null;projects=[];path=[];selected='';drafts.clear();request=''
- for(const id of ['notes','replies','videos','files','uploads','teams','project'])$(id).replaceChildren()
+ resetTransfer()
+ for(const id of ['notes','replies','videos','files','records','teams','project'])$(id).replaceChildren()
  $('draft').value='';$('thread').hidden=true
  guide()
 }
@@ -421,11 +494,11 @@ async function connected(v){
  $('disconnect').ariaLabel=$('disconnect').textContent
  $('switchLink').textContent=guest?'更换链接':'审阅链接'
  account=v.revision;$('account').textContent=v.label;$('login').hidden=true;document.querySelector('main').hidden=false
- tab('review');await refresh();if(!guest)await uploads()
+ tab('review');if(!guest)void uploads();await refresh()
 }
 const form=$('linkForm')
 function openLink(){
- if(request||editing||[...drafts.values()].some(Boolean))throw Error('请先完成上传或处理批注草稿')
+ if(request||transfer||editing||[...drafts.values()].some(Boolean))throw Error('请先完成上传或处理批注草稿')
  clearTimeout(loginTimer)
  $('linkError').textContent='';form.showModal();$('linkUrl').focus()
 }
@@ -459,13 +532,18 @@ action('backToGuide',guide)
 action('chooseVideo',browse)
 action('backToOptions',guide)
 action('firstUpload',uploadTab)
-async function disconnect(){closePlayer();await call('disconnect');clearAccount();await connected(await call('account'))}
+async function disconnect(){
+ if(transfer||request)throw Error('请先完成或停止上传，再断开账号。')
+ closePlayer();await call('disconnect');clearAccount();await connected(await call('account'))
+}
 action('disconnect',disconnect);action('guideDisconnect',disconnect)
 action('refresh',()=>refresh())
 action('compactTab',()=>{tab('compact');render(false)})
 action('reviewsTab',()=>{tab('review');return refresh()})
-async function browse(preferred){
- $('browseHelp').hidden=!!videos.length
+async function browse(preferred=$('project').value,choosing=false){
+ const previous=choosing&&target?target.path:preferred===$('project').value?path:[]
+ $('locationBar').hidden=!choosing;$('useFolder').disabled=true
+ $('browseHelp').hidden=!!videos.length||choosing
  $('files').replaceChildren();$('project').replaceChildren();$('path').textContent='正在读取项目…'
  $('pickHelp').hidden=true;$('newProject').open=false
  const actor=account
@@ -477,11 +555,12 @@ async function browse(preferred){
  $('project').replaceChildren(...projects.map(p=>new Option(p.title,p.id)))
  if(preferred&&projects.some(p=>p.id===preferred))$('project').value=preferred
  $('newProject').open=!projects.length
- $('pickHelp').hidden=!!videos.length||!projects.length
- await folder([])
+ $('pickHelp').hidden=!!videos.length||!projects.length||choosing
+ await folder(preferred===$('project').value?previous:[])
 }
 async function folder(next){
  const projectId=$('project').value
+ $('useFolder').disabled=true
  path=next;$('path').textContent=path.map(f=>f.title).join(' / ')||'项目根目录'
  $('files').replaceChildren();$('back').disabled=!path.length
  if(!projectId){$('path').textContent='还没有项目。请在下方填写项目名称，创建后就可以上传视频。';return}
@@ -490,22 +569,29 @@ async function folder(next){
  try{result=await call('list_assets',{projectId,...(path.length?{folderId:path.at(-1).id}:{})})}
  catch(e){if(next===path)$('files').replaceChildren(button('读取失败，点此重试',()=>folder(next)));throw e}
  if(projectId!==$('project').value||next!==path)return
+ $('useFolder').disabled=false
  $('files').replaceChildren()
  for(const f of result.items){
   if(f.folder)$('files').append(button('▸ '+f.title,()=>folder([...path,f])))
-  else if(f.video)$('files').append(button('关联视频 · '+f.title,async()=>{
-   await call('link_asset',{projectId,videoId:f.id});tab('review');pick(f.id);await refresh()
-  }))
+  else if(f.video&&$('locationBar').hidden){
+   const linked=videos.some(v=>v.videoId===f.id)
+   const row=button(f.title,async()=>{
+    if(!linked)await call('link_asset',{projectId,videoId:f.id})
+    tab('review');pick(f.id);await refresh()
+   })
+   row.append(make('small',linked?'打开审阅':'关联视频'));$('files').append(row)
+  }
  }
- if(!$('files').childElementCount)$('files').append(make('p','当前目录没有视频','muted'))
+ if(!$('files').childElementCount)$('files').append(make('p',$('locationBar').hidden?'当前目录没有视频':'已到最后一级，可直接上传到此处。','muted'))
 }
-action('browseTab',browse);action('choose',browse)
+action('browseTab',browse);action('choose',()=>browse(target?.id,true))
+action('returnUpload',()=>uploadTab(true))
+action('useFolder',()=>uploadTab())
 $('project').onchange=()=>safe(()=>folder([]))
 action('back',()=>folder(path.slice(0,-1)))
 action('create',async()=>{
  const title=$('projectName').value.trim();if(!title)throw Error('请填写项目名称')
- const v=await call('create_project',{title});$('projectName').value='';await browse(v.result?.id)
- $('project').value=v.result.id;await folder([])
+ const v=await call('create_project',{title});$('projectName').value='';await browse(v.result?.id,!$('locationBar').hidden)
 })
 const movie=$('movie'),ink=$('ink'),stage=$('stage')
 const icons={
@@ -855,6 +941,7 @@ function noteText(n){
 }
 function sendStatus(){
  const done=notes.filter(n=>n.done).length,total=notes.length
+ if(transfer){event('hud',{label:($('percent').textContent?'上传 '+$('percent').textContent:$('phase').textContent),progress:null});return}
  if(!guest&&!videos.length&&!request){
   event('hud',{addLabel:'添加审阅',label:'添加审阅',progress:null});return
  }
@@ -879,7 +966,14 @@ function render(load=true){
  const list=all.filter(n=>filter==='all'||filter==='open'&&!n.done||filter==='done'&&n.done||filter==='unread'&&n.unread||filter===n.kind||filter==='draw'&&n.annotated||filter==='files'&&n.attachmentCount)
  updateCount(all)
  $('notes').replaceChildren()
- if(!list.length)$('notes').append(make('p',videos.length?'当前没有匹配的意见':'关联视频或上传画布视频开始审片。','muted'))
+ if(!list.length){
+  const empty=make('div','','empty')
+  if(!videos.length)empty.append(make('p','关联视频或上传画布视频开始审片。'))
+  else if(all.length){
+   empty.append(make('p','当前没有匹配的意见'),button('查看全部批注',()=>{$('filter').value='all';render(false)}))
+  }else empty.append(make('p','还没有批注'),make('small',guest||compact?'有新意见时会自动显示在这里。':'暂停在要讨论的画面，写下第一条批注。'))
+  $('notes').append(empty)
+ }
  for(const n of list){
   const row=make('div','','note'+(n.done?' done':'')),top=make('div','','row')
   row.dataset.note=n.id
@@ -979,67 +1073,229 @@ async function refresh(preserveRows=false){
    else if(open&&next.marker!==lastThread)await showThread(next,true)
   }
   render()
-  if(!guest&&!videos.length&&!request&&!$('review').hidden&&!r.partial)guide()
+  if(!guest&&!videos.length&&!request&&!transfer&&!$('review').hidden&&!r.partial)guide()
  }catch(e){
   if(actor!==account)return
   if(guest){closePlayer();videos=[];notes=[];thread=null;$('thread').hidden=true;$('replies').replaceChildren();render(false)}
   failures++;event('hud',{label:'同步异常',progress:null});throw e}finally{if(actor===account){busy=false;schedule()}}
 }
+let target,localMode,transfer,localSample,transferClock,polling=0,confirmStop=0
+function sizeText(bytes){
+ const i=Math.min(3,Math.max(0,Math.floor(Math.log2(bytes||1)/10)))
+ return Number((bytes/1024**i).toFixed(i?1:0))+' '+['B','KB','MB','GB'][i]
+}
+function transferTime(s){
+ s=Math.ceil(s)
+ return (s>=60?Math.floor(s/60)+' 分 ':'')+s%60+' 秒'
+}
+function resetTransfer(){
+ clearTimeout(poll);clearInterval(transferClock);polling++
+ transfer=target=localMode=localSample=undefined
+ positionTransfer()
+ $('uploads').hidden=$('history').hidden=true
+ $('local').value=$('source').value=$('filename').value=''
+}
 function sources(preferred){
+ if(transfer)return
  const current=preferred||$('source').value
- $('source').replaceChildren(new Option('选择画布视频或下方本地文件',''),...source.map(v=>new Option(v.title,v.assetId)))
+ $('source').replaceChildren(new Option(source.length?'选择画布中的视频':'画布上还没有可用视频',''),...source.map(v=>new Option(v.title,v.assetId)))
  $('source').value=current||''
- if(preferred)$('source').onchange()
+ if(preferred||localMode===undefined)chooseSource(!preferred&&!source.length)
+ else syncForm()
 }
-$('source').onchange=()=>{
- $('local').value='';$('localName').textContent='尚未选择';const v=source.find(v=>v.assetId===$('source').value)
- $('filename').value=v?v.title+(/\.[a-z0-9]{2,5}$/i.test(v.title)?'':'.mp4'):''
+function chooseSource(local){
+ localMode=local
+ $('fromCanvas').ariaPressed=String(!local);$('fromLocal').ariaPressed=String(local)
+ $('pickFile').hidden=!local;$('source').hidden=local
+ const file=$('local').files[0],v=source.find(v=>v.assetId===$('source').value)
+ $('localName').textContent=file?.name||'选择电脑里的视频'
+ $('localSize').textContent=file?sizeText(file.size)+' · 更换':'选择文件'
+ $('filename').value=local?file?.name||'':v?v.title+(/\.[a-z0-9]{2,5}$/i.test(v.title)?'':'.mp4'):''
+ syncForm()
 }
+function syncForm(){
+ const file=$('local').files[0],title=$('filename').value.trim()
+ const reason=transfer||request?'上传中，可以收起窗口继续工作。':!target?'先选择项目和文件夹。':
+  localMode&&!file?'请选择本地视频，最大 4 GB。':localMode&&(!file.size||file.size>4*1024**3)?'请选择非空且不超过 4 GB 的视频。':
+  !localMode&&!$('source').value?'请选择画布视频，或改用本地文件。':!title?'请填写视频文件名。':
+  /[\\/<>:"|?*\x00-\x1f]/.test(title)?'文件名不能包含特殊符号。':!/\.(mp4|mov|webm|mkv|avi|m4v)$/i.test(title)?'请保留视频扩展名，如 .mp4 或 .mov。':''
+ $('uploadHint').textContent=reason||'确认位置和文件名后即可上传。'
+ $('submit').disabled=!!reason;$('uploadFields').disabled=!!(transfer||request)
+ $('submit').textContent=transfer||request?'正在上传…':'上传并关联'
+}
+$('fromCanvas').onclick=()=>{if(localMode)chooseSource(false)}
+$('fromLocal').onclick=()=>{if(!localMode)chooseSource(true)}
+$('source').onchange=()=>chooseSource(false)
+$('local').onchange=()=>chooseSource(true)
+$('filename').oninput=syncForm
 action('pickFile',()=>$('local').click())
-$('local').onchange=()=>{$('localName').textContent=$('local').files[0]?.name||'尚未选择';$('source').value='';$('filename').value=$('local').files[0]?.name||''}
-function uploadTab(){
- tab('upload')
- $('destination').textContent=[$('project').selectedOptions[0]?.text||'请先选择目标项目',...path.map(f=>f.title)].join(' / ')
-}
-action('uploadTab',uploadTab)
-async function uploads(){
- clearTimeout(poll)
- if(!account)return
- const rows=(await call('list_uploads')).items.reverse().slice(0,3)
- $('uploads').replaceChildren()
- for(const r of rows){
-  const row=make('div','','row')
-  row.append(make('small',r.title+' · '+(r.error||({pending:r.phase==='uploading'?'分秒帧上传中':'接收中',completed:'已关联',unknown:'待核对',failed:'未完成'})[r.state])+' · '+((r.bytes||0)/1048576).toFixed(1)+' MB','grow'))
-  if(r.state==='pending')row.append(button('取消',()=>call('cancel_upload',{requestId:r.requestId})))
-  $('uploads').append(row)
+function uploadTab(keep=false){
+ if(!keep&&!transfer){
+  const project=$('project').selectedOptions[0]
+  if(project)target={id:project.value,label:[project.text,...path.map(f=>f.title)].join(' / '),folderId:path.at(-1)?.id,path}
  }
- if(request||rows.some(r=>r.state==='pending'))poll=setTimeout(()=>safe(uploads),2000)
+ tab('upload')
+ $('destination').textContent=target?.label||'选择或新建分秒帧项目'
+ syncForm()
 }
-action('submit',async()=>{
- if(request)return
- const projectId=$('project').value,title=$('filename').value.trim(),file=$('local').files[0],v=source.find(v=>v.assetId===$('source').value)
- if(!projectId||!title||(!file&&!v))throw Error('请选择目标项目、视频及名称')
- request=crypto.randomUUID();render();poll=setTimeout(()=>safe(uploads),1000)
+action('uploadTab',()=>uploadTab($('browse').hidden||!$('locationBar').hidden))
+const stages={receiving:'正在接收视频',preparing:'正在打开分秒帧项目',uploading:'正在上传到分秒帧',checking:'正在核对分秒帧文件',binding:'正在关联画布'}
+function positionTransfer(){
+ const active=!!transfer&&!$('upload').hidden
+ $('upload').classList.toggle('active',active)
+ $('uploadProgress').hidden=!active
+ const container=active?$('progressSlot'):document.querySelector('main')
+ if($('uploads').parentNode!==container)container.append($('uploads'))
+}
+function drawTransfer(){
+ if(!transfer)return
+ const r=transfer
+ const step=r.phase==='receiving'?1:['checking','binding'].includes(r.phase)?3:2
+ for(const el of $('steps').querySelectorAll('span')){
+  el.className=+el.dataset.step===step?'now':+el.dataset.step<step?'past':''
+  if(el.className==='now')el.setAttribute('aria-current','step')
+  else el.removeAttribute('aria-current')
+ }
+ const sample=r.phase==='receiving'&&localSample?.loaded>=r.loaded?localSample:r
+ const {loaded=0,total=0,rate=0}=sample
+ const stale=Date.now()-sample.updatedAt>5000
+ const measured=r.phase==='receiving'||r.phase==='uploading'&&loaded>0
+ const pct=measured&&total?Math.floor(100*loaded/total):null
+ const meter=$('meter')
+ $('uploads').hidden=false
+ $('dismiss').hidden=true
+ $('transferInfo').hidden=meter.hidden=false
+ const phase=stages[r.phase]||'准备上传'
+ if($('phase').textContent!==phase)$('phase').textContent=phase
+ $('transferName').textContent=$('transferName').title=r.title
+ $('percent').textContent=pct===null?'':pct+'%'
+ if(pct===null)meter.removeAttribute('aria-valuenow')
+ else meter.setAttribute('aria-valuenow',pct)
+ meter.firstElementChild.style.width=$('percent').textContent
+ $('volume').textContent=measured?sizeText(loaded)+(total?' / '+sizeText(total):''):total?sizeText(total):''
+ const moving=measured&&rate>0&&!stale&&pct!==100
+ $('speed').textContent=moving?sizeText(rate)+'/s':''
+ $('estimate').textContent=moving&&total?'本阶段约剩 '+transferTime((total-loaded)/rate):pct===100?'等待确认':stale?'等待进度更新…':''
+ $('elapsed').textContent='已用 '+transferTime(Math.max(0,Date.now()-r.at)/1000)
+ $('stopUpload').hidden=['checking','binding'].includes(r.phase)
+ $('stopUpload').textContent=r.phase==='uploading'?(confirmStop>Date.now()?'再次点击停止，之后需核对项目':'停止上传'):'取消上传'
+ sendStatus()
+}
+function fileProgress({id,loaded,total}){
+ if(id!==request||!localSample||transfer?.phase!=='receiving'||!total||loaded<=localSample.loaded)return
+ const now=Date.now(),dt=now-localSample.updatedAt
+ if(dt<250&&loaded<total)return
+ localSample={loaded,total,updatedAt:now,rate:dt>0?(loaded-localSample.loaded)*1000/dt:0}
+ drawTransfer()
+}
+function beginTransfer(r){
+ if(!transfer){
+  clearInterval(transferClock);transferClock=setInterval(drawTransfer,1000)
+  confirmStop=0
+  $('activeName').textContent=r.title
+  $('activeDestination').textContent=target&&request===r.requestId?'上传至 '+target.label:''
+  $('stopUpload').disabled=false
+ }
+ transfer=r;positionTransfer();syncForm();drawTransfer()
+}
+const statusText={completed:'已关联',unknown:'结果待核对，请先到分秒帧查看，避免重复上传',failed:'未完成',cancelled:'已取消'}
+function finishTransfer(r){
+ clearInterval(transferClock);transfer=localSample=undefined
+ positionTransfer()
+ $('uploads').hidden=!r;$('stopUpload').hidden=$('transferInfo').hidden=$('meter').hidden=true
+ $('dismiss').hidden=false;$('percent').textContent=''
+ $('phase').textContent=r?statusText[r.state]||'请核对上传记录':''
+ $('transferName').textContent=$('transferName').title=r?.title||''
+ syncForm();sendStatus()
+}
+$('dismiss').onclick=()=>{$('uploads').hidden=true}
+action('stopUpload',async()=>{
+ const id=transfer.requestId
+ if(transfer.phase==='uploading'&&confirmStop<Date.now()){confirmStop=Date.now()+5000;drawTransfer();return}
+ const r=await call('cancel_upload',{requestId:id})
+ if(id===request&&r.state==='missing')event('cancel',{id})
+})
+async function uploads(){
+ const run=++polling
+ clearTimeout(poll)
+ if(!account||guest)return
  try{
-  await call('upload_video',{projectId,title,...(path.length?{folderId:path.at(-1).id}:{}),...(v?{assetId:v.assetId,nodeId:v.nodeId}:{})},file,request)
-  tab('review');await refresh()
- }finally{request='';render();await uploads()}
+  const {items}=await call('list_uploads')
+  if(run!==polling)return
+  const uploadRows=items.reverse()
+  const active=uploadRows.find(r=>r.state==='pending'&&(!request||r.requestId===request))
+  if(active){
+   beginTransfer(active)
+   if(!$('login').hidden&&account)uploadTab(true)
+  }
+  else if(transfer&&!request)finishTransfer(uploadRows.find(r=>r.requestId===transfer.requestId))
+  const records=uploadRows.filter(r=>r.state!=='pending').slice(0,5)
+  $('history').hidden=!records.length
+  $('records').replaceChildren(...records.map(r=>{
+   const row=make('div','','row'),name=make('span',r.title,'grow truncate')
+   name.title=r.title
+   row.append(name,make('small',(r.bytes?sizeText(r.bytes)+' · ':'')+(statusText[r.state]||'待核对')))
+   return row
+  }))
+ }catch{
+  if(run===polling&&transfer)$('estimate').textContent='进度暂时不可用，正在重新连接…'
+ }finally{
+  if(run===polling&&(transfer||request))poll=setTimeout(uploads,1100)
+ }
+}
+$('submit').onclick=()=>safe(async()=>{
+ if(request||transfer||!target)return
+ const title=$('filename').value.trim(),file=localMode?$('local').files[0]:null
+ const v=!localMode&&source.find(v=>v.assetId===$('source').value)
+ if(!title||(!file&&!v))throw Error('请重新选择视频')
+ const id=request=crypto.randomUUID(),actor=account,at=Date.now()
+ localSample={updatedAt:at,loaded:0,total:file?.size||0}
+ beginTransfer({...localSample,title,at,requestId:id,phase:'receiving'})
+ clearTimeout(poll);polling++;poll=setTimeout(uploads,800)
+ let receipt
+ try{
+  receipt=await call('upload_video',{projectId:target.id,title,...(target.folderId?{folderId:target.folderId}:{}),...(v?{assetId:v.assetId,nodeId:v.nodeId}:{})},file,id)
+ }catch(e){
+  if(account===actor&&e.message!=='已取消'){
+   try{
+    receipt=await call('get_upload_status',{requestId:id})
+    if(receipt.state==='missing'||receipt.state==='pending')receipt=undefined
+   }catch{}
+  }
+  if(receipt?.state!=='completed')throw e
+ }finally{
+  if(account===actor&&request===id){
+   polling++;request=''
+   finishTransfer(receipt)
+   void uploads()
+  }
+ }
+ if(account!==actor||receipt.state!=='completed')return
+ const next=receipt.result?.videoId
+ $('local').value=$('source').value='';chooseSource(localMode)
+ if(!$('upload').hidden&&!editing){
+  tab('review');$('filter').value='all'
+  if(next)pick(next,false)
+ }
+ await refresh()
 })
 window.addEventListener('message',e=>{
  if(port||e.source!==parent||e.data!=='canvas-app-v1'||!e.ports[0])return
  port=e.ports[0]
  port.onmessage=({data:d})=>{
+  if(d.action==='upload-progress'){fileProgress(d);return}
   if(d.action==='theme')$('hostStyles').textContent=d.css
   if(d.id){
    const c=calls.get(d.id);calls.delete(d.id)
    if(d.result?.expired&&c?.account===account&&account)clearAccount()
-   const error=d.error||d.result?.error
+   const status=['get_upload_status','cancel_upload'].includes(c?.op)&&d.result?.state
+   const error=d.error||(!status&&d.result?.error)
    if(error)c?.reject(Error(error));else c?.resolve(d.result)
    return
   }
   const wasOpen=open;open=d.open;source=d.videos;document.body.classList.toggle('dark',d.dark)
   if(d.action==='dock'){
-   if(!account||editing||request||form.open){event('expand',{});return}
+   if(!account||editing||request||transfer||form.open){event('expand',{});return}
    setDock(true)
   }else if(docked&&open&&['expand','open','video'].includes(d.action)){
    setDock(false);tab('review')
@@ -1054,9 +1310,9 @@ window.addEventListener('message',e=>{
   }
   if(open){
    sources(d.action==='video'?d.selected:null)
-   if(d.action==='video'&&!guest&&account)uploadTab()
-   else if(!wasOpen&&account&&!guest&&!videos.length&&!request)guide()
-   if(!wasOpen)safe(refresh)
+   if(d.action==='video'&&!guest&&account)uploadTab(true)
+   else if(!wasOpen&&account&&!guest&&!videos.length&&!request&&!transfer)guide()
+   if(!wasOpen&&!transfer)safe(refresh)
   }
   if(wasOpen&&!open){closePlayer(true);if(form.open)form.close();if(!account)guide()}
   if(open!==wasOpen)schedule()

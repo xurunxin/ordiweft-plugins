@@ -45,6 +45,7 @@ try{
   return route.abort()
  })
  let signed=true,guest=false,enabled=true,done=false,reply=''
+ let transfer,completeUpload
  let onboarding=false,linked=false
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url())})
@@ -60,6 +61,16 @@ try{
   if(path.endsWith('/frame'))return r.fulfill({contentType:'text/html',headers:{'Content-Security-Policy':"sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; frame-ancestors 'self'"},body:main})
   if(path.includes('/apps/')){
    const op=path.split('/').at(-1);calls.push(op)
+   if(op==='upload_video'){
+    const requestId=r.request().headers()['x-app-request-id']
+    assert.equal(r.request().resourceType(),'xhr')
+    assert.equal(r.request().postDataBuffer().length,7)
+    transfer={requestId,title:'样片 · 第二版.mp4',state:'pending',phase:'uploading',total:104857600,loaded:48234496,rate:2097152,at:Date.now()-23000,updatedAt:Date.now()}
+    await new Promise(resolve=>completeUpload=resolve)
+    transfer={...transfer,state:'completed',result:{videoId:'other'}}
+    return r.fulfill({json:transfer})
+   }
+   if(op==='list_uploads'&&transfer)return r.fulfill({json:{items:[transfer]}})
    if(op.startsWith('preview_')&&sample){
     const a=r.request().postDataJSON()
     tasks=tasks.then(()=>op==='preview_seek'?pool.seek('actor',a):op==='preview_chunk'?pool.next('actor',a.session,()=>true):pool.close(a.session))
@@ -89,7 +100,7 @@ try{
     if(op==='link_asset'||op==='unlink_asset')linked=op==='link_asset'
    }
    if(op==='account'&&!signed)return r.fulfill({json:{}})
-   if(guest)assert.ok(['list_todos','account','get_thread','set_todo_status','mark_read'].includes(op))
+   if(guest)assert.ok(['list_todos','account','get_thread','set_todo_status','mark_read','preview_close','preview_seek'].includes(op),op)
    if(op==='create_comment'){created=r.request().postDataJSON();return r.fulfill({json:{result:{id:'created'}}})}
    if(op==='set_todo_status')done=r.request().postDataJSON().done
    if(op==='reply_comment')reply=r.request().postDataJSON().text
@@ -179,7 +190,7 @@ try{
  await settle()
  if(sample){
   await ui.locator('#videos').selectOption('other')
-  await ui.getByText('当前没有匹配的意见').waitFor()
+  await ui.getByText('还没有批注').waitFor()
   await ui.locator('#videos').selectOption('')
   await ui.getByRole('button',{name:'00:03.000 – 00:04.733',exact:true}).click()
   await ui.locator('#hint:empty').waitFor({state:'attached'})
@@ -263,10 +274,45 @@ try{
  await ui.locator('#browseTab').click()
  await ui.getByText('当前目录没有视频').waitFor()
  await ui.locator('#uploadTab').click()
+ await ui.locator('#fromLocal').click()
+ assert.ok(await ui.locator('#submit').isDisabled())
  await ui.locator('#local').setInputFiles({name:'movie.mp4',mimeType:'video/mp4',buffer:Buffer.from('fixture')})
+ assert.match(await ui.locator('#localSize').textContent(),/7 B/)
+ await ui.locator('#filename').fill('样片 · 第二版.mp4')
+ await ui.locator('#choose').click()
+ await ui.locator('#useFolder').click()
+ assert.equal(await ui.locator('#filename').inputValue(),'样片 · 第二版.mp4')
+ await ui.locator('#upload').waitFor()
+ await page.waitForTimeout(350)
+ if(process.env.MT_TRANSFER_SCREENSHOT)await page.screenshot({path:process.env.MT_TRANSFER_SCREENSHOT+'-form.png'})
  page.once('dialog',d=>d.accept())
  await ui.locator('#submit').click()
+ await ui.locator('#meter[aria-valuenow="46"]').waitFor()
+ assert.equal(await ui.locator('#speed').textContent(),'2 MB/s')
+ assert.match(await ui.locator('#estimate').textContent(),/27 秒/)
+ assert.ok(await ui.locator('#submit').isDisabled())
+ await page.waitForTimeout(350)
+ if(process.env.MT_TRANSFER_SCREENSHOT)await page.screenshot({path:process.env.MT_TRANSFER_SCREENSHOT+'-mobile.png'})
+ await page.setViewportSize({width:1200,height:850})
+ await settle()
+ await page.waitForTimeout(350)
+ if(process.env.MT_TRANSFER_SCREENSHOT)await page.screenshot({path:process.env.MT_TRANSFER_SCREENSHOT+'.png'})
+ await ui.locator('#reviewsTab').click()
+ await ui.locator('main > #uploads #meter').waitFor()
+ await ui.locator('#uploadTab').click()
+ await ui.locator('#progressSlot #meter').waitFor()
+ transfer.updatedAt-=8000
+ await ui.getByText('等待进度更新…').waitFor()
+ assert.equal(await ui.locator('#speed').textContent(),'')
+ transfer.phase='checking'
+ await ui.getByText('正在核对分秒帧文件').waitFor()
+ assert.equal(await ui.locator('#meter').getAttribute('aria-valuenow'),null)
+ completeUpload()
  await ui.locator('#review').waitFor({state:'visible'})
+ assert.equal(await ui.locator('#videos').inputValue(),'other')
+ assert.equal(calls.filter(op=>op==='upload_video').length,1)
+ await ui.locator('#dismiss').click()
+ await ui.locator('#videos').selectOption('v')
  if(sample)await ui.locator('#hint:empty').waitFor({state:'attached'})
  assert.ok(calls.includes('upload_video'))
  await ui.locator('#switchLink').click()
@@ -343,4 +389,4 @@ try{
  for(const session of pool.sessions.keys())await pool.close(session)
  assert.deepEqual(errors,[])
  console.log('PASS',calls.join(','))
-}finally{await browser.close();await vite.close()}
+}catch(e){console.error(e);throw e}finally{await browser.close();await vite.close()}

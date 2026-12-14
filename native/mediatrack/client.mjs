@@ -1,6 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises'
 import {stat} from 'node:fs/promises'
 import {details} from './annotations.mjs'
+import {watchFileTransfers} from './transfer.mjs'
 
 const valid=value=>{
  if(typeof value==='number'&&!Number.isSafeInteger(value))throw Error('precision')
@@ -139,7 +140,7 @@ export function client(page,identity){
    const v=await call('reply',id,{text,attachments_asset_ids:[]})
    return {id:valid(v.id??v.comment?.id),parentId:id}
   },
-  async upload(a,path,signal,guard){
+  async upload(a,path,signal,guard,report=()=>{}){
    const p=await project(a.projectId)
    const target=a.folderId||p.root
    const before=await assets(p.id,target)
@@ -147,7 +148,15 @@ export function client(page,identity){
    const upload=await page.context().newPage()
    const close=()=>upload.close().catch(()=>{})
    signal.addEventListener('abort',close,{once:true})
+   let watching=false
    try{
+    signal.throwIfAborted()
+    await upload.exposeFunction('reportFileBytes',bytes=>{
+     if(!watching||signal.aborted||!Number.isSafeInteger(bytes)||bytes<=0||bytes>size)return
+     report('uploading',bytes)
+     if(bytes===size){watching=false;report('checking')}
+    })
+    await upload.addInitScript(watchFileTransfers,size)
     // Only allow upload after the UI has loaded exactly the requested directory.
     let loaded=''
     upload.on('response',r=>{
@@ -171,6 +180,7 @@ export function client(page,identity){
     }
     if(loaded!==target)throw Error('directory changed')
     signal.throwIfAborted();guard()
+    watching=true;report('uploading')
     if(picker===input)await input.setInputFiles(path)
     else await picker.setFiles(path)
     for(let i=0;i<160;i++){
@@ -180,7 +190,7 @@ export function client(page,identity){
      if(found.length>1)break
     }
     throw Error('upload unconfirmed')
-   }finally{signal.removeEventListener('abort',close);await close()}
+   }finally{watching=false;signal.removeEventListener('abort',close);await close()}
   }
  }
 }

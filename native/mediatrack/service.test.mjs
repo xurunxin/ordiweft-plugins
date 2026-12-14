@@ -6,6 +6,7 @@ import {Vault} from './storage.mjs'
 import {ReviewService} from './service.mjs'
 import {comment} from './client.mjs'
 import {newComment} from './annotations.mjs'
+import {transferMeter} from './transfer.mjs'
 
 function fixture(t){
  const db=new Vault(':memory:',randomBytes(32))
@@ -22,8 +23,43 @@ function fixture(t){
  }
  const service=new ReviewService(db,{account:actor=>({revision:actor}),client:async()=>remote})
  const call=(op,args={},over={},body)=>service.call(op,{actor:'A',canvas:'c',account:'A',requestId:randomUUID(),arguments:args,...over},body)
- return {db,call,posts,hide:()=>visible=false,drop:()=>unknown=true}
+ return {db,call,posts,remote,hide:()=>visible=false,drop:()=>unknown=true}
 }
+test('rates use observed bytes per stage and ignore stale or out-of-range offsets',()=>{
+ let now=0
+ const samples=[],report=transferMeter(1000,s=>samples.push(s),()=>now)
+ report('receiving');now=500;report('receiving',250)
+ assert.equal(samples.at(-1).rate,500)
+ report('uploading')
+ assert.equal(samples.at(-1).rate,0)
+ now=1500;report('uploading',600)
+ now=2500;report('uploading',500);report('uploading',1001)
+ assert.deepEqual(samples.at(-1),{phase:'uploading',total:1000,loaded:600,rate:600,updatedAt:1500})
+})
+test('partial upload stays private, cancellation after dispatch is uncertain and never replays',async t=>{
+ const {call,remote}=fixture(t)
+ const args={projectId:'p',title:'clip.mp4'},requestId='sample'
+ const body=Readable.from([Buffer.from('video')])
+ body.headers={'content-length':'5'}
+ let attempts=0
+ const progress=Promise.withResolvers()
+ remote.upload=async(_,path,signal,guard,report)=>{
+  attempts++;guard();report('uploading',5)
+  progress.resolve()
+  await new Promise(resolve=>signal.addEventListener('abort',resolve,{once:true}))
+  throw Error('aborted')
+ }
+ const task=call('upload_video',args,{requestId},body)
+ await progress.promise
+ const row=await call('get_upload_status',{requestId})
+ assert.equal(row.state,'pending');assert.equal(row.phase,'uploading')
+ assert.equal(row.total,5);assert.equal(row.loaded,5)
+ assert.equal((await call('get_upload_status',{requestId},{canvas:'other'})).state,'missing')
+ await call('cancel_upload',{requestId})
+ assert.equal((await task).state,'unknown')
+ assert.equal((await call('upload_video',args,{requestId},body)).state,'unknown')
+ assert.equal(attempts,1)
+})
 const video={projectId:'project',videoId:'v1'},thread={...video,commentId:'1877654321098765432'}
 test('timed review, native drawings, attachment privacy and original write receipt',async t=>{
  const {call,posts,hide}=fixture(t)
