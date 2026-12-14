@@ -39,6 +39,11 @@
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.3.1",
       "sha256": "87bca92e4a11e79ff9253e54ea0563b008e3a6a8bd508b82656357df182832ec"
+    },
+    {
+      "packageId": "ordiweft-migrations/mediatrack",
+      "version": "1.5.0",
+      "sha256": "6341d8f5e89ad95a9dda396b8d967ae1ede03115857d9c5869c187bcfaa05f50"
     }
   ]
 }
