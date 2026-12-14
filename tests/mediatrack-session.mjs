@@ -82,6 +82,33 @@ try{
  assert.ok((await consentFlow.login('fixture',true,'',challenge.consent)).error)
  assert.ok((await consentFlow.login('fixture')).qr)
  await consentFlow.stop('fixture')
+ const teamFlow=new Accounts(db,{async newContext(options){
+  const ctx=await browser.newContext(options)
+  await ctx.route('**/*',route=>{
+   if(new URL(route.request().url()).hostname==='s-cdn.mediatrack.cn')return route.fulfill({
+    headers:{'Access-Control-Allow-Origin':'*'},contentType:'text/javascript',body:`
+    export const api={request(){},getUserTeamList:()=>['A','B'].map(id=>({org:{id,name:'Team '+id}})),
+     getUserIdentityInfo:()=>({org:{id:document.body.dataset.team}}),getUserFromTeam:()=>({id:'member'})}
+   `})
+   return route.fulfill({contentType:'text/html; charset=utf-8',body:`
+    <div><span>Team A</span><button onclick="document.body.dataset.team='A'">进入团队</button></div>
+    <div><span>Team B</span><button onclick="document.body.dataset.chosen='B'">进入团队</button></div>
+    <script type="module" src="https://s-cdn.mediatrack.cn/sona/team-login.js"></script>`})
+  })
+  return ctx
+ }})
+ assert.equal((await teamFlow.login('fixture',true)).teams.length,2)
+ assert.ok((await teamFlow.login('fixture',false,'nope')).error)
+ assert.ok((await teamFlow.login('fixture',false,'B')).waiting)
+ const picker=teamFlow.live.get('fixture').page
+ assert.equal(await picker.locator('body').getAttribute('data-chosen'),'B')
+ await picker.evaluate(()=>document.body.dataset.team='A')
+ assert.ok((await teamFlow.login('fixture')).waiting)
+ assert.ok(!teamFlow.account('fixture').revision)
+ await picker.evaluate(()=>document.body.dataset.team='B')
+ assert.ok((await teamFlow.login('fixture')).revision)
+ await teamFlow.disconnect('fixture')
+ console.log('PASS delayed team confirmation, mismatched identity and scoped entry button')
  const service=new ReviewService(db,accounts)
  let account=''
  const call=(op,args={},stream)=>service.call(op,{actor:'alice',canvas:'canvas',account,requestId:randomUUID(),arguments:args},stream)

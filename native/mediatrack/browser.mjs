@@ -1,6 +1,7 @@
 import {randomUUID,createHash} from 'node:crypto'
 import {client,identify,model} from './client.mjs'
 import {PreviewPool} from './preview.mjs'
+import {enterTeam,selectedIdentity} from './team-login.mjs'
 
 const termsURLs=['agreement','privacy'].map(name=>'https://app.mediatrack.cn/static/'+name+'.html')
 async function termsPrompt(page){
@@ -69,12 +70,20 @@ export class Accounts{
   }
   if(choice){
    const team=slot.teams?.find(t=>String(t.id)===choice)
-   if(!team)return {error:'团队不可用'}
-   await page.getByText(team.name,{exact:true}).click({timeout:5000})
+   if(!team||slot.selection||slot.teams.filter(t=>t.name===team.name).length!==1)return {error:'无法唯一确认团队，请重新扫码'}
+   slot.selection={id:choice,at:Date.now()}
+   slot.used=slot.selection.at
+   try{await enterTeam(page,team,slot.teams)}
+   catch{return {error:'没有找到对应团队的入口，请重新扫码'}}
   }
-  const profile=await identify(page).catch(()=>null)
+  if(!slot.selection&&slot.teams?.length)return {teams:slot.teams}
+  const profile=slot.selection?await selectedIdentity(slot):await identify(page).catch(()=>null)
+  if(slot.selection&&!profile){
+   if(Date.now()-slot.selection.at>30000)return {error:'分秒帧未确认所选团队，请重新扫码'}
+   return {waiting:true}
+  }
   if(profile){
-   if(choice&&profile.team!==choice)return {error:'团队切换未确认'}
+   if(slot.selection&&profile.team!==slot.selection.id)return {error:'团队切换未确认'}
    const storage=await slot.context.storageState({indexedDB:true})
    if(this.live.get(actor)!==slot)throw Error('stale')
    this.db.put('account',actor,{...profile,storage,revision:randomUUID()})
