@@ -272,6 +272,15 @@
       "target": "packages/ordiweft-migrations/mediatrack/1.4.0/62d427d132ade843dfb7b4bea80f426d721978bd32de6c369f9a5ca54d6268b4.zip",
       "sha256": "67691f4da597a86110e9161788eeb5de61aa355bfd7004cba543d0a5cab199ac",
       "bytes": 27320
+    },
+    {
+      "packageId": "ordiweft-migrations/mediatrack",
+      "version": "1.4.1",
+      "npmPackage": "@daoxialiuren/ordiweft-mediatrack",
+      "releaseDigest": "984694a781a146cbc4958d7231c69bc2f8c661f4a491371986ad5900e834b21d",
+      "target": "packages/ordiweft-migrations/mediatrack/1.4.1/984694a781a146cbc4958d7231c69bc2f8c661f4a491371986ad5900e834b21d.zip",
+      "sha256": "496ba5b8eabad3cefd23c3e80324e5ad60ed92131ec3b76dc4682fe9272710b6",
+      "bytes": 27791
     }
   ]
 }
