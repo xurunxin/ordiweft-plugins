@@ -14,6 +14,9 @@ const main=await readFile(new URL('../native/mediatrack/panel.html',import.meta.
 const app={...manifest(main),revision:'a'.repeat(64)}
 const fixture={name:'review-fixture',resolveId(id){if(id==='virtual:review-fixture')return id},
  load(id){if(id==='virtual:review-fixture')return `
+ import '/src/styles/tokens.css'
+ import '/src/styles/glass.css'
+ import '/src/styles/ui.css'
  import {createApp} from 'vue'
  import {createPinia} from 'pinia'
  import Apps from '/src/components/canvas/CanvasApps.vue'
@@ -41,7 +44,7 @@ try{
   if(p==='/clip.webm')return serveVideo(route)
   return route.abort()
  })
- let enabled=true,done=false,reply=''
+ let signed=true,guest=false,enabled=true,done=false,reply=''
  page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)})
  page.on('response',r=>{if(r.status()>=400)console.error(r.status(),r.url())})
  page.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,180))})
@@ -49,7 +52,7 @@ try{
   const url=new URL(r.request().url()),path=url.pathname
   if(url.origin!==origin)return r.abort()
   if(path==='/@vite/client')return r.fulfill({contentType:'text/javascript',body:'export const createHotContext=()=>({accept(){},dispose(){},prune(){},on(){}}),updateStyle=(id,css)=>{let s=document.createElement("style");s.textContent=css;document.head.append(s)},removeStyle=()=>{},injectQuery=p=>p'})
-  if(path==='/demo')return r.fulfill({contentType:'text/html',body:`<body style="background:#16191e;--c-fg-0:#eeeeff;--c-fg-1:#bebecf;--s-1:4px;--s-2:8px;--r-lg:16px;--r-full:40px;--fs-sm:13px;font:14px system-ui"><style>.glass-surface{background:#2b303c}</style><div id="test" style="pointer-events:none"></div>
+  if(path==='/demo')return r.fulfill({contentType:'text/html',body:`<body style="background:var(--c-bg-0);color:var(--c-fg-0);font:14px system-ui"><div id="test" style="pointer-events:none"></div>
   <script type="module" src="/@id/virtual:review-fixture"></script></body>`})
   if(path.includes('review-fixture'))return r.continue()
   if(path==='/api/canvas-apps')return r.fulfill({json:enabled?[app]:[]})
@@ -62,6 +65,15 @@ try{
     const data=await tasks
     return r.fulfill({json:data||{}})
    }
+   if(op==='import_review'){
+    const {url,password}=r.request().postDataJSON()
+    if(url.endsWith('locked')&&!password)return r.fulfill({json:{error:'此链接需要访问密码'}})
+    guest=true
+    return r.fulfill({json:{revision:'link',guest:true,label:'审阅链接 · 只读'}})
+   }
+   if(op==='disconnect'){if(!guest)signed=false;guest=false}
+   if(op==='account'&&!signed)return r.fulfill({json:{}})
+   if(guest)assert.ok(['list_todos','account','get_thread','set_todo_status','mark_read'].includes(op))
    if(op==='create_comment'){created=r.request().postDataJSON();return r.fulfill({json:{result:{id:'created'}}})}
    if(op==='set_todo_status')done=r.request().postDataJSON().done
    if(op==='reply_comment')reply=r.request().postDataJSON().text
@@ -97,6 +109,21 @@ try{
   assert.equal(await ui.locator('.note').count(),1)
   await ui.locator('#filter').selectOption('all')
   if(process.env.MT_SCREENSHOT)await page.screenshot({path:process.env.MT_SCREENSHOT})
+  await ui.locator('#compactTab').click()
+  const row=ui.locator('.note[data-note=b]')
+  await row.hover()
+  await ui.locator('#stage.peek #still').waitFor()
+  assert.equal(await ui.locator('#cursor').inputValue(),'3000')
+  assert.ok(await drawn())
+  if(process.env.MT_COMPACT)await page.screenshot({path:process.env.MT_COMPACT})
+  const bounds=await row.boundingBox()
+  await page.mouse.move(bounds.x+bounds.width*.75,bounds.y+bounds.height*.5)
+  await ui.locator('#stage[data-time^="00:04."]').waitFor()
+  await ui.locator('#count').hover()
+  await ui.locator('#stage').waitFor({state:'hidden'})
+  await row.locator('.time').click()
+  await ui.locator('#transport').waitFor()
+  await ui.locator('#hint:empty').waitFor({state:'attached'})
   await ui.locator('#eye').click();assert.ok(!await drawn());await ui.locator('#eye').click()
   await ui.locator('#prev').click()
   await ui.locator('#hint:empty').waitFor({state:'attached'})
@@ -158,6 +185,33 @@ try{
  await ui.locator('#review').waitFor({state:'visible'})
  if(sample)await ui.locator('#hint:empty').waitFor({state:'attached'})
  assert.ok(calls.includes('upload_video'))
+ await ui.locator('#switchLink').click()
+ await ui.locator('#linkUrl').fill('https://mdl.ink/locked')
+ await ui.locator('#importLink').click()
+ await ui.getByText('此链接需要访问密码').waitFor()
+ await ui.locator('#linkPassword').fill('fixture')
+ await ui.locator('#importLink').click()
+ await ui.locator('.guest .note').first().waitFor()
+ assert.equal(await ui.locator('#linkPassword').inputValue(),'')
+ for(const id of ['compose','uploadTab','browseTab','unlink'])assert.ok(await ui.locator('#'+id).isHidden())
+ await ui.locator('.note .entry').first().click()
+ await ui.locator('#replies').waitFor()
+ assert.ok(await ui.locator('#send').isHidden())
+ await ui.locator('#compactTab').click()
+ await ui.locator('input[type=checkbox]').first().uncheck()
+ await ui.getByText('1 项待办').waitFor()
+ await ui.locator('#switchLink').click()
+ await ui.locator('#linkUrl').fill('https://mdl.ink/plain')
+ await ui.locator('#importLink').click()
+ await ui.locator('#linkForm').waitFor({state:'hidden'})
+ await ui.locator('#disconnect').click()
+ await ui.locator('#uploadTab').waitFor()
+ await ui.locator('#disconnect').click()
+ await ui.locator('#openLink').click()
+ await ui.locator('#linkUrl').fill('https://mdl.ink/plain')
+ await ui.locator('#importLink').click()
+ await ui.locator('.guest .note').first().waitFor()
+ assert.ok(!signed&&guest)
  enabled=false
  await page.evaluate(()=>window.dispatchEvent(new Event('canvas-apps-changed')))
  await page.locator('iframe').waitFor({state:'detached'})

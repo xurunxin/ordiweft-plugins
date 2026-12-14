@@ -27,6 +27,7 @@ export const tools=[
 export function manifest(main){
  return {version:1,id:'mediatrack',name:'分秒帧审片',ui:{actions:{toolbar:'分秒帧',video:'发送至分秒帧'},hud:'',windows:{main}},
   accounts:true,services:[...tools,
+   op('import_review','通过分秒帧审阅链接只读导入',false,{url:{type:'string',minLength:1,maxLength:2048},password:{type:'string',maxLength:128}},['url']),
    op('account','查看绑定状态',true),op('login','打开本人登录',false),
    op('login_status','查看扫码状态',true,{teamId:field},[]),op('disconnect','断开本人账号',false),
    op('link_asset','关联当前画布',false,video),op('unlink_asset','取消关联',false,video),

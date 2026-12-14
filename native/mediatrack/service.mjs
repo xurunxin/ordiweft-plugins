@@ -5,6 +5,7 @@ import {pipeline} from 'node:stream/promises'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {newComment} from './annotations.mjs'
+import {GuestLinks} from './guest.mjs'
 
 const key=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
 const writes=new Set(['create_comment','reply_comment','create_project','upload_video','set_todo_status','link_asset','unlink_asset'])
@@ -14,11 +15,14 @@ export class ReviewService {
   this.db=db
   this.browser=browser
   this.active=new Map()
+  this.guests=new GuestLinks(db,browser.browser)
  }
  async call(op,input,stream){
   const {actor,canvas,account,requestId,arguments:a}=input
   if(!id(actor)||!id(canvas)||!id(requestId)&&op!=='account')throw Error('invalid')
-  if(op==='account')return this.browser.account(actor)
+  const guest=this.guests.account(actor,canvas)
+  if(op==='account')return guest??this.browser.account(actor)
+  if(op==='import_review'||guest)return this.guests.call(op,input)
   if(op==='login'||op==='login_status')return this.browser.login(actor,op==='login',a.teamId)
   const current=this.browser.account(actor)
   if(!account||account!==current.revision)return {error:'请重新连接分秒帧账号',expired:true}

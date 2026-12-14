@@ -15,7 +15,7 @@ const service=new ReviewService(db,accounts)
 const auth=Buffer.from('Bearer '+secret)
 const locks=new Map()
 let generation=0
-const sweep=setInterval(()=>accounts.sweep(locks),30000)
+const sweep=setInterval(()=>{accounts.sweep(locks);service.guests.sweep(locks)},30000)
 const server=createServer({maxHeaderSize:24576,requestTimeout:600000},async(req,res)=>{
  const sent=Buffer.from(req.headers.authorization||'')
  if(req.method!=='POST'||req.headers['x-app-release']!==release||sent.length!==auth.length||!timingSafeEqual(sent,auth)){res.writeHead(403).end();return}
@@ -30,11 +30,12 @@ const server=createServer({maxHeaderSize:24576,requestTimeout:600000},async(req,
   if(op==='suspend'){
    generation++
    for(const ctrl of service.active.values())ctrl.abort()
+   await service.guests.suspend()
    await Promise.all([...accounts.live.keys()].map(actor=>accounts.stop(actor)))
    send({});return
   }
   const run=()=>{if(epoch!==generation)throw Error('inactive');return service.call(op,input,req)}
-  if(['get_upload_status','list_uploads','cancel_upload','account','disconnect'].includes(op)){send(await run());return}
+  if(['get_upload_status','list_uploads','cancel_upload','account'].includes(op)){send(await run());return}
   const prior=locks.get(input.actor)??Promise.resolve()
   const task=prior.catch(()=>{}).then(()=>{abort.signal.throwIfAborted();return run()})
   locks.set(input.actor,task)
@@ -42,6 +43,6 @@ const server=createServer({maxHeaderSize:24576,requestTimeout:600000},async(req,
  }catch{res.writeHead(502).end()}
 })
 server.listen(Number(port),'127.0.0.1')
-async function shutdown(){clearInterval(sweep);server.close();await browser.close();db.db.close()}
+async function shutdown(){clearInterval(sweep);server.close();await service.guests.suspend();await browser.close();db.db.close()}
 process.once('SIGTERM',shutdown)
 process.once('SIGINT',shutdown)

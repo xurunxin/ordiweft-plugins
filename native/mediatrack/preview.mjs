@@ -1,7 +1,7 @@
 // Play in the logged-in page. Only a poster and bounded WebM fragments cross the
 // sandbox boundary. Do not hand out the account's URLs or CDN credentials.
 export class PreviewPool{
- constructor(context){this.context=context;this.sessions=new Map()}
+ constructor(context,openPlayer){this.context=context;this.openPlayer=openPlayer;this.sessions=new Map()}
  async close(id){
   const slot=this.sessions.get(id)
   if(!slot)return
@@ -25,8 +25,14 @@ export class PreviewPool{
   const page=slot.page
   this.touch(session,slot)
   try{
-   const target='https://app.mediatrack.cn/player/'+videoId+'?fileFrom=file'
-   if(page.url()==='about:blank')await page.goto(target,{waitUntil:'domcontentloaded',timeout:12000})
+   if(!slot.target){
+    if(this.openPlayer)slot.target=await this.openPlayer(page,videoId)
+    else{
+     slot.target='https://app.mediatrack.cn/player/'+videoId+'?fileFrom=file'
+     await page.goto(slot.target,{waitUntil:'domcontentloaded',timeout:12000})
+    }
+   }
+   const target=slot.target
    const media=page.locator('video:visible')
    await media.waitFor({timeout:9000})
    if(page.url().split('?')[0]!==target.split('?')[0])throw Error('unexpected player')
