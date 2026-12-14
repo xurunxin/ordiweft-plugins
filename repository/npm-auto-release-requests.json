@@ -44,6 +44,11 @@
       "packageId": "ordiweft-migrations/mediatrack",
       "version": "1.5.0",
       "sha256": "6341d8f5e89ad95a9dda396b8d967ae1ede03115857d9c5869c187bcfaa05f50"
+    },
+    {
+      "packageId": "ordiweft-migrations/mediatrack",
+      "version": "1.6.0",
+      "sha256": "eb667f8dac0a75fd7a14c95a345d9d87ddd40c4d1b470a5ac75a532340bfc65e"
     }
   ]
 }
