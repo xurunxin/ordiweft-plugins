@@ -1,0 +1,40 @@
+{
+  "formatVersion": 1,
+  "hostProtocol": 1,
+  "packageId": "ordiweft-migrations/mediatrack",
+  "version": "1.4.1",
+  "license": "Apache-2.0",
+  "runtime": "data",
+  "requirements": [],
+  "contributions": [
+    {
+      "id": "mediatrack",
+      "kind": "content"
+    }
+  ],
+  "definitions": {
+    "mediatrack": "definitions/mediatrack.json"
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 272,
+      "sha256": "973ca8f1c9c279b0465fc29f347dafe8e44a049c113084213fffd7b0d59dd2b4"
+    },
+    {
+      "path": "app.json",
+      "bytes": 70298,
+      "sha256": "b2c01cd75d81539dddca4efff7857c74b8a93e06b5f3510359f3a4ba61781401"
+    },
+    {
+      "path": "definitions/mediatrack.json",
+      "bytes": 132,
+      "sha256": "01ce9e9cdee0ce6d27dbcd0645a090fd42985919b9317f5aa1985fb15691ed0e"
+    }
+  ]
+}

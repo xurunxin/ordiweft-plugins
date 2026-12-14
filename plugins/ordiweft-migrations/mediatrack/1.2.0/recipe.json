@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/mediatrack",
+  "releaseVersion": "1.2.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "ecde574ffe1e497a04a27d959488b0a0a2ef6c97",
+    "path": "native/mediatrack"
+  }
+}

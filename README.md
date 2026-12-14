@@ -51,6 +51,8 @@ node scripts/registry.mjs build <CLI绝对路径> <CLI的SHA256> <仓外新目�
 
 ## npm 发布与上架
 
+分秒帧使用 `@daoxialiuren/ordiweft-mediatrack` 分发 `ordiweft-migrations/mediatrack`。包内为画布面板和服务声明。安装前请核对[受信服务部署说明](native/mediatrack/README.md)与宿主版本。
+
 百炼使用 `@daoxialiuren/ordiweft-dashscope` 分发 `ordiweft-migrations/dashscope`。SeedAudio 使用 `@daoxialiuren/ordiweft-doubao-audio` 分发 `ordiweft-examples/doubao-audio`，沿用 provider `doubao-audio`。包只包含原 ZIP、npm 元数据与许可文件。可提交暂存的精确版本和摘要见 [候选清单](repository/npm-candidates.json)。
 
 豆包语音和 IndexTTS 的候选分别使用 `@daoxialiuren/ordiweft-doubao-speech` 与 `@daoxialiuren/ordiweft-indextts`，沿用原渠道 ID `doubao-speech` 和 `indextts`。IndexTTS 沿用既有固定 ZIP，安装后仍需管理员绑定自己的推理服务。

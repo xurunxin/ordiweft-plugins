@@ -15,7 +15,7 @@ const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
 const digest = /^[a-f0-9]{64}$/
 const allowed = new Set([
   'apimart', 'comfyui', 'dashscope', 'doubao-audio', 'higgsfield',
-  'indextts', 'product-skills', 'tapnow', 'tapnow-web', 'volcengine'
+  'indextts', 'mediatrack', 'product-skills', 'tapnow', 'tapnow-web', 'volcengine'
 ].map(name => '@daoxialiuren/ordiweft-' + name))
 const key = entry => entry.packageId + '@' + entry.version
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
@@ -96,7 +96,7 @@ export async function verifiedPublic(entry, info, scratch) {
   assert('sha512-' + createHash('sha512').update(archive).digest('base64') === integrity, 'npm tarball integrity mismatch')
   const file = join(scratch, 'published.tgz')
   writeFileSync(file, archive)
-  const members = execFileSync('tar',['-tzf',file],{maxBuffer:65536, encoding:'utf8'}).trim().split('\n').sort()
+  const members = execFileSync('tar',['-tzf',file],{maxBuffer:65536, encoding:'utf8'}).trim().split(/\r?\n/).sort()
   assert.deepEqual(members, ['package/LICENSE','package/NOTICE','package/package.json','package/plugin.zip'].sort(), 'Unexpected npm archive files')
   const manifest = JSON.parse(execFileSync('tar',['-xOzf',file,'package/package.json'],{maxBuffer:65536,encoding:'utf8'}))
   assert(manifest.name === entry.npmPackage && manifest.version === entry.version, 'Packaged name/version mismatch')

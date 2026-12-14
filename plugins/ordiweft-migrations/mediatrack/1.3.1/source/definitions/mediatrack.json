@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "mediatrack",
+  "kind": "content",
+  "content": {
+    "type": "canvas-app",
+    "entry": "app.json"
+  }
+}

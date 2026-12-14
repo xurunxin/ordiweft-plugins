@@ -1,5 +1,17 @@
 # 官方业务插件构建
 
+## 分秒帧画布应用
+
+1.5.0 增加上传位置选择、按阶段显示的传输进度和最近记录。独立服务需包含同一源码版本的 `transfer.mjs`，宿主可通过 `upload-progress` 消息反馈本地文件进度。请按[插件说明](../native/mediatrack/README.md)核对受信服务、发行摘要和模拟测试。
+
+包 `@daoxialiuren/ordiweft-mediatrack` 使用 `xurunxin/ordiweft-plugins` 的 `npm-release.yml` 和 `npm-release` 环境。先将已验证的首次发行登记到 `repository/npm-releases.json`，再单独审核 `repository/npm-auto-release-requests.json` 中锁定 packageId、version、sha256 的请求。合入 main 后由工作流通过 OIDC 发布并提出目录更新。只改候选清单不会发布。npm 发布不会部署独立服务，也不会启用插件。
+
+1.4.1 的多团队登录需要配套[独立服务的团队切换修复](../deploy/mediatrack/README.md)。在登录身份核对完成前，插件不会保存账号。
+
+[MediaTrack 源码与运行说明](../native/mediatrack/README.md) · [1.4.1 发行配方](../plugins/ordiweft-migrations/mediatrack/1.4.1/recipe.json)。请配套使用 1.4.1 的服务与面板。扫码登录会先展示分秒帧的用户协议与隐私政策，只有本人主动确认后才会继续。空画布通过 HUD 的 `addLabel` 提示添加审阅，支持链接导入与扫码选视频两种引导。新版宿主提供通用控件样式、HUD 视频操作显隐和按身份限制的 MCP 目录。支持免登录审阅链接，密码选填，远端只读，待办在画布中更新。画布 HUD 显示进度和剩余数。新版宿主和面板同步提供停靠、勾选与悬停动效，遵循系统的减少动态效果设置。停靠清单可勾选、悬停预览、一键展开审阅，需要支持 progress 与 dock 消息的宿主。内嵌审片使用 blob 媒体沙箱，支持时间点、区间、涂鸦、视频定位和新批注。需要宿主支持 canvas-app v1 和受信本机服务绑定。个人登录、画布视频上传、批注与回复由独立服务处理，面板和 MCP 工具声明随 data 发行包交付。启用前核对发行摘要、服务源码提交、账号隔离和访问范围。面板与服务的变更须使用新版本，旧包和回执保持原样。
+
+## 业务插件构建入口
+
 这批源码从 Ordiweft `08fad08976b66036a846542d711c9822f88f4bb2` 导入。各包保留 `LICENSE`、`NOTICE`、版本、原 provider 和模型 ID。
 
 ## 开发与接入
