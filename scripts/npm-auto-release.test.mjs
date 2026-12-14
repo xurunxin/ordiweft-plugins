@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process'
 import {mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {approvedMetadata, plan, verifiedPublic} from './npm-auto-release.mjs'
+import {approvedMetadata, plan, verifiedPublic, waitForPublishedVersion} from './npm-auto-release.mjs'
 
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 const sha256 = 'b'.repeat(64)
@@ -16,6 +16,23 @@ const candidate = {
 const old = {...candidate,version:'1.0.0'}
 const {packageId,version} = candidate
 const request = {packageId,version,sha256}
+
+test('accepted publication can become visible minutes later without a second write', async () => {
+  let elapsed = 0
+  const info = await waitForPublishedVersion(
+    () => elapsed >= 120000 ? candidate : null,
+    ms => { elapsed += ms }
+  )
+  assert.equal(info, candidate)
+  assert.equal(elapsed, 120000)
+})
+
+test('publication readback is bounded and surfaces unexpected registry errors', async () => {
+  let elapsed = 0
+  await assert.rejects(waitForPublishedVersion(() => null, ms => { elapsed += ms }), /not yet readable/)
+  assert.equal(elapsed, 300000)
+  await assert.rejects(waitForPublishedVersion(() => { throw Error('HTTP 403') }, () => assert.fail()), /HTTP 403/)
+})
 
 test('empty approval queue never selects existing candidates', () => {
   assert.deepEqual(plan([], [candidate], [old]), [])

@@ -73,6 +73,19 @@ const metadata = async (entry, v, optional404) => {
   return response ? response.json() : null
 }
 
+// npm can accept a publication several minutes before the version is readable.
+// Poll only the exact version after npm publish succeeds, for up to 5 min of delays.
+// A registry error other than a missing version still fails closed.
+export async function waitForPublishedVersion(read, sleep = delay) {
+  const waits = [0, 1000, 2000, 4000, 8000, 15000, ...Array(9).fill(30000)]
+  for (const ms of waits) {
+    if (ms) await sleep(ms)
+    const info = await read()
+    if (info) return info
+  }
+  throw Error('Published version not yet readable; recheck the same version before acting')
+}
+
 export function approvedMetadata(entry, value) {
   assert(value?.name === entry.npmPackage && value?.version === entry.version, 'Registry package/version mismatch')
   const url = new URL(value.dist.tarball)
@@ -141,12 +154,7 @@ async function main(mode, out) {
           execFileSync(process.execPath,['scripts/npm-release.mjs',entry.packageId,entry.version,zip,staging],{cwd:root,stdio:'inherit'})
           // Never retry a publish command with an uncertain outcome. On rerun consult npm first.
           execFileSync('npm',['publish','--ignore-scripts','--access','public','--registry',registry],{cwd:staging,stdio:'inherit'})
-          for (const wait of [0,1000,2000,4000,8000]) {
-            if (wait) await delay(wait)
-            info = await metadata(entry, undefined, true)
-            if (info) break
-          }
-          assert(info, 'Published version not yet readable; recheck the same version before acting')
+          info = await waitForPublishedVersion(() => metadata(entry, undefined, true))
         }
         if (!info) continue // catalog job lists only verifiably public versions
         await verifiedPublic(entry,info,dir)
