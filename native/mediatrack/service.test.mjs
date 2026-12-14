@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {randomBytes,randomUUID} from 'node:crypto'
+import {Readable} from 'node:stream'
+import {Vault} from './storage.mjs'
+import {ReviewService} from './service.mjs'
+import {comment} from './client.mjs'
+
+function fixture(t){
+ const db=new Vault(':memory:',randomBytes(32))
+ t.after(()=>db.db.close())
+ let replies=[],visible=true,unknown=false
+ const remote={
+  team:'team',visible:async()=>visible,video:async()=>({title:'剪辑 V1'}),
+  comments:async()=>[comment({id:'1877654321098765432',text:'提前两帧',begin:1040,replies_count:replies.length})],
+  replies:async()=>replies,
+  reply:async(_,text)=>{replies.push({text});if(unknown)throw Error('disconnect');return {id:'r1'}},
+  upload:async(_,path,signal,guard)=>{guard();return {id:'uploaded',title:'clip.mp4'}}
+ }
+ const service=new ReviewService(db,{account:actor=>({revision:actor}),client:async()=>remote})
+ const call=(op,args={},over={},body)=>service.call(op,{actor:'A',canvas:'c',account:'A',requestId:randomUUID(),arguments:args,...over},body)
+ return {db,call,hide:()=>visible=false,drop:()=>unknown=true}
+}
+const video={projectId:'project',videoId:'v1'},thread={...video,commentId:'1877654321098765432'}
+test('shared checks, private read markers, original thread and remote visibility',async t=>{
+ const {call,hide}=fixture(t)
+ await call('link_asset',video)
+ const first=(await call('list_todos')).items[0]
+ assert.equal(first.begin,1040)
+ await call('set_todo_status',{...thread,done:true})
+ await call('mark_read',{...thread,marker:first.marker})
+ assert.equal((await call('list_todos')).items[0].unread,false)
+ const second=(await call('list_todos',{},{actor:'B',account:'B'})).items
+ assert.equal(second[0].done,true)
+ assert.equal(second[0].unread,true)
+ assert.equal((await call('list_todos',{},{canvas:'different'})).items.length,0)
+ assert.ok((await call('list_todos',{},{actor:'B'})).expired)
+ await call('reply_comment',{...thread,text:'收到'})
+ assert.equal((await call('list_todos')).items[0].unread,true)
+ assert.equal((await call('get_thread',thread)).items[0].text,'收到')
+ hide()
+ assert.equal((await call('list_todos')).items.length,0)
+ assert.ok((await call('get_thread',thread)).error)
+})
+test('unknown writes retain exact receipt and do not replay',async t=>{
+ const {call,drop}=fixture(t)
+ await call('link_asset',video)
+ drop()
+ for(let i=0;i<2;i++)assert.equal((await call('reply_comment',{...thread,text:'确认'},{requestId:'same'})).state,'unknown')
+ assert.equal((await call('get_thread',thread)).items.length,1)
+})
+test('video uploads, result reconciliation and encrypted storage',async t=>{
+ const {call,db}=fixture(t)
+ const result=await call('upload_video',{projectId:'p',title:'clip.mp4'},{requestId:'upload'},Readable.from([Buffer.from('test clip')]))
+ assert.equal(result.state,'completed')
+ assert.equal((await call('get_upload_status',{requestId:'upload'})).result.videoId,'uploaded')
+ assert.equal((await call('list_todos')).videos.length,1)
+ assert.equal((await call('upload_video',{title:'../another.mp4'},{},Readable.from([]))).state,'failed')
+ db.put('account','key',{label:'private-fixture'})
+ assert.ok(!Buffer.from(db.db.prepare("SELECT body FROM records WHERE kind='account'").get().body).includes('private-fixture'))
+ db.put('receipt','stale',{state:'pending'});db.recover()
+ assert.equal(db.get('receipt','stale').state,'unknown')
+ assert.throws(()=>comment({id:9007199254740992}))
+})

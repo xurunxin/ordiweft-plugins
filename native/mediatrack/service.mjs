@@ -1,0 +1,138 @@
+import {createHash} from 'node:crypto'
+import {mkdtemp,rm} from 'node:fs/promises'
+import {createWriteStream} from 'node:fs'
+import {pipeline} from 'node:stream/promises'
+import {join} from 'node:path'
+import {tmpdir} from 'node:os'
+
+const key=(...parts)=>createHash('sha256').update(JSON.stringify(parts)).digest('hex')
+const writes=new Set(['reply_comment','create_project','upload_video','set_todo_status','link_asset','unlink_asset'])
+const id=v=>typeof v==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(v)
+export class ReviewService {
+ constructor(db,browser){
+  this.db=db
+  this.browser=browser
+  this.active=new Map()
+ }
+ async call(op,input,stream){
+  const {actor,canvas,account,requestId,arguments:a}=input
+  if(!id(actor)||!id(canvas)||!id(requestId)&&op!=='account')throw Error('invalid')
+  if(op==='account')return this.browser.account(actor)
+  if(op==='login'||op==='login_status')return this.browser.login(actor,op==='login',a.teamId)
+  const current=this.browser.account(actor)
+  if(!account||account!==current.revision)return {error:'请重新连接分秒帧账号',expired:true}
+  if(op==='disconnect'){await this.browser.disconnect(actor);return {}}
+  const scope=key(actor,current.identity||account,canvas)
+  const operation=key(scope,requestId)
+  if(op==='get_upload_status'||op==='cancel_upload'){
+   const k=key(scope,a.requestId)
+   if(op==='cancel_upload')this.active.get(k)?.abort()
+   return this.db.get('receipt',k)??{state:'missing'}
+  }
+  if(op==='list_uploads')return {items:this.db.list('receipt',scope).filter(x=>x.op==='upload_video').slice(-20)}
+  const remote=await this.browser.client(actor,account)
+  if(!remote){if(this.browser.account(actor).revision===account)await this.browser.disconnect(actor);return {error:'会话已过期，请重新登录',expired:true}}
+  const team=remote.team
+  const group=key(canvas,team)
+  const reader=key(actor,current.identity||account)
+  const linkKey=key(group,a.projectId,a.videoId)
+  const link=this.db.get('link',linkKey)
+  const allowed=async row=>{
+   if(!row)return false
+   try{return await remote.visible(row.projectId,row.videoId)}catch{return false}
+  }
+  if(op==='list_projects')return {items:await remote.projects(),team}
+  if(op==='list_assets')return remote.assets(a.projectId,a.folderId)
+  if(op==='list_reviews'||op==='list_todos'){
+   const items=[],videos=[]
+   let partial=false
+   for(const row of this.db.list('link',group)){
+    if(a.videoId&&a.videoId!==row.videoId)continue
+    if(!await allowed(row)){partial=true;continue}
+    videos.push(row)
+    try{
+     const comments=await remote.comments(row.videoId)
+     for(const note of comments){
+      const k=key(group,row.videoId,note.id)
+      const status=this.db.get('todo',k)
+      const marker=key(note.text,note.count,note.updated)
+      const unread=this.db.get('seen',key(reader,k))?.marker!==marker
+      items.push({...note,projectId:row.projectId,videoId:row.videoId,done:!!status?.done,unread,marker})
+     }
+    }catch{partial=true}
+   }
+   return {videos,items:items.sort((a,b)=>a.begin-b.begin),partial}
+  }
+  const todo=key(group,a.videoId,a.commentId)
+  if(op==='preview_frame'||op==='get_thread'||op==='mark_read'||op==='reply_comment'||op==='set_todo_status'||op==='unlink_asset'){
+   if(!await allowed(link))return {error:'素材已不可见'}
+   if(op!=='unlink_asset'){
+    const notes=await remote.comments(a.videoId)
+    const note=notes.find(n=>n.id===a.commentId)
+    if(!note)return {error:'原批注已变化'}
+    if(op==='preview_frame')return remote.frame(a.projectId,a.videoId,note.begin)
+   }
+   if(op==='get_thread')return {items:await remote.replies(a.commentId)}
+   if(op==='mark_read'){this.db.put('seen',key(reader,todo),{marker:a.marker});return {}}
+  }
+  if(!writes.has(op))throw Error('unsupported')
+  const receipt={scope,op,requestId,at:Date.now(),state:'pending',title:a.title}
+  if(!this.db.claim('receipt',operation,receipt))return this.db.get('receipt',operation)
+  const save=update=>{Object.assign(receipt,update);this.db.put('receipt',operation,receipt);return receipt}
+  const bind=async(videoId,title,assetId,nodeId)=>{
+   if(!id(videoId)||!await remote.visible(a.projectId,videoId))throw Error('unconfirmed')
+   const k=key(group,a.projectId,videoId)
+   const row={scope:group,projectId:a.projectId,videoId,title,assetId,nodeId}
+   this.db.put('link',k,row)
+   return {videoId,title}
+  }
+  let dispatched=false
+  const guard=()=>{
+   if(this.browser.account(actor).revision!==account||input.signal?.aborted)throw Error('stale')
+   dispatched=true
+  }
+  try{
+   let result
+   switch(op){
+    case 'create_project':
+     guard(); result=await remote.create(a.title);break
+    case 'reply_comment':
+     guard(); result=await remote.reply(a.commentId,a.text);break
+    case 'set_todo_status':
+     guard();this.db.put('todo',todo,{done:a.done});result={done:a.done};break
+    case 'unlink_asset':
+     guard();this.db.remove('link',linkKey);result={removed:true};break
+    case 'link_asset':{
+     const video=await remote.video(a.projectId,a.videoId)
+     guard();result=await bind(a.videoId,video.title);break
+    }
+    case 'upload_video':{
+     if(!stream||!a.title||/[\\/<>:"|?*\x00-\x1f]/.test(a.title)||!/[.](mp4|mov|webm|mkv|avi|m4v)$/i.test(a.title))return save({state:'failed',error:'请使用有效的视频文件名及扩展名'})
+     const dir=await mkdtemp(join(tmpdir(),'ow-review-'))
+     const path=join(dir,a.title)
+     const ctrl=new AbortController()
+     this.active.set(operation,ctrl)
+     input.signal?.addEventListener('abort',()=>ctrl.abort(),{once:true})
+     try{
+      let bytes=0,last=0
+      const hash=createHash('sha256')
+      stream.on('data',chunk=>{
+       hash.update(chunk);bytes+=chunk.length
+       if(bytes>4*1024**3)ctrl.abort()
+       if(Date.now()-last>500){last=Date.now();save({bytes,phase:'receiving'})}
+      })
+      await pipeline(stream,createWriteStream(path,{flags:'wx',mode:0o600}),{signal:ctrl.signal})
+      if(!bytes||a.assetId&&hash.digest('hex')!==a.sha256)throw Error('mismatch')
+      save({bytes,phase:'uploading'})
+      const video=await remote.upload(a,path,ctrl.signal,guard)
+      result=await bind(video.id,video.title,a.assetId,a.nodeId)
+     }finally{this.active.delete(operation);await rm(dir,{recursive:true,force:true})}
+     break
+    }
+   }
+   return save({state:'completed',result})
+  }catch{
+   return save(dispatched?{state:'unknown',error:'结果待核对，未重发'}:{state:'failed',error:'操作未提交，请核对目标、账号及权限'})
+  }
+ }
+}
