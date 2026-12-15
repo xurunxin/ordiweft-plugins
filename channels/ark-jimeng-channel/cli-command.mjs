@@ -12,10 +12,11 @@ export function runCLICommand(executable,args,options={},timeoutMS=60000){
    if(process.platform==='win32')termination=new Promise(done=>execFile(path.join(process.env.SystemRoot??'C:/Windows','System32','taskkill.exe'),['/PID',String(child.pid),'/T','/F'],{windowsHide:true},error=>{if(error)stopError=error;done();}));
    else try{process.kill(-child.pid,'SIGKILL')}catch(error){stopError=error;}
   };
-  const timer=setTimeout(stop,timeoutMS);
+  let timedOut=false;
+  const timer=setTimeout(()=>{timedOut=true;stop();},timeoutMS);
   child.stdout.on('data',chunk=>{size+=chunk.length;if(size>2<<20){stop();return}chunks.push(chunk);});
   child.stderr.on('data',chunk=>{size+=chunk.length;if(size>2<<20)stop();});
   child.once('error',error=>{clearTimeout(timer);reject(error);});
-  child.once('close',async code=>{clearTimeout(timer);await termination;if(stopError){reject(Error('cli_process_exit_unconfirmed'));return}resolve({stdout:Buffer.concat(chunks).toString('utf8'),exitCode:code});});
+  child.once('close',async code=>{clearTimeout(timer);await termination;if(stopError){reject(Error('cli_process_exit_unconfirmed'));return}resolve({stdout:Buffer.concat(chunks).toString('utf8'),exitCode:code,timedOut});});
  });
 }
