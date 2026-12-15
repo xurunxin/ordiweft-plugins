@@ -7,7 +7,7 @@ import {Channel,ChannelError,canonical} from './channel.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {cliProtocol} from './drivers.mjs';
+import {cliProtocol,parseCLIResponse} from './drivers.mjs';
 const actor='a'.repeat(64);
 function request(id){return {jobId:id,actor,model:'seedance',prompt:'fixture',parameters:{},inputs:[],channel:'auto'};}
 function driver(identity){return {identity,supports:()=>true,quote:async()=>({known:true,affordable:true}),submit:async()=>({receipt:{id:'original'}}),observe:async()=>({state:'running'})};}
@@ -292,4 +292,32 @@ test('Ark keeps media out of new journals and observes the original receipt with
  assert.equal((await restored.submit(full)).state,'done');
  await assert.rejects(restored.submit({...full,inputs:{image:[origin+'A']}}),/command_conflict/);
  assert.equal(submissions,1);
+});
+
+test('CLI accepts one BOM, rejects mixed output and distinguishes a command timeout',()=>{
+ assert.deepEqual(parseCLIResponse({stdout:'\uFEFF{"status":"success"}'}),{status:'success'});
+ assert.throws(()=>parseCLIResponse({stdout:'warning {}'}),/cli_response_unknown/);
+ assert.throws(()=>parseCLIResponse({stdout:'',timedOut:true}),/cli_command_timeout/);
+ assert.deepEqual(parseCLIResponse({stdout:'{"id":"original"}',timedOut:true}),{id:'original'});
+});
+
+test('explicit CLI joins a finishing observation before refusing a full lane',async t=>{
+ const cli=driver('cli');
+ let submits=0,reads=0;
+ cli.submit=async()=>({receipt:{runId:String(++submits)}});
+ cli.observe=async()=>{
+  reads++;
+  await new Promise(resolve=>setTimeout(resolve,100));
+  return {state:'done',media:[{kind:'video',url:'https://example.invalid/test.mp4'}]};
+ };
+ const c=await fixture(t,{cli});
+ const explicit=id=>({...request(id),channel:'cli'});
+ await c.submit(explicit('active'));
+ await Promise.all(c.pending.values());
+ assert.equal((await c.submit(explicit('full'))).errorCode,'cli_capacity');
+ const read=c.observe('active');
+ assert.equal((await c.submit(explicit('next'))).state,'dispatching');
+ await read;
+ await Promise.all(c.pending.values());
+ assert.equal(submits,2);assert.equal(reads,1);
 });

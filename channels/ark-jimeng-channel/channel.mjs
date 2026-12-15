@@ -30,7 +30,7 @@ function submissionFailure(error) {
  const diagnostic=error instanceof ChannelError?error.diagnostic:undefined;
  if(Number.isInteger(diagnostic?.httpStatus)&&diagnostic.httpStatus>=400&&diagnostic.httpStatus<600)failure.httpStatus=diagnostic.httpStatus;
  for(const key of ['providerCode','requestId'])if(typeof diagnostic?.[key]==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(diagnostic[key]))failure[key]=diagnostic[key];
- const transport=error?.cause?.code;
+ const transport=error?.cause?.code??error?.code;
  if(['UND_ERR_CONNECT_TIMEOUT','UND_ERR_HEADERS_TIMEOUT','UND_ERR_BODY_TIMEOUT','ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','ETIMEDOUT','CERT_HAS_EXPIRED','UNABLE_TO_VERIFY_LEAF_SIGNATURE'].includes(transport))failure.transportCode=transport;
  if(['AbortError','TimeoutError'].includes(error?.name))failure.transportCode=error.name;
  return {code,failure};
@@ -79,6 +79,20 @@ export class Channel {
   get limit(){return this.subscriptionSettings?.get().concurrency??this.initialLimit;}
   set limit(value){this.initialLimit=value;}
   subscriptionActive(){return activeChannelSlots(this.records.values(),'cli',this.pending,id=>this.subscriptionSettings.released(id));}
+  async waitForCLIObservation(){
+    if(this.subscriptionActive()<this.limit)return;
+    // Only join an existing read. Never start a lookup, replay or switch routes.
+    const active=[];
+    for(const [id,work] of this.observing){
+      const record=this.records.get(id);
+      if(record?.route==='cli'&&record.state==='running')active.push(work);
+    }
+    if(!active.length)return;
+    let timer;
+    try{
+      await Promise.race([Promise.allSettled(active),new Promise(resolve=>{timer=setTimeout(resolve,1500);})]);
+    }finally{clearTimeout(timer);}
+  }
   apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}
   async reserveDispatch(record,route,reason,account) {
     const change={state:'dispatching',route,selectionReason:reason,account,submission:'unknown'};
@@ -302,6 +316,7 @@ export class Channel {
       } else if(route==='cli') {
         if(!this.drivers.cli)throw new ChannelError('cli_not_configured');
         if(!await this.drivers.cli.supports(request,{explain:true}))throw new ChannelError('cli_requested_mode_unsupported');
+        await this.waitForCLIObservation();
         if(this.subscriptionActive()>=this.limit) throw new ChannelError('cli_capacity');
         const quote=await this.drivers.cli.quote(request);
         record=await this.save(record,{quote});

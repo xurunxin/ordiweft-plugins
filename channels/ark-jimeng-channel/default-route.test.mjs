@@ -5,6 +5,8 @@ const image='doubao-seedream-5-5-261028',video='doubao-seedance-2-5-260628';
 const request=(model,parameters={},jobId='display')=>({jobId,actor:'a'.repeat(64),channel:'auto',model,prompt:'fixture',parameters:{watermark:false,...parameters}});
 const imageParameters={size:'2K',aspect_ratio:'1:1',output_format:'auto',background:'auto',layer_decomposition:false,web_search:false,sequential_image_generation:'disabled'};
 const videoParameters={duration:5,ratio:'16:9',resolution:'720p',draft:false,input_mode:'text'};
+// Route selection depends on a known tariff. Expiry itself is covered by ark-pricing.test.mjs.
+test.beforeEach(t=>t.mock.method(Date,'now',()=>Date.parse('2026-12-01T12:00:00+08:00')));
 async function fixture(t){
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-default-route-')),calls=[];let balance=1000;
  const cli=cliProtocol({stateRoot:root,identity:'synthetic-cli',teamId:'0',watermark:false,verifyAccount:async()=>{},command:async args=>{

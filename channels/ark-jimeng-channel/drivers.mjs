@@ -1,3 +1,5 @@
+import https from 'node:https';
+import {Readable} from 'node:stream';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -162,7 +164,22 @@ async function jsonResponse(response){
  }
  return data;
 }
-export function arkDriver(key,models,{fetcher=fetch}={}){
+// Node 24 fetch has a separate 300s headers deadline. Keep one absolute
+// deadline through body consumption for the synchronous audio POST.
+// No redirects, pooled socket reuse or retries.
+function synchronousAudioPost(url,{headers,body,signal}){
+ return new Promise((resolve,reject)=>{
+  const req=https.request(url,{method:'POST',agent:false,signal,
+   headers:{...headers,'Content-Length':Buffer.byteLength(body)}},res=>{
+   resolve({ok:res.statusCode>=200&&res.statusCode<300,status:res.statusCode,
+    headers:{get:name=>res.headers[name]},body:Readable.toWeb(res)});
+  });
+  req.once('error',reject);
+  req.end(body);
+ });
+}
+
+export function arkDriver(key,models,{fetcher}={}){
  const identity=sha('ark-key:'+key);
  return {
   identity,
@@ -181,8 +198,20 @@ export function arkDriver(key,models,{fetcher=fetch}={}){
    return quoteArkBody(buildArkBody(r));
   },
   async call(method,route,body){
-   const timeoutMS=method==='POST'&&route==='/contents/generations'?600000:method==='POST'&&route==='/contents/generations/tasks'?240000:120000;
-   return jsonResponse(await fetcher(arkOrigin+route,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(timeoutMS)}));
+   const syncAudio=method==='POST'&&route==='/contents/generations';
+   const transport=fetcher??(syncAudio?synchronousAudioPost:fetch);
+   const timeoutMS=syncAudio?600000:method==='POST'&&route==='/contents/generations/tasks'?240000:120000;
+   const response=await transport(arkOrigin+route,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(timeoutMS)});
+   if(!syncAudio)return jsonResponse(response);
+   // A partial/invalid response may still carry a trace ID. It is not a task ticket.
+   const requestId=response.headers.get('x-request-id');
+   try{return await jsonResponse(response);}
+   catch(error){
+    if(error instanceof ChannelError&&/^[A-Za-z0-9_.:-]{1,128}$/.test(requestId??'')){
+     error.diagnostic={...error.diagnostic,requestId};
+    }
+    throw error;
+   }
   },
   async submit(r){
    const body=this.validate(r);
@@ -224,6 +253,12 @@ export function arkDriver(key,models,{fetcher=fetch}={}){
   }
  };
 }
+export function parseCLIResponse(out){
+ // A valid original receipt can arrive before the wrapper exits.
+ try{return JSON.parse(out.stdout.replace(/^\uFEFF/,''));}
+ catch{throw new ChannelError(out.timedOut?'cli_command_timeout':'cli_response_unknown');}
+}
+
 export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
  if(!path.isAbsolute(executable)||!/^[a-f0-9]{64}$/.test(digest)||!/^[0-9]+$/.test(teamId))throw new ChannelError('invalid_cli_binding');
  const env={};for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'])if(process.env[key])env[key]=process.env[key];env.METRICS_LOG_LEVEL='none';
@@ -233,8 +268,7 @@ export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',
   const timeoutMS=['generate-video','generate-audio'].includes(args[0])?240000:undefined;
   try{out=await runCLICommand(executable,[...args,...(args[0]==='watermark'?[]:['--team-id',teamId]),'-j'],{env,cwd:stateRoot},timeoutMS);}
   catch(error){out={stdout:error.stdout??'',stderr:''};}
-  let data;try{data=JSON.parse(out.stdout)}catch{throw new ChannelError('cli_response_unknown')}
-  return data;
+  return parseCLIResponse(out);
  }
  const account=await command(['account','get']);
  if(account.status!=='success'||typeof account.data?.sec_uid!=='string')throw new ChannelError('cli_account_unavailable');

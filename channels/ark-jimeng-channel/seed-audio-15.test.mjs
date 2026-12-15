@@ -1,3 +1,5 @@
+import https from 'node:https';
+import http from 'node:http';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -149,4 +151,36 @@ test('an empty audio quote keeps the original CLI run and named stems without su
  mode='priced';
  assert.equal((await channel.submit({...request,jobId:'insufficient-credits'})).errorCode,'cli_credits');
  assert.equal(submissions,1);
+});
+
+test('synchronous Ark audio uses one direct POST under the full deadline, without redirects',async t=>{
+ let calls=0,mode='success';
+ const server=http.createServer((req,res)=>{
+  calls++;req.resume();
+  assert.equal(req.method,'POST');
+  assert.equal(req.headers.authorization,'Bearer fixture');
+  if(mode==='redirect')res.writeHead(307,{Location:'/forbidden'}).end('{}');
+  else if(mode==='invalid')res.writeHead(200,{'x-request-id':'trace-only'}).end('{');
+  else if(mode==='slow')res.writeHead(200).write('{');
+  else res.end(JSON.stringify(original));
+ });
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ t.after(()=>{server.closeAllConnections();server.close()});
+ const timeout=AbortSignal.timeout.bind(AbortSignal);
+ t.mock.method(AbortSignal,'timeout',ms=>{
+  assert.equal(ms,600000);
+  return timeout(mode==='slow'?100:ms);
+ });
+ t.mock.method(globalThis,'fetch',()=>assert.fail('must bypass fetch headers deadline'));
+ t.mock.method(https,'request',(url,options,callback)=>{
+  assert.equal(url,'https://ark.cn-beijing.volces.com/api/v3/contents/generations');
+  assert.equal(options.agent,false);
+  return http.request('http://127.0.0.1:'+server.address().port,options,callback);
+ });
+ const api=arkDriver('fixture',[seedAudio15Model]);
+ assert.equal((await api.submit(separate)).receipt.requestId,original.id);
+ mode='redirect';await assert.rejects(api.submit(separate),/provider_http_307/);
+ mode='invalid';await assert.rejects(api.submit(separate),e=>e.diagnostic.requestId==='trace-only');
+ mode='slow';await assert.rejects(api.submit(separate));
+ assert.equal(calls,4);
 });
