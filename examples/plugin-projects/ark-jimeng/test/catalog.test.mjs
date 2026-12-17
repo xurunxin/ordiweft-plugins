@@ -12,7 +12,7 @@ test('new image and video nodes use canonical models and prefer CLI without dupl
  }
  const visible=generation.models.filter(m=>!m.hidden);
  assert.equal(new Set(visible.map(m=>m.label)).size,visible.length);
-  for(const m of visible.filter(m=>m.capability!=='music.generate'&&m.id!=='happywan'))assert.equal(m.fields.channel.default,'auto');
+  for(const m of visible.filter(m=>m.capability!=='music.generate'&&!['happywan','kling-4.5-preview'].includes(m.id)))assert.equal(m.fields.channel.default,'auto');
  for(const id of ['seedream-5.5-auto','seedance-2.5-auto'])assert.equal(generation.models.find(m=>m.id===id).hidden,true);
 });
 test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',()=>{
@@ -79,5 +79,34 @@ test('CLI-only catalog entries keep API generation and duration facts distinct',
   const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+name+'.json',import.meta.url),'utf8'));
   assert.equal(p.models.happywan,'happywan');
   assert.equal(p.body.inputs.videoDurationMs.encoding,'video-duration-ms');
+ }
+});
+
+test('Kling Preview exposes two CLI-only specifications without Seedance draft controls',async()=>{
+ const m=generation.models.find(m=>m.id==='kling-4.5-preview');
+ assert.ok(!m.hidden);
+ assert.deepEqual(m.fields.channel.enum,['cli']);
+ assert.deepEqual(m.fields.resolution.enum,['480p','1080p']);
+ assert.equal(m.maxInputs,0);
+ assert.equal(m.fields.duration.enum.at(-1),45);
+ for(const policy of ['generate','quote']){
+  const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+policy+'.json',import.meta.url),'utf8'));
+  assert.equal(p.models[m.id],m.id);
+ }
+});
+
+test('every synthetic channel response satisfies the release minimum version and required capabilities',async()=>{
+ const root=new URL('../',import.meta.url);
+ const release=JSON.parse(await fs.readFile(new URL('release.template.json',root),'utf8'));
+ const required=release.compatibility.channel;
+ for(const file of (await fs.readdir(new URL('fixtures/',root))).filter(x=>x.startsWith('verification')&&x.endsWith('.json'))){
+  const fixture=JSON.parse(await fs.readFile(new URL('fixtures/'+file,root),'utf8'));
+  const probes=fixture.exchanges.filter(e=>e.channelProbe);
+  assert.ok(probes.length,file);
+  for(const e of probes){
+   const ad=JSON.parse(Buffer.from(e.body,'base64').toString());
+   assert.ok(ad.implementationVersion.localeCompare(required.minimumVersion,'en',{numeric:true})>=0,file);
+   for(const cap of required.capabilities)assert.ok(ad.capabilities.some(c=>c.id===cap.id&&c.version===cap.version),cap.id);
+  }
  }
 });

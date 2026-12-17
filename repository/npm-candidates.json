@@ -255,6 +255,24 @@
       "bytes": 52909
     },
     {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.8",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "b039de8182689ee7a575b5a08ae6c98eef00dac0b895331753d94cee71787b06",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.8/b039de8182689ee7a575b5a08ae6c98eef00dac0b895331753d94cee71787b06.zip",
+      "sha256": "531ac3396112b65c7a153a503d217e8b7e895c9bfe1ed47b3466fec5c016606a",
+      "bytes": 53485
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.9",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "6eaa1517ca9f6c38f51fa02ad128d0c1b84672034e1c2f11a58a3164ac4752c2",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.9/6eaa1517ca9f6c38f51fa02ad128d0c1b84672034e1c2f11a58a3164ac4752c2.zip",
+      "sha256": "098f18f58836deee4d2d31e2bdb48de69ad6d11a05e43da8267e287ecb9b502a",
+      "bytes": 53485
+    },
+    {
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.0.0",
       "npmPackage": "@daoxialiuren/ordiweft-product-skills",

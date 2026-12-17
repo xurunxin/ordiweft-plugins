@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/volcengine",
+  "releaseVersion": "2.2.9",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "2548daacf8887d207dff30a79e3d4acdcdd0545e",
+    "path": "examples/plugin-projects/ark-jimeng"
+  },
+  "runtimeImage": "sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54"
+}

@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.7",
+  "version": "2.2.9",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -64,7 +64,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.5.20",
+      "minimumVersion": "0.5.22",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -194,7 +194,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.7",
+    "version": "2.2.9",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -3622,6 +3622,111 @@
                 "channel": "api"
               }
             ]
+          }
+        }
+      },
+      {
+        "id": "kling-4.5-preview",
+        "label": "Kling 4.5 Preview",
+        "capability": "video.generate",
+        "usageNote": "需即梦短剧 CLI 空间已开放。480p 样片、1080p 正片分别实时估价，仅支持文生视频，暂不支持样片转正片。",
+        "prompt": {
+          "label": "视频描述",
+          "required": true,
+          "maxLength": 11000
+        },
+        "inputKinds": [],
+        "outputKinds": [
+          "video"
+        ],
+        "maxInputs": 0,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          "ratio": {
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "生成规格",
+            "default": "1080p",
+            "enum": [
+              "480p",
+              "1080p"
+            ],
+            "optionLabels": {
+              "480p": "480p 样片",
+              "1080p": "1080p 正片"
+            }
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
           }
         }
       },

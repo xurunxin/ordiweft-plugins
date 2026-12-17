@@ -1,0 +1,56 @@
+{
+  "version": 1,
+  "generation": {
+    "provider": "volcengine",
+    "capability": "image.generate",
+    "model": "seedream-5.5-auto",
+    "prompt": "A blue ceramic sphere, synthetic fixture",
+    "parameters": {
+      "size": "1.5K",
+      "aspect_ratio": "1:1",
+      "watermark": false,
+      "channel": "auto"
+    }
+  },
+  "inputs": [],
+  "exchanges": [
+    {
+      "callId": "original-submit",
+      "operation": "capabilities",
+      "status": 200,
+      "body": "eyJ2ZXJzaW9uIjoxLCJpbXBsZW1lbnRhdGlvblZlcnNpb24iOiIwLjUuMjAiLCJjYXBhYmlsaXRpZXMiOlt7ImlkIjoiY2hhbm5lbC50YXNrcyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLm9yaWdpbmFsLWNvbW1hbmQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5waW5uZWQtcmVzdWx0cyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLmNsaS1kcmFmdC10aWNrZXQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5jbGktaW1hZ2Utd2FsbGV0IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuZXhwbGljaXQtcmVqZWN0aW9uIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuam91cm5hbCIsInZlcnNpb24iOjN9LHsiaWQiOiJjaGFubmVsLmNsaS12aWRlby1wYXJhbWV0ZXJzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuaW1tdXRhYmxlLWRyYWZ0IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXF1b3RlLXNjb3BlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXN1Ym1pdC1mZW5jZSIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnJlYWRvbmx5LXF1b3RlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuZGVmYXVsdC1wYXJhbWV0ZXJzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuaW1hZ2UtcmV2aWV3IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc3Vic2NyaXB0aW9uLXNldHRpbmdzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY29tcGxldGVkLXZpZGVvLXJlY2VpcHQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5jb21wbGV0ZWQtdmlkZW8tcmVmcmVzaCIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnN1YnNjcmlwdGlvbi1mYWxsYmFjayIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnN1YnNjcmlwdGlvbi1iYWxhbmNlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc3Vic2NyaXB0aW9uLWNvbm5lY3Rpb24iLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5zdWJzY3JpcHRpb24tZ3JhbnRzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuYXBpLWNvbm5lY3Rpb24tZ3JhbnRzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuYXBpLWNvbmN1cnJlbmN5IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc2VlZC1hdWRpbyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnNlZWQtYXVkaW8tMS01IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXNlZWQtYXVkaW8tMS01IiwidmVyc2lvbiI6MX1dLCJwcm9maWxlIjoiYWRiNjFiY2I0MjIzMTljMzYzYWM5YjkyYmM2MTk3NGU1MTk5Nzc0YzQ2Y2MwMGQ1NWQ5ZTY3MzhiNWE3ZmQzZiJ9",
+      "channelProbe": true
+    },
+    {
+      "callId": "original-submit",
+      "operation": "generate",
+      "status": 202,
+      "body": "eyJpZCI6Im9yaWdpbmFsLWltYWdlLWZpeHR1cmUiLCJzdGF0ZSI6InJ1bm5pbmciLCJyb3V0ZSI6ImNsaSJ9"
+    },
+    {
+      "callId": "original-observation",
+      "operation": "capabilities",
+      "status": 200,
+      "body": "eyJ2ZXJzaW9uIjoxLCJpbXBsZW1lbnRhdGlvblZlcnNpb24iOiIwLjUuMjAiLCJjYXBhYmlsaXRpZXMiOlt7ImlkIjoiY2hhbm5lbC50YXNrcyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLm9yaWdpbmFsLWNvbW1hbmQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5waW5uZWQtcmVzdWx0cyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLmNsaS1kcmFmdC10aWNrZXQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5jbGktaW1hZ2Utd2FsbGV0IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuZXhwbGljaXQtcmVqZWN0aW9uIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuam91cm5hbCIsInZlcnNpb24iOjN9LHsiaWQiOiJjaGFubmVsLmNsaS12aWRlby1wYXJhbWV0ZXJzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuaW1tdXRhYmxlLWRyYWZ0IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXF1b3RlLXNjb3BlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXN1Ym1pdC1mZW5jZSIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnJlYWRvbmx5LXF1b3RlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuZGVmYXVsdC1wYXJhbWV0ZXJzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuaW1hZ2UtcmV2aWV3IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc3Vic2NyaXB0aW9uLXNldHRpbmdzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY29tcGxldGVkLXZpZGVvLXJlY2VpcHQiLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5jb21wbGV0ZWQtdmlkZW8tcmVmcmVzaCIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnN1YnNjcmlwdGlvbi1mYWxsYmFjayIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnN1YnNjcmlwdGlvbi1iYWxhbmNlIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc3Vic2NyaXB0aW9uLWNvbm5lY3Rpb24iLCJ2ZXJzaW9uIjoxfSx7ImlkIjoiY2hhbm5lbC5zdWJzY3JpcHRpb24tZ3JhbnRzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuYXBpLWNvbm5lY3Rpb24tZ3JhbnRzIiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuYXBpLWNvbmN1cnJlbmN5IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuc2VlZC1hdWRpbyIsInZlcnNpb24iOjF9LHsiaWQiOiJjaGFubmVsLnNlZWQtYXVkaW8tMS01IiwidmVyc2lvbiI6MX0seyJpZCI6ImNoYW5uZWwuY2xpLXNlZWQtYXVkaW8tMS01IiwidmVyc2lvbiI6MX1dLCJwcm9maWxlIjoiYWRiNjFiY2I0MjIzMTljMzYzYWM5YjkyYmM2MTk3NGU1MTk5Nzc0YzQ2Y2MwMGQ1NWQ5ZTY3MzhiNWE3ZmQzZiJ9",
+      "channelProbe": true,
+      "waitAttempt": 0
+    },
+    {
+      "callId": "original-observation",
+      "operation": "observe",
+      "status": 200,
+      "body": "eyJpZCI6Im9yaWdpbmFsLWltYWdlLWZpeHR1cmUiLCJzdGF0ZSI6ImRvbmUiLCJyb3V0ZSI6ImNsaSIsIm1lZGlhIjpbeyJraW5kIjoiaW1hZ2UiLCJ1cmwiOiJodHRwczovL2V4YW1wbGUuY29tL29yaWdpbmFsLWltYWdlLnBuZyJ9XX0=",
+      "waitAttempt": 0
+    }
+  ],
+  "outputSha256": "7fbe3086e4c6aa8998c0d51c7c89622b00b712b7344393e38e38befe67acb456",
+  "downloads": [
+    {
+      "callId": "original-download-0",
+      "name": "media-0",
+      "sourceWaitId": "original-observation",
+      "status": 200,
+      "body": "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAYAAABytg0kAAAAH0lEQVR4nAASAO3/AgAAAAAAAAAAAgAAAAAAAAAAAwAASAAFd16GPQAAAABJRU5ErkJggg=="
+    }
+  ]
+}

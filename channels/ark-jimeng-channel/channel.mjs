@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {canonical,channelVersion,compactReaderRequirement,happyWanModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
+import {canonical,channelVersion,compactReaderRequirement,cliOnlyVideo,klingPreviewModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
@@ -20,7 +20,7 @@ function observationRequest({jobId,actor,model,count,sourceJob,parameters}){
 }
 const requestBinding=(digest,request)=>hash(canonical([digest,request]));
 const terminal = state => ['done','failed','rejected'].includes(state);
-const videoModel=model=>model===happyWanModel||typeof model==='string'&&model.includes('seedance');
+const videoModel=model=>cliOnlyVideo(model)||typeof model==='string'&&model.includes('seedance');
 export class ChannelError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
@@ -211,7 +211,7 @@ export class Channel {
     let route=request.channel??'auto';
     if(!['auto','cli','api'].includes(route))throw new ChannelError('invalid_channel');
     const unknown=(route,reason)=>({supported:true,known:false,route,reason,observedAt:Date.now()});
-    if(request.model===happyWanModel){
+    if(cliOnlyVideo(request.model)){
       if(route==='api')return unknown('api','api_model_unconfigured');
       route='cli';
     }
@@ -240,7 +240,11 @@ export class Channel {
     };
     if(route==='api')return apiQuote();
     const driver=this.drivers.cli;
-    if(!driver||!await driver.supports(request))return unknown('cli','cli_quote_unavailable');
+    if(!driver)return unknown('cli','cli_quote_unavailable');
+    if(request.model===klingPreviewModel){
+      try{await driver.supports(request,{explain:true});}
+      catch(error){if(error instanceof ChannelError)return unknown('cli',error.code);throw error;}
+    }else if(!await driver.supports(request))return unknown('cli','cli_quote_unavailable');
     const quote=await driver.quote(request);
     if(request.model===seedAudio15Model&&quote?.arkTariffFallback===true)return unknown('cli','ark_audio_tariff');
     if(quote?.known!==true||typeof quote.affordable!=='boolean'||!Number.isFinite(quote.estimatedCredits)||quote.estimatedCredits<0||quote.expiresAt!==undefined&&(!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()))return unknown('cli','cli_quote_unavailable');
@@ -282,7 +286,7 @@ export class Channel {
       record=await accepted;
       let route=request.channel??'auto',reason='explicit';
       if(!['auto','cli','api'].includes(route)) throw new ChannelError('invalid_channel');
-      if(request.model===happyWanModel){
+      if(cliOnlyVideo(request.model)){
         if(route==='api')throw new ChannelError('api_model_unconfigured');
         route='cli';
       }
