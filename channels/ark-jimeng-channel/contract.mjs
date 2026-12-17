@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.22';
+export const channelVersion='0.5.23';
 export const klingPreviewModel='kling-4.5-preview';
 export const cliOnlyVideo=model=>model===happyWanModel||model===klingPreviewModel;
 export const happyWanModel='happywan';
@@ -27,7 +27,7 @@ export const audioReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5
 export const audio15ReaderRequirement=Object.freeze({version:1,minimumVersion:'0.5.15',
  capabilities:Object.freeze([...capabilities,serviceCapabilities.find(c=>c.id==='channel.seed-audio-1-5')])});
 export function compactReaderRequirement(model,route){
- if(model===klingPreviewModel)return {...readerRequirement,minimumVersion:'0.5.22'};
+ if(model===klingPreviewModel)return {...readerRequirement,minimumVersion:'0.5.23'};
  if(model===seedAudio15Model&&route==='cli')return {...audio15ReaderRequirement,minimumVersion:'0.5.20',
   capabilities:[...audio15ReaderRequirement.capabilities,serviceCapabilities.find(c=>c.id==='channel.cli-seed-audio-1-5')]};
  const original=model===happyWanModel?happyWanReaderRequirement:

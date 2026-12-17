@@ -1,5 +1,7 @@
 # 火山方舟独立生成包
 
+2.2.10 候选要求即梦渠道 0.5.23。转正入口使用同一发布内配对的 draftOutput 和 fromDraft。新模型须在 generate、quote 两份策略中把隐藏的成片入口映射回对应的样片来源，重新计算策略摘要。转正只传 sourceJob。Kling 4.5 Preview 默认关闭，真实 CLI 转正未验证。
+
 2.2.8 要求渠道 0.5.22。Kling 4.5 Preview 按官方样片与正片 ID 分别登记，仅允许即梦 CLI 文生视频。480p 样片和 1080p 正片分开估价，不复用 Seedance 的样片票据。详见[开放条件](../../../docs/jimeng-kling-preview.md)。
 
 2.2.6 候选使用渠道 0.5.18，要求宿主支持 `connections.video-reference-duration@1`。Seedance 2.0、Fast 和 Mini 的全模态参考支持最多三段音频，并需要至少一张参考图或一段参考视频。Seedance 2.5 和 2.5 Flash 支持只接参考音频。
