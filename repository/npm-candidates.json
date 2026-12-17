@@ -219,6 +219,15 @@
       "bytes": 6872468
     },
     {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.4.2",
+      "npmPackage": "@daoxialiuren/ordiweft-apimart",
+      "releaseDigest": "9aa2535cbd409fe863aa742ddc79616be88cdba8e1a4e61cef9867708d076042",
+      "target": "packages/ordiweft-migrations/apimart/1.4.2/9aa2535cbd409fe863aa742ddc79616be88cdba8e1a4e61cef9867708d076042.zip",
+      "sha256": "6caa567185fa79b9c5588d2b78b3476689d2c67639290c6840593bc3bb0ab414",
+      "bytes": 6874399
+    },
+    {
       "packageId": "ordiweft-migrations/volcengine",
       "version": "2.2.4",
       "npmPackage": "@daoxialiuren/ordiweft-volcengine",
