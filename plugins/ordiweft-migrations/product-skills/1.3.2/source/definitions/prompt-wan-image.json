@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-wan-image",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-wan-image/SKILL.md"
+  }
+}
