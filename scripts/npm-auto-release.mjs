@@ -15,7 +15,7 @@ const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
 const digest = /^[a-f0-9]{64}$/
 const allowed = new Set([
   'apimart', 'comfyui', 'dashscope', 'doubao-audio', 'higgsfield',
-  'indextts', 'mediatrack', 'product-skills', 'tapnow', 'tapnow-web', 'volcengine'
+  'indextts', 'mediatrack', 'minimax', 'product-skills', 'tapnow', 'tapnow-web', 'volcengine'
 ].map(name => '@daoxialiuren/ordiweft-' + name))
 const key = entry => entry.packageId + '@' + entry.version
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
