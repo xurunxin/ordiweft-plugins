@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/volcengine",
-  "version": "2.2.9",
+  "version": "2.2.10",
   "license": "Apache-2.0",
   "runtime": "node",
   "hostProtocol": 1,
@@ -64,7 +64,7 @@
     },
     "channel": {
       "version": 1,
-      "minimumVersion": "0.5.22",
+      "minimumVersion": "0.5.23",
       "capabilities": [
         {
           "id": "channel.tasks",
@@ -194,7 +194,7 @@
     "apiVersion": 2,
     "id": "volcengine",
     "name": "火山方舟",
-    "version": "2.2.9",
+    "version": "2.2.10",
     "runtime": "process",
     "auth": "api-key",
     "secrets": [
@@ -3629,7 +3629,7 @@
         "id": "kling-4.5-preview",
         "label": "Kling 4.5 Preview",
         "capability": "video.generate",
-        "usageNote": "需即梦短剧 CLI 空间已开放。480p 样片、1080p 正片分别实时估价，仅支持文生视频，暂不支持样片转正片。",
+        "usageNote": "仅限已开放的即梦 CLI 空间。样片模式固定为 480p，须有原任务票据和明确有效期才可另行转正。关闭样片模式时按独立生成规格执行。",
         "prompt": {
           "label": "视频描述",
           "required": true,
@@ -3641,6 +3641,12 @@
         ],
         "maxInputs": 0,
         "fields": {
+          "draft": {
+            "type": "boolean",
+            "label": "样片模式",
+            "description": "生成 480p 样片。转正另行报价，需原任务支持。",
+            "default": false
+          },
           "duration": {
             "type": "integer",
             "label": "时长（秒）",
@@ -3706,14 +3712,14 @@
           },
           "resolution": {
             "type": "string",
-            "label": "生成规格",
+            "label": "独立生成规格",
             "default": "1080p",
             "enum": [
               "480p",
               "1080p"
             ],
             "optionLabels": {
-              "480p": "480p 样片",
+              "480p": "480p 预览（不转正）",
               "1080p": "1080p 正片"
             }
           },
@@ -3728,7 +3734,41 @@
               "cli": "即梦 CLI"
             }
           }
+        },
+        "defaultDisabled": true,
+        "draftOutput": {
+          "parameter": "draft",
+          "finalModel": "kling-4.5-preview-final"
         }
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "原样片内容",
+          "required": false
+        },
+        "id": "kling-4.5-preview-final",
+        "label": "Kling 4.5 Preview · 从样片生成正式视频",
+        "capability": "video.generate",
+        "inputKinds": [],
+        "maxInputs": 0,
+        "fields": {
+          "sourceJob": {
+            "type": "string",
+            "label": "原样片任务",
+            "required": true
+          }
+        },
+        "fromDraft": {
+          "actionLabel": "样片转正片",
+          "parameter": "sourceJob",
+          "models": [
+            "kling-4.5-preview"
+          ]
+        },
+        "hidden": true
       },
       {
         "id": "happywan",
