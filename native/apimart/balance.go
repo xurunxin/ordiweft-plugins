@@ -11,6 +11,8 @@ import (
 )
 
 type accountBalance struct {
+	Version int     `json:"version"`
+	Unit    string  `json:"unit"`
 	Credits float64 `json:"credits"`
 }
 
@@ -33,5 +35,5 @@ func (p *plugin) balance(ctx context.Context, key string) (accountBalance, error
 	if err != nil {
 		return accountBalance{}, invalid
 	}
-	return accountBalance{Credits: n}, nil
+	return accountBalance{Version: 1, Unit: "APIMART_CREDIT", Credits: n}, nil
 }
