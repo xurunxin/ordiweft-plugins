@@ -1,11 +1,10 @@
 # 独立方舟 / 即梦渠道服务
 
-
 ### Agent 参数示例与样片
 
 [模型契约](../../contracts/agent/1.0.0/models.json) 分别记录 HappyWan、Seedream、Seedance 与 Seed Audio 的类型和约束。HappyWan 的 CLI 文生视频示例使用整数时长和 `720p`。Seedance 2.5 仅在原模型与转正目标同时启用时选择样片。使用 `draft=true` 时省略清晰度，先让用户核对已保存的具体版本，再绑定原作业单独核价。不可根据相似的模型名称或自适应输出尺寸推定可转正。Seedream 中仅有历史观测的尺寸保留待确认。
 
-0.5.22 为 Kling 4.5 Preview 增加即梦 CLI 目录核对、文生视频和实时积分预估。模型仍隐藏。2026-12-16 检查 1.0.22 时仅见 Kling 4.0。见[核价步骤及开放条件](../../docs/jimeng-kling-preview.md)。
+0.5.22 为 Kling 4.5 Preview 增加即梦 CLI 目录核对、文生视频和实时积分预估。仅向目录已开放对应规格的即梦空间提交。见[核价步骤及开放条件](../../docs/jimeng-kling-preview.md)。
 
 
 0.5.21 对方舟 Seed Audio 1.5 的同步 `POST /contents/generations` 使用 Node HTTPS 的单次请求。10 分钟总时限覆盖响应头和正文，返回的 `id` 记作 `requestId`，不能用作异步任务编号。无响应时保留原渠道作业和不确定状态，禁止自动重提。响应内容无效时可保留经过校验的 `x-request-id` 供查日志。即梦显式请求在并发满时最多等 1.5 秒让已在查询的任务结束，随后重新核对容量。CLI 仅容忍 JSON 开头的 BOM，超时和混合输出分别记录。

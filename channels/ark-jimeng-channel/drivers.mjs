@@ -343,20 +343,16 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   if(!['480p','1080p'].includes(resolution))return unsupported('cli_video_resolution_unsupported');
   await verifyAccount();
   const list=await command(['model','list','--type','video','--full']);
-  if(list.status!=='success'||list.context?.teamId!==teamId||!Array.isArray(list.data?.models))
+  if(list.status!=='success'||list.context?.teamId!==teamId||list.data?.team_id!==teamId||!Array.isArray(list.data?.models))
    throw new ChannelError('cli_capabilities_unknown');
-  const names=['Kling 4.5 Preview'];
-  if(resolution==='480p')names.unshift('Kling 4.5 Preview (样片模式)');
-  const candidates=list.data.models.filter(m=>m.kind==='video'&&m.scene==='web_novel_canvas');
-  const name=names.find(n=>candidates.some(m=>m.name===n));
-  const matches=candidates.filter(m=>m.name===name);
-  const providerModel=matches[0]?.modelId;
-  if(!name||matches.length!==1||typeof providerModel!=='string'||!/^kling[_.-]4[.]5(?:[_.-][a-z0-9]+)*$/i.test(providerModel)||
-     matches[0].key!==providerModel)return unsupported('cli_model_unavailable');
+  const providerModel=resolution==='480p'?'kling_4.5_preview_draft':'kling_4.5_preview';
+  const matches=list.data.models.filter(m=>m.modelId===providerModel);
+  if(matches.length!==1||matches[0].key!==providerModel||matches[0].kind!=='video'||
+     matches[0].scene!=='web_novel_canvas')return unsupported('cli_model_unavailable');
   const out=await describeModel(providerModel),s=out.data,d=s?.durations;
   if(modelUnavailable(out,providerModel))return unsupported('cli_model_unavailable');
   if(out.status!=='success'||out.context?.teamId!==teamId||s?.team_id!==teamId||s.modelId!==providerModel||
-     s.name!==name||s.type!=='video'||s.scene!=='web_novel_canvas')throw new ChannelError('cli_model_description_mismatch');
+     s.type!=='video'||s.scene!=='web_novel_canvas')throw new ChannelError('cli_model_description_mismatch');
   if(!Array.isArray(s.resolutions)||!s.resolutions.includes(resolution))return unsupported('cli_video_resolution_unsupported');
   if(!['16:9','9:16','1:1','21:9'].includes(ratio)||!Array.isArray(s.ratios)||!s.ratios.includes(ratio))return unsupported('cli_video_ratio_unsupported');
   if(![duration,d?.min,d?.max,d?.step].every(Number.isSafeInteger)||d.min<1||d.step<1||

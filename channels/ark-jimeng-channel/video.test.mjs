@@ -233,7 +233,7 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
  let seconds=5,space='0';
  const cli=cliProtocol({stateRoot:root,identity:'cli',teamId:'0',watermark:false,verifyAccount:async()=>{},command:async args=>{
   if(args[0]==='watermark')return success({enabled:false});
-  if(args[1]==='list')return success({models});
+  if(args[1]==='list')return success({models,team_id:'0'});
   if(args[1]==='describe')return success({...specification(args[3]),scene,name,durations:{min:3,max:45,step:1,default:5}});
   if(args[1]==='get')return success({balance:500,unit:'credit',team_id:'0'});
   if(args[1]==='estimate')return success({modelId:args[3],priceStatus:'available',team_id:space,
@@ -251,6 +251,8 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
  assert.equal((await channel.submit({...r,jobId:'missing'})).errorCode,'cli_model_unavailable');
  assert.equal((await channel.submit({...r,channel:'api',jobId:'api'})).errorCode,'api_model_unconfigured');
  models.push(entry('kling_4.5_preview',name));
+ assert.equal(await cli.supports(r),false);
+ models.push(entry('kling_4.5_preview_draft',name+'（样片模式）'));
  for(const parameters of [{duration:46},{resolution:'720p'},{draft:true},{input_mode:'first_frame'}])
   assert.equal(await cli.supports({...r,parameters}),false);
  assert.equal(await cli.supports({...r,sourceJob:'other'}),false);
@@ -259,8 +261,10 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
  seconds=5;space='1';assert.equal((await channel.quote(r)).known,false);
  space='0';
  const quote=await cli.quote(r);
- models[1]=entry('kling_4.5',name);
- assert.equal((await cli.submit({...r,cliQuote:quote})).errorCode,'cli_video_quote_changed');
+ const draft=models.pop();
+ assert.equal((await cli.submit({...r,cliQuote:quote})).errorCode,'cli_video_parameters_unavailable');
+ models.push(draft);
+ assert.equal((await cli.submit({...r,parameters:{resolution:'1080p'},cliQuote:quote})).errorCode,'cli_video_quote_changed');
  assert.equal(paid.length,0);
  for(const [resolution,credits] of [['480p',31],['1080p',97]]){
   const req={...r,jobId:'test-'+resolution,parameters:{resolution,duration:5}};
@@ -270,7 +274,7 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
   await channel.submit(req);await channel.pending.get(req.jobId);
   await channel.submit(req);
   const args=paid.at(-1);
-  assert.equal(args[2],'kling_4.5');
+  assert.equal(args[2],resolution==='480p'?'kling_4.5_preview_draft':'kling_4.5_preview');
   assert.equal(args[args.indexOf('--resolution')+1],resolution);
   assert.ok(!args.includes('--draft'));
  }

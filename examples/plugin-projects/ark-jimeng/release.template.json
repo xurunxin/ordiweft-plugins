@@ -3628,9 +3628,8 @@
       {
         "id": "kling-4.5-preview",
         "label": "Kling 4.5 Preview",
-        "hidden": true,
         "capability": "video.generate",
-        "usageNote": "即梦 CLI 文生视频。480p 样片和 1080p 正片分别按当前空间实时估价，暂不支持样片转正片。",
+        "usageNote": "需即梦短剧 CLI 空间已开放。480p 样片、1080p 正片分别实时估价，仅支持文生视频，暂不支持样片转正片。",
         "prompt": {
           "label": "视频描述",
           "required": true,
