@@ -1,5 +1,18 @@
 # 官方业务插件构建
 
+## Agent 生成参数与交付规格
+
+[Agent 模型契约 1.0.0](../contracts/agent/1.0.0/models.json) 只包含数据。宿主按 provider、插件版本与模型 ID 同时匹配，任何一项不同都回到实时模型声明。示例说明参数类型。用户选择、当前模式、素材、账户、报价和运行授权仍须单独核对。契约不授予调用权限。
+
+在 PowerShell 7 无配置会话中通过 RTK 运行下列原始命令。最后一个参数可指向本地 Ordiweft 的受审副本。检查器逐字节比较副本，并核对 release.json 中的字段、枚举、互斥组合、尺寸证据以及草稿和转正模型的双向声明。
+
+```powershell
+node scripts/check-agent-contract.mjs ../Ordiweft/internal/agentcontract/models.json
+node scripts/registry.mjs check
+```
+
+尺寸记录中的 `driver` 只在固定版本、参数、声明比例和文件像素全部匹配时用于预设验收。`observed` 与 `adaptive` 仅用于说明差异。精确像素和严格比例始终独立核对。更新时增加新的版本目录，保留旧声明和原始作业回执。元数据检查不执行插件，也不构建、签名、发布或发起供应商调用。
+
 ## 分秒帧画布应用
 
 1.6.0 本地视频按 4 MiB 分片传输。先更新织序宿主，再安装配套服务与面板。分片在私有存储加密保留 24 小时，刷新后从最近上传中重选原文件。详见[断点续传说明](../native/mediatrack/README.md)。

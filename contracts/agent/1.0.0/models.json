@@ -1,0 +1,70 @@
+{
+  "version": "1.0.0",
+  "models": [
+    {
+      "package": "ordiweft-migrations/dashscope", "version": "1.4.0", "provider": "dashscope", "id": "happywan",
+      "example": {"input_mode":"auto","duration":5,"resolution":"720P"},
+      "exclude": [{"if":{"input_mode":"edit"},"omit":["duration","ratio"]},{"if":{"input_mode":"extend"},"omit":["ratio"]}]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "happywan",
+      "example": {"channel":"cli","input_mode":"text","duration":5,"resolution":"720p"},
+      "exclude": [{"if":{"input_mode":"edit"},"require":{"duration":-1,"ratio":"adaptive"}}]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "doubao-seedream-5-5-261028",
+      "example": {"size":"2K","aspect_ratio":"16:9","channel":"auto"},
+      "exclude": [{"if":{"size":"custom"},"omit":["aspect_ratio"]},{"if":{"layer_decomposition":true},"omit":["aspect_ratio","size"]}],
+      "sizes": [
+        {"when":{"size":"2K","aspect_ratio":"16:9"},"ratio":"16:9","width":2720,"height":1536,"evidence":"driver"},
+        {"when":{"size":"2K","aspect_ratio":"9:16"},"ratio":"9:16","width":1536,"height":2720,"evidence":"driver"},
+        {"when":{"size":"2K","aspect_ratio":"16:9","channel":"auto"},"ratio":"16:9","width":2848,"height":1600,"evidence":"observed"},
+        {"when":{"size":"2K","aspect_ratio":"9:16","channel":"auto"},"ratio":"9:16","width":1600,"height":2848,"evidence":"observed"}
+      ]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "doubao-seedream-5-0-flash-260915",
+      "example": {"size":"2K","aspect_ratio":"9:16","channel":"auto"},
+      "exclude": [{"if":{"size":"custom"},"omit":["aspect_ratio"]},{"if":{"layer_decomposition":true},"omit":["aspect_ratio","size"]}],
+      "sizes": [
+        {"when":{"size":"2K","aspect_ratio":"16:9"},"ratio":"16:9","width":2720,"height":1536,"evidence":"driver"},
+        {"when":{"size":"2K","aspect_ratio":"9:16"},"ratio":"9:16","width":1536,"height":2720,"evidence":"driver"},
+        {"when":{"size":"2K","aspect_ratio":"16:9","channel":"auto"},"ratio":"16:9","width":2848,"height":1600,"evidence":"observed"},
+        {"when":{"size":"2K","aspect_ratio":"9:16","channel":"auto"},"ratio":"9:16","width":1600,"height":2848,"evidence":"observed"}
+      ]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "seedance-2.5-auto",
+      "example": {"input_mode":"text","duration":8,"ratio":"16:9","resolution":"720p"},
+      "exclude": [{"if":{"draft":true},"omit":["resolution"]}]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "doubao-seedance-2-5-260628",
+      "example": {"input_mode":"text","duration":8,"ratio":"16:9","resolution":"720p"},
+      "exclude": [{"if":{"draft":true},"omit":["resolution"]}],
+      "sizes": [
+        {"when":{"ratio":"16:9","resolution":"480p"},"ratio":"16:9","width":854,"height":480,"evidence":"driver"},
+        {"when":{"ratio":"16:9","draft":true},"ratio":"16:9","width":854,"height":480,"evidence":"driver"},
+        {"when":{"ratio":"adaptive","draft":true},"ratio":"16:9","width":854,"height":480,"evidence":"adaptive"}
+      ]
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "seed-audio-1.0",
+      "example": {"input_mode":"text","format":"mp3","sample_rate":48000,"channel":"api"}
+    },
+    {
+      "package": "ordiweft-migrations/volcengine", "version": "2.2.7", "provider": "volcengine", "id": "doubao-seed-audio-1-5-261128",
+      "example": {"input_mode":"text","sample_rate":44100,"channel":"api"}
+    },
+    {
+      "package": "ordiweft-examples/gpt-image", "version": "1.1.4", "provider": "gpt-image", "id": "gpt-image-2.6-sunburst",
+      "example": {"custom_resolution":false,"resolution_tier":"2k","aspect_ratio":"16:9"},
+      "exclude": [{"if":{"custom_resolution":true},"omit":["aspect_ratio","resolution_tier"]}]
+    },
+    {
+      "package": "ordiweft-examples/gpt-image", "version": "1.1.4", "provider": "gpt-image", "id": "gpt-image-2.6-flare",
+      "example": {"custom_resolution":false,"resolution_tier":"2k","aspect_ratio":"9:16"},
+      "exclude": [{"if":{"custom_resolution":true},"omit":["aspect_ratio","resolution_tier"]}]
+    }
+  ]
+}
