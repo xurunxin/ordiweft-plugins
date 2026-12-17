@@ -41,6 +41,34 @@ func decodeTaskMedia(spec modelSpec, body map[string]any, raw json.RawMessage) (
 	if spec.Endpoint == "/v1/music/generations/stemsFlowMusic" {
 		return decodeFlowStems(raw)
 	}
+	if spec.Endpoint == "/v1/music/generations/videoClipFlowMusic" {
+		tracks, err := musicTracks(raw)
+		if err != nil || len(tracks) != 1 || !httpsURL(tracks[0].VideoURL) {
+			return nil, errors.New("invalid Flow Music video result")
+		}
+		return []aigc.Media{{Kind: "video", URL: tracks[0].VideoURL}}, nil
+	}
+	if spec.Model.ID == "flowmusic-lyrics" {
+		var result struct {
+			Lyrics []struct {
+				Lyrics string `json:"lyrics"`
+			} `json:"lyrics"`
+		}
+		if err := json.Unmarshal(raw, &result); err != nil {
+			return nil, err
+		}
+		var verses []string
+		for _, song := range result.Lyrics {
+			if lyrics := strings.TrimSpace(song.Lyrics); lyrics != "" {
+				verses = append(verses, lyrics)
+			}
+		}
+		media := aigc.Media{Kind: "text", Data: []byte(strings.Join(verses, "\n\n"))}
+		if err := media.ValidatePromptText(); err != nil {
+			return nil, err
+		}
+		return []aigc.Media{media}, nil
+	}
 	if spec.Upstream == "flowmusic" {
 		return decodeFlowMusic(raw)
 	}
