@@ -1,5 +1,7 @@
 # 火山方舟独立生成包
 
+2.2.8 要求渠道 0.5.22。Kling 4.5 Preview 按官方样片与正片 ID 分别登记，仅允许即梦 CLI 文生视频。480p 样片和 1080p 正片分开估价，不复用 Seedance 的样片票据。详见[开放条件](../../../docs/jimeng-kling-preview.md)。
+
 2.2.6 候选使用渠道 0.5.18，要求宿主支持 `connections.video-reference-duration@1`。Seedance 2.0、Fast 和 Mini 的全模态参考支持最多三段音频，并需要至少一张参考图或一段参考视频。Seedance 2.5 和 2.5 Flash 支持只接参考音频。
 
 HappyWan 使用即梦 CLI，可用文本、图／视频／音频参考、视频编辑及续写。即梦目录中的单段时长为 2–45 秒，参考素材合计最多 50 项。渠道按原视频的实测时长估算积分。

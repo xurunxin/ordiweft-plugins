@@ -12,7 +12,7 @@ test('new image and video nodes use canonical models and prefer CLI without dupl
  }
  const visible=generation.models.filter(m=>!m.hidden);
  assert.equal(new Set(visible.map(m=>m.label)).size,visible.length);
-  for(const m of visible.filter(m=>m.capability!=='music.generate'&&m.id!=='happywan'))assert.equal(m.fields.channel.default,'auto');
+  for(const m of visible.filter(m=>m.capability!=='music.generate'&&!['happywan','kling-4.5-preview'].includes(m.id)))assert.equal(m.fields.channel.default,'auto');
  for(const id of ['seedream-5.5-auto','seedance-2.5-auto'])assert.equal(generation.models.find(m=>m.id===id).hidden,true);
 });
 test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',()=>{
@@ -79,5 +79,18 @@ test('CLI-only catalog entries keep API generation and duration facts distinct',
   const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+name+'.json',import.meta.url),'utf8'));
   assert.equal(p.models.happywan,'happywan');
   assert.equal(p.body.inputs.videoDurationMs.encoding,'video-duration-ms');
+ }
+});
+
+test('Kling Preview exposes two CLI-only specifications without Seedance draft controls',async()=>{
+ const m=generation.models.find(m=>m.id==='kling-4.5-preview');
+ assert.ok(!m.hidden);
+ assert.deepEqual(m.fields.channel.enum,['cli']);
+ assert.deepEqual(m.fields.resolution.enum,['480p','1080p']);
+ assert.equal(m.maxInputs,0);
+ assert.equal(m.fields.duration.enum.at(-1),45);
+ for(const policy of ['generate','quote']){
+  const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+policy+'.json',import.meta.url),'utf8'));
+  assert.equal(p.models[m.id],m.id);
  }
 });

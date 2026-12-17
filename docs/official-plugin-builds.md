@@ -137,6 +137,8 @@ MiniMax 渠道 0.4.9 和方舟渠道 0.5.17 在报价和提交前识别当前订
 
 方舟插件 2.2.6 候选搭配渠道 0.5.18，使用 `connections.video-reference-duration@1` 把原参考视频时长交给即梦报价。HappyWan 走即梦 CLI。Seed Audio 1.5 继续通过方舟 API 提供参考素材、分轨与翻配。替换候选连接配置时应使用配套的请求策略摘要。 [渠道实查与配置](../channels/ark-jimeng-channel/README.md)
 
+方舟插件 2.2.8 和渠道 0.5.22 包含 Kling 4.5 Preview 文生视频适配。个人空间可能尚未开放。按[即梦核价步骤](jimeng-kling-preview.md)验证模型、样片、正片和计费。保留 2.2.7 已发布包和历史回执。
+
 渠道 0.5.21 的同步音频请求使用 600 秒总时限。与方舟插件 2.2.7 兼容，保留原读者最低版本。验收时核对 Node 24.20.0、长响应只发送一次、无回执不重发以及渠道日志的请求 ID。升级前先排空运行中的调用，保留渠道原始日志。渠道 202、供应商请求 ID 和媒体入库是三个独立的核对点。
 
 方舟插件 2.2.7 候选搭配渠道 0.5.20 和即梦 CLI 1.0.16。Seed Audio 1.5 可明确选择即梦生成。使用支持 Seed Audio 1.5 方舟费率的宿主，核对即梦报价缺失时的音频计量与结算。换用配套连接策略摘要。
@@ -145,7 +147,7 @@ MiniMax 渠道 0.4.3 将官方 H3 的创建、再生和状态查询纳入同一�
 
 MiniMax 渠道 0.4.4 将上游 `2056` 报告为 `official_plan_usage_limit`。宿主可提示核对 H3 凭据对应的套餐和额度，原请求保留明确拒绝的终态。
 
-MiniMax 2.2.8 候选要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模型在订阅账号内提交和查询。数字人报价使用宿主 `connections.audio-reference-duration@1` 提供的原音频时长。接口测试覆盖报价、接受回执与原任务产物。MiniMax 官方 API 继续从渠道进程读取 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY`。
+MiniMax 2.2.8 要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模型在订阅账号内提交和查询。数字人报价使用宿主 `connections.audio-reference-duration@1` 提供的原音频时长。接口测试覆盖报价、接受回执与原任务产物。MiniMax 官方 API 继续从渠道进程读取 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY`。
 
 TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
 

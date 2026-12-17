@@ -224,3 +224,59 @@ test('negotiated HTTP runs one synthetic CLI Draft and one immutable-ticket fina
  for(const [name,bytes]of protectedFiles)assert.deepEqual(await fs.readFile(name),bytes);
  assert.equal(paid,2);assert.equal(apiPaid,0);assert.ok(queries.every(a=>a.includes('draft-run')&&a.includes('draft-thread')||a.includes('final-run')&&a.includes('final-thread')));
 });
+
+test('Kling Preview requires live catalog and itemized space pricing for each resolution',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-kling-'));
+ const model='kling-4.5-preview',name='Kling 4.5 Preview',scene='web_novel_canvas';
+ const entry=(key,name)=>({key,modelId:key,name,scene,kind:'video'});
+ const models=[entry('kling_4.0','Kling 4.0')],paid=[];
+ let seconds=5,space='0';
+ const cli=cliProtocol({stateRoot:root,identity:'cli',teamId:'0',watermark:false,verifyAccount:async()=>{},command:async args=>{
+  if(args[0]==='watermark')return success({enabled:false});
+  if(args[1]==='list')return success({models,team_id:'0'});
+  if(args[1]==='describe')return success({...specification(args[3]),scene,name,durations:{min:3,max:45,step:1,default:5}});
+  if(args[1]==='get')return success({balance:500,unit:'credit',team_id:'0'});
+  if(args[1]==='estimate')return success({modelId:args[3],priceStatus:'available',team_id:space,
+   billedAmount:seconds,billedUnit:'second',outputSeconds:seconds,estimatedCredits:args.includes('480p')?31:97});
+  if(args[0]==='generate-video'){
+   paid.push(args);
+   return {status:'running',data:{thread_id:'thread',run_id:'run'}};
+  }
+  assert.fail(args[0]);
+ }});
+ const channel=await Channel.open({root:path.join(root,'journal'),drivers:{cli,api:{supports:()=>assert.fail('no API fallback')}}});
+ t.after(async()=>{await channel.close();await fs.rm(root,{recursive:true,force:true});});
+ const r={model,prompt:'test',actor:'a'.repeat(64),channel:'auto',parameters:{duration:5,resolution:'480p'}};
+ assert.equal((await channel.quote(r)).known,false);
+ assert.equal((await channel.submit({...r,jobId:'missing'})).errorCode,'cli_model_unavailable');
+ assert.equal((await channel.submit({...r,channel:'api',jobId:'api'})).errorCode,'api_model_unconfigured');
+ models.push(entry('kling_4.5_preview',name));
+ assert.equal(await cli.supports(r),false);
+ models.push(entry('kling_4.5_preview_draft',name+'（样片模式）'));
+ for(const parameters of [{duration:46},{resolution:'720p'},{draft:true},{input_mode:'first_frame'}])
+  assert.equal(await cli.supports({...r,parameters}),false);
+ assert.equal(await cli.supports({...r,sourceJob:'other'}),false);
+ assert.equal(await cli.supports({...r,inputs:{image:['image']}}),false);
+ seconds=4;assert.equal((await channel.quote(r)).known,false);
+ seconds=5;space='1';assert.equal((await channel.quote(r)).known,false);
+ space='0';
+ const quote=await cli.quote(r);
+ const draft=models.pop();
+ assert.equal((await cli.submit({...r,cliQuote:quote})).errorCode,'cli_video_parameters_unavailable');
+ models.push(draft);
+ assert.equal((await cli.submit({...r,parameters:{resolution:'1080p'},cliQuote:quote})).errorCode,'cli_video_quote_changed');
+ assert.equal(paid.length,0);
+ for(const [resolution,credits] of [['480p',31],['1080p',97]]){
+  const req={...r,jobId:'test-'+resolution,parameters:{resolution,duration:5}};
+  const price=await channel.quote(req);
+  assert.equal(price.amount,credits);
+  assert.equal(price.currency,'JIMENG_CREDIT');
+  await channel.submit(req);await channel.pending.get(req.jobId);
+  await channel.submit(req);
+  const args=paid.at(-1);
+  assert.equal(args[2],resolution==='480p'?'kling_4.5_preview_draft':'kling_4.5_preview');
+  assert.equal(args[args.indexOf('--resolution')+1],resolution);
+  assert.ok(!args.includes('--draft'));
+ }
+ assert.equal(paid.length,2);
+});
