@@ -264,6 +264,15 @@
       "bytes": 43390
     },
     {
+      "packageId": "ordiweft-migrations/minimax",
+      "version": "2.2.10",
+      "npmPackage": "@daoxialiuren/ordiweft-minimax",
+      "releaseDigest": "83d71a62e72e13260356156a1505223a6f0bf8c7892c5ca430cd702d5ac557a6",
+      "target": "packages/ordiweft-migrations/minimax/2.2.10/83d71a62e72e13260356156a1505223a6f0bf8c7892c5ca430cd702d5ac557a6.zip",
+      "sha256": "ade5169a95eeb4d82d8a24f15fd230dd2df71a7afccf9e9b4dd08267f97f3994",
+      "bytes": 45114
+    },
+    {
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.3.1",
       "npmPackage": "@daoxialiuren/ordiweft-product-skills",
