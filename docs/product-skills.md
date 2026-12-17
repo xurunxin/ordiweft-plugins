@@ -1,6 +1,21 @@
 # 小梭创作技能
 
-[1.3.2 候选](../plugins/ordiweft-migrations/product-skills/1.3.2/source/) 更新 workbench-editing、workbench-assets 和 workflow-finished-video，覆盖动效图层调序、混合模式、3D 平面变换和原声同步。宿主须公开对应的 motion 字段。
+[1.4.0 候选](../plugins/ordiweft-migrations/product-skills/1.4.0/source/) 包含 72 份指南。沿用 1.3.2 的 64 个 ID、作用域和模型绑定，更新 `workbench-editing`、`workbench-assets`、`workflow-finished-video`，新增八份 [动效工作台指南](../plugins/ordiweft-migrations/product-skills/1.4.0/source/skills/)。各份以 `workbench-motion-` 开头，限定画布，无模型绑定。
+
+| 主题 | 适用任务 |
+|---|---|
+| `timing` | 图层移动、多选、标记、预合成和时间重映射 |
+| `composite` | 图层混合、轨道遮罩、调整层、图层样式和跨层置换 |
+| `shader` | GLSL、可动画参数、多遍处理与反馈 |
+| `expressions` | 属性引用、循环、抖动与烘焙 |
+| `audio` | 节拍、频谱、控制层和原声同步 |
+| `particles` | 发射器、力、碰撞与预设 |
+| `space` | 摄像机、灯光、模型、挤出与机位交换 |
+| `preview` | 分辨率、代理、缓存、合成检查与原件交付 |
+
+配套宿主根据已选动效合成或受限的动效工作台上下文匹配主题，优先保留显式选择，每次自动选入至多两份专项指南，再按空间加入编辑总览与素材说明。一次合计至多四份、24,000 字节。旧目录仍能读取已有工作台指南。每份专项指南的 JSON 可用 `motion.validate` 独立试算。该工具只检查结构和引用，实际画面、GLSL 编译、声音与导出须在工作台另行核对。
+
+[1.3.2 源目录](../plugins/ordiweft-migrations/product-skills/1.3.2/source/) 更新 workbench-editing、workbench-assets 和 workflow-finished-video，覆盖动效图层调序、混合模式、3D 平面变换和原声同步。宿主须公开对应的 motion 字段。
 
 维护入口为 [product-skills](../plugins/ordiweft-migrations/product-skills/)。[1.3.1 源目录](../plugins/ordiweft-migrations/product-skills/1.3.1/source/) 保留 1.2.0 的 43 个 ID 和绑定，增加 17 份模型指南与 4 份按需工作流。全部 64 项都以数据交付，包含兼容旧快照的条目。是否可见、是否自动选中，以及一次允许加载多少内容，均由宿主决定。
 
@@ -42,7 +57,7 @@
 
 特定渠道的草稿、续写、改片、营销模板、音效与配音入口可另查[可选数据包](../examples/plugin-content/channel-guides/)。独立的审核清单按精确渠道和型号生效，未获宿主批准的内容不会自动参与。这份示例不占产品目录名额，也不进入效果排序。
 
-单个版本的清单上限为 64 项。后续扩充先检查宿主兼容性、复用已有指南和工作流，保留旧 ID 的含义、作用域与模型绑定。改文档时提高文档版本，在新包版本生成文件清单，先提交 source，再把该提交固定到 recipe 并登记。旧版本、已生成制品和正式版本清单不随源代码修改。
+1.4.0 需要支持扩展纯数据技能目录的宿主和打包程序。无服务权限、无依赖、仅含规范技能正文、定义与许可的独立 `agent-skill` 目录可含至多 128 项。旧宿主及其他包仍按 64 项核对。后续扩充先检查宿主兼容性、复用已有指南和工作流，保留旧 ID 的含义、作用域与模型绑定。改文档时提高文档版本，在新包版本生成文件清单，先提交 source，再把该提交固定到 recipe 并登记。旧版本、已生成制品和正式版本清单不随源代码修改。
 
 以下为原始命令。按仓库约定在无配置文件的 PowerShell 7 中经 RTK 代理执行。测试和构建使用独立临时目录、已核对的宿主 CLI 和预先取得的 SHA-256，目标目录须为新路径。
 
@@ -52,4 +67,10 @@ node --test tests/product-skills.test.mjs tests/channel-guides.test.mjs tests/re
 node scripts/registry.mjs build $env:ORDIWEFT_PLUGIN_CLI $env:ORDIWEFT_PLUGIN_CLI_SHA256 $out
 ```
 
-将生成的 `ordiweft-migrations--product-skills--1.3.1.zip` 交给配套宿主的 `TestCreativeProductArchive`。它只在隔离数据库中切换版本，核对默认上下文、工作流发现、精确渠道、短改写和旧快照。构建产物未签名。发布和启用见[官方插件构建与发布](official-plugin-builds.md#产品技能)。
+在配套 Ordiweft 宿主仓库使用准备好的离线内容和独立的合成 PostgreSQL 测试库（`ORDIWEFT_CONTENT_STATE`、`ORDIWEFT_MIGRATION_TEST_DSN`）。把 `ORDIWEFT_CREATIVE_SKILL_ARCHIVE` 指向生成的 `ordiweft-migrations--product-skills--1.4.0.zip` 绝对路径。以下测试覆盖默认上下文、工作流发现、精确渠道、短改写、旧快照、八个示例和动效路由。缺少前置环境导致的跳过应单独记录。
+
+```powershell
+go test -v -count=1 ./internal/store ./internal/httpapi -run '^(TestCreativeProductArchive|TestMotionProductExamples|TestBrowserMotionProductRouting)$'
+```
+
+构建产物未签名。发布和启用见[官方插件构建与发布](official-plugin-builds.md#产品技能)。
