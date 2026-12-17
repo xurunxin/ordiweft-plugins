@@ -1,5 +1,7 @@
 # 小梭创作技能
 
+[1.3.2 候选](../plugins/ordiweft-migrations/product-skills/1.3.2/source/) 更新 workbench-editing、workbench-assets 和 workflow-finished-video，覆盖动效图层调序、混合模式、3D 平面变换和原声同步。宿主须公开对应的 motion 字段。
+
 维护入口为 [product-skills](../plugins/ordiweft-migrations/product-skills/)。[1.3.1 源目录](../plugins/ordiweft-migrations/product-skills/1.3.1/source/) 保留 1.2.0 的 43 个 ID 和绑定，增加 17 份模型指南与 4 份按需工作流。全部 64 项都以数据交付，包含兼容旧快照的条目。是否可见、是否自动选中，以及一次允许加载多少内容，均由宿主决定。
 
 1.3.0 引入四份流程与新增指南。1.3.1 只精简 H3 多模态镜头指南，保留官方与社区来源、参考制作示例和快捷改写，补充已有画面改配音或字幕时的复用原则。原有版本字节保持不变。宿主用每个模型指南、每个工作流和该领域规则的实际组合检查 24,000 字节上限。管理员按摘要绑定 H3 时要核对新版本，历史任务沿用原始快照。

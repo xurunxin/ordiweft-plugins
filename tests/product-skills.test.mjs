@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 const root = new URL('../plugins/ordiweft-migrations/product-skills/', import.meta.url)
 const read = (version, path) => readFile(new URL(`${version}/source/${path}`, root))
 const previous = '1.2.0'
-const current = '1.3.1'
+const current = '1.3.2'
 const release = JSON.parse(await read(current, 'release.json'))
 const workflows = ['workflow-character-series', 'workflow-finished-video', 'workflow-product-visual', 'workflow-shot-design']
 
@@ -110,6 +110,8 @@ test('each model example links to its own guide and cites a matching primary sou
 })
 
 test('patch release keeps the 64-skill catalog and the H3 quick and reference contracts', async () => {
+  const current = '1.3.1'
+  const release = JSON.parse(await read(current, 'release.json'))
   const original = '1.3.0'
   const before = JSON.parse(await read(original, 'release.json'))
   assert.deepEqual(release.definitions, before.definitions)
@@ -130,4 +132,20 @@ test('patch release keeps the 64-skill catalog and the H3 quick and reference co
   // Actual serialized size is verified against the host catalog and its
   // metadata. Keep enough room here for both a workflow and video rules.
   assert.ok(Buffer.byteLength(b.raw) <= 10500)
+})
+
+test('motion guidance updates only the workbench and final video skills', async () => {
+  const prior = JSON.parse(await read('1.3.1', 'release.json'))
+  assert.deepEqual(release.definitions, prior.definitions)
+  const changed = release.files.filter(f => !prior.files.some(p => p.path === f.path && p.sha256 === f.sha256))
+  const updates = ['workbench-assets', 'workbench-editing', 'workflow-finished-video']
+  assert.deepEqual(changed.map(f => f.path), updates.map(id => `skills/${id}/SKILL.md`))
+  for (const id of updates) {
+    const doc = await skill(current, id)
+    const old = await skill('1.3.1', id)
+    assert.ok(doc.version.localeCompare(old.version, 'en', {numeric:true}) > 0)
+    for (const field of id === 'workbench-assets' ? ['motion.import_media','offset','sound','volume'] : ['threeD','rotationX','rotationY','blend']) {
+      assert.ok(doc.body.includes(field), field)
+    }
+  }
 })
