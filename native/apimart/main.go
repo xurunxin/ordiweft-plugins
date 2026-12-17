@@ -20,7 +20,7 @@ import (
 
 const (
 	provider = "apimart"
-	version  = "1.3.12"
+	version  = "1.4.0"
 	secret   = "API_KEY"
 	api      = "https://api.apimart.ai"
 )
@@ -197,7 +197,7 @@ func (p *plugin) prepare(request aigc.Request) (modelSpec, map[string]any, []att
 		}
 	}
 	prompt := spec.Model.Prompt.ProjectReferences(strings.TrimSpace(g.Prompt))
-	if spec.Upstream == "flowmusic" && spec.Model.TaskContinuation == nil {
+	if spec.Upstream == "flowmusic" && spec.PromptKey == "sound_prompt" {
 		if lyrics, _ := body["lyrics"].(string); prompt == "" && strings.TrimSpace(lyrics) == "" {
 			return spec, nil, nil, errors.New("Flow Music requires a description or lyrics")
 		}

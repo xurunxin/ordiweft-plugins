@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -46,8 +47,8 @@ type remoteTask struct {
 	Result json.RawMessage `json:"result"`
 }
 
-func (p *plugin) request(ctx context.Context, method, path, key, contentType string, body []byte, responseVersion ...string) ([]byte, error) {
-	resp, err := p.doRequest(ctx, method, path, key, contentType, body, responseVersion...)
+func (p *plugin) request(ctx context.Context, method, path, key, contentType string, body []byte, headers ...http.Header) ([]byte, error) {
+	resp, err := p.doRequest(ctx, method, path, key, contentType, body, headers...)
 	if err != nil {
 		return nil, err
 	}
@@ -62,7 +63,7 @@ func (p *plugin) request(ctx context.Context, method, path, key, contentType str
 	return reply, nil
 }
 
-func (p *plugin) doRequest(ctx context.Context, method, path, key, contentType string, body []byte, responseVersion ...string) (*http.Response, error) {
+func (p *plugin) doRequest(ctx context.Context, method, path, key, contentType string, body []byte, headers ...http.Header) (*http.Response, error) {
 	var source io.Reader
 	if body != nil {
 		source = bytes.NewReader(body)
@@ -77,8 +78,12 @@ func (p *plugin) doRequest(ctx context.Context, method, path, key, contentType s
 	if contentType != "" {
 		req.Header.Set("Content-Type", contentType)
 	}
-	if len(responseVersion) != 0 && responseVersion[0] != "" {
-		req.Header.Set("X-APIMart-Response-Version", responseVersion[0])
+	for _, fields := range headers {
+		for name, values := range fields {
+			for _, value := range values {
+				req.Header.Add(name, value)
+			}
+		}
 	}
 	resp, err := p.client.Do(req)
 	if err != nil {
@@ -89,6 +94,9 @@ func (p *plugin) doRequest(ctx context.Context, method, path, key, contentType s
 
 func referenceValue(ref reference, url string, ordinal int) (any, string) {
 	switch ref.Field {
+	case "image_references", "video_references", "audio_references":
+		name := strings.ToUpper(ref.Kind[:1]) + ref.Kind[1:] + fmt.Sprint(ordinal)
+		return map[string]string{"url": url, "ref_name": name}, ""
 	case "ref_images":
 		tag := fmt.Sprintf("@Image%d", ordinal)
 		return map[string]any{"tag": tag, "type": ref.ItemRole, "image_urls": []string{url}}, tag
@@ -240,11 +248,14 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 	if err != nil {
 		return empty, err
 	}
-	var responseVersion string
+	headers := http.Header{}
 	if spec.Upstream == "grok-imagine-image-2.0" {
-		responseVersion = "2026-07-27"
+		headers.Set("X-APIMart-Response-Version", "2026-07-27")
 	}
-	reply, err := p.request(ctx, http.MethodPost, spec.Endpoint, key, "application/json", payload, responseVersion)
+	if spec.Upstream == "muse-video-2-ext" && request.JobID != "" {
+		headers.Set("Idempotency-Key", fmt.Sprintf("%x", sha256.Sum256([]byte("ordiweft:muse:"+request.JobID))))
+	}
+	reply, err := p.request(ctx, http.MethodPost, spec.Endpoint, key, "application/json", payload, headers)
 	if err != nil {
 		return empty, err
 	}

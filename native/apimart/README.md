@@ -4,6 +4,15 @@ APIMart 接入 Ordiweft 的图像、视频、音乐、配音和语音转录入�
 
 从 1.3.0 起，支持 `generationMode` 清单字段的宿主在模型菜单合并同一上游模型的入口。参数面板按素材自动选择模式，也可手动固定首尾帧、编辑、续写或草稿。草稿和需要明确意图的音乐操作须手动选择。每种模式保留原模型 ID、参数及定价。
 
+## 1.4.0 视频与音乐
+
+- [Muse Video 2.0 Ext](https://docs.apimart.ai/cn/api-reference/videos/muse-video-ext/generation) 支持 4–30 秒。默认把第一张图用作首帧，选「仅参考构图与风格」时全部图片均作参考。最多 10 张，合计 11 MiB。插件校验内联字节，远程 URL 由供应商校验。旧节点沿用原 ID，原 2–3 秒草稿需要调整。
+- [PixVerse V7](https://docs.apimart.ai/cn/api-reference/videos/pixverse-v7/generation) 支持文生、单首帧和 Fusion。融合可接 30 张图、5 段视频与 5 段音频。只接音频时使用固定比例，开启「生成声音」才输出音轨。用 `@Image1 `、`@Video1 `、`@Audio1 ` 指代素材，名称后留空格。首尾帧过渡和原任务续写继续使用 V6。
+- [Kling V4.5 Preview](https://docs.apimart.ai/cn/api-reference/videos/kling-v4.5-preview/generation) 支持 3–45 秒、480p 或 1080p。接入首帧后可加尾帧，比例随图片。
+- [HappyWan](https://docs.apimart.ai/cn/api-reference/videos/happywan/generation) 普通版和 Prime 均支持单首帧、单尾帧、首尾帧、参考、编辑和延长。延长不能接音频。视频输入和输出都计费，自动时长及编辑按 45 秒输出预扣。公网视频支持到 200 MB，插件中转上传仍限 50 MB。编码、帧率与远程素材规格以服务端检查为准。
+- [Flow Music](https://docs.apimart.ai/cn/api-reference/audios/flow-music/music) 可直接写风格和歌词，也可以先生成歌词，复制到歌词栏。[Lyria 4](https://docs.apimart.ai/cn/api-reference/audios/flow-music/music-lyria-4) 最长 300 秒，3 Pro 和 3.5 最长 240 秒。选中生成或导入的音轨，可指定版本续写、改编、替换片段，或分轨、导出 MP3/WAV、制作模板视频。续作默认沿用既有接口默认版本 3 Pro，需要 Lyria 4 时请显式选择。
+- [AI 音乐主生成](https://docs.apimart.ai/cn/api-reference/audios/music/generation) 使用 `ai-music`。保留 `suno` 节点、价格键和操作接口，默认 V6，新增 V6.1 和 V6.1 Wild。创作方式区分歌曲设想和自填歌词，Max 模式双倍计费。原音轨定位见[通用约定](https://docs.apimart.ai/cn/api-reference/audios/music/overview)。
+
 ## 安装
 
 官方 npm 包为 `@daoxialiuren/ordiweft-apimart`。使用支持 `apimart-stdio-v1` 且固定该发行摘要的 Ordiweft 宿主，在插件中心安装并激活。将插件的 `API_KEY` 映射到宿主服务环境中的 `APIMART_API_KEY`，然后在「渠道与模型」启用 APIMart。
@@ -86,7 +95,7 @@ Wan 3.0 的多模态入口明确指定参考族，素材按「图1、视频1、�
 | PixVerse V6 | 文生、单图、首尾帧过渡、多参考图融合，以及从已绑定任务续写。V6 Max 提供文生和单图。[V6](https://docs.apimart.ai/cn/api-reference/videos/pixverse-v6/generation) · [V6 Max](https://docs.apimart.ai/cn/api-reference/videos/pixverse-v6-max/generation) |
 | Gemini Omni | 依档位提供文生、首帧或首尾帧、参考、视频编辑与续写。1.1 Flash 的编辑和续写使用 `metadata.task`，1.2 Flash 系列使用 `omni_reference_task_type`。[1.1 Flash](https://docs.apimart.ai/cn/api-reference/videos/gemini-omni-1.1-flash/generation) · [1.2 Flash](https://docs.apimart.ai/cn/api-reference/videos/gemini-omni-1.2-flash/generation) · [1.2 Flash Ext](https://docs.apimart.ai/cn/api-reference/videos/gemini-omni-1.2-flash-ext/generation) |
 
-图像系列在同一执行模型中区分文生图与参考图生成。GPT Image 等模型的蒙版继续作为图像编辑的专用输入角色。可灵长图按 `skill` 分电商详情与网页设计，网页模式可指定风格图和主体图。Suno 的灵感、自定义、参考音频创作、上传翻唱、上传续写和音效沿用各自的字段或接口。[GPT Image 2.6](https://docs.apimart.ai/cn/api-reference/images/gpt-image-2.6/generation) · [可灵长图](https://docs.apimart.ai/cn/api-reference/images/kling-v4-long-image/generation) · [Suno](https://docs.apimart.ai/cn/api-reference/audios/suno/overview)
+图像系列在同一执行模型中区分文生图与参考图生成。GPT Image 等模型的蒙版继续作为图像编辑的专用输入角色。可灵长图按 `skill` 分电商详情与网页设计，网页模式可指定风格图和主体图。Suno 的灵感、自定义、参考音频创作、上传翻唱、上传续写和音效沿用各自的字段或接口。[GPT Image 2.6](https://docs.apimart.ai/cn/api-reference/images/gpt-image-2.6/generation) · [可灵长图](https://docs.apimart.ai/cn/api-reference/images/kling-v4-long-image/generation) · [Suno](https://docs.apimart.ai/cn/api-reference/audios/music/overview)
 
 公开文档未列出模式契约的旧兼容型号保留原接入。SkyReels 同主体多图分组、Midjourney 和 Suno 的部分原任务编辑操作仍需单独接入。
 
@@ -124,7 +133,7 @@ Wan 3.0 的多模态入口明确指定参考族，素材按「图1、视频1、�
 
 - MiniMax H3 Context-IR 在同一模型内提供纯文本、首尾帧和多模态参考，输出增强提示词并保存输入／输出 token 计量。可以复制结果或提取为画布文本节点。[Context-IR](https://docs.apimart.ai/cn/api-reference/videos/minimax-h3/context-ir.md)
 - Seedream 5.5 按原图片 URL 的位置保存图层名称、边界框、OCR 行和文字样式。图层选项内开启富文本 OCR，结果可复制或提取为普通文本节点。旧草稿中的 OCR 开关在请求时转换为嵌套字段。[Seedream 5.5](https://docs.apimart.ai/cn/api-reference/images/seedream-5-5/generation.md)
-- Suno 原音轨支持续写、翻唱、片段替换、单轨和全部分轨。Flow Music 原音轨支持续写、翻唱、片段替换和分轨。分轨 ZIP 由宿主展开，独立播放可校验的 WAV、MP3 和 FLAC 音轨。各操作使用已完成版本对应的服务端回执。同一任务返回多首歌曲时，Suno 按回执中的原始顺序选择。[Suno](https://docs.apimart.ai/cn/api-reference/audios/suno/overview.md) · [Flow Music](https://docs.apimart.ai/cn/api-reference/audios/flow-music/extend.md)
+- Suno 原音轨支持续写、翻唱、片段替换、单轨和全部分轨。Flow Music 原音轨支持续写、翻唱、片段替换和分轨。分轨 ZIP 由宿主展开，独立播放可校验的 WAV、MP3 和 FLAC 音轨。各操作使用已完成版本对应的服务端回执。同一任务返回多首歌曲时，Suno 按回执中的原始顺序选择。[Suno](https://docs.apimart.ai/cn/api-reference/audios/music/overview.md) · [Flow Music](https://docs.apimart.ai/cn/api-reference/audios/flow-music/extend.md)
 - Midjourney 原四宫格支持取单图、生成变体和重生成。Midjourney Video 支持首帧和首尾帧，480p／720p 与 1、2、4 条输出。黄金价按操作、档位及输出数量读取。[Midjourney](https://docs.apimart.ai/cn/api-reference/images/midjourney/upscale.md) · [Midjourney Video](https://docs.apimart.ai/cn/api-reference/images/midjourney/video.md)
 
 - Grok Imagine 2.0 扩展版的已完成单图任务可创建局部编辑节点。确认后按原任务定位图像，校验选区后提交一次付费矩形编辑。[Grok 局部编辑](https://docs.apimart.ai/cn/api-reference/images/grok-imagine-2.0-ext/layer-region-edit.md)

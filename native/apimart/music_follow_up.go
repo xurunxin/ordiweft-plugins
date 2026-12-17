@@ -11,7 +11,7 @@ import (
 var sunoFollowUpPaths = map[string]string{
 	"extend": "extend", "cover": "coverSong", "replace": "replaceMusic", "stem": "stems", "stems": "stemsAll",
 }
-var flowFollowUpPaths = map[string]string{"extend": "extendFlowMusic", "cover": "coverFlowMusic", "replace": "replaceFlowMusic", "stems": "stemsFlowMusic"}
+var flowFollowUpPaths = map[string]string{"extend": "extendFlowMusic", "cover": "coverFlowMusic", "replace": "replaceFlowMusic", "stems": "stemsFlowMusic", "video_clip": "videoClipFlowMusic", "download_audio": "downloadAudioFlowMusic"}
 
 func prepareMusicFollowUp(spec *modelSpec, body map[string]any, source *aigc.SourceTask) error {
 	operation, _ := body["operation"].(string)
@@ -42,7 +42,10 @@ func prepareMusicFollowUp(spec *modelSpec, body map[string]any, source *aigc.Sou
 			delete(body, "replacement_seed")
 		}
 		instruction, _ := body["instruction"].(string)
-		if operation != "stems" && strings.TrimSpace(instruction) == "" {
+		if body["version"] == "lyria-3-pro" {
+			delete(body, "version")
+		}
+		if (operation == "extend" || operation == "replace" || operation == "cover") && strings.TrimSpace(instruction) == "" {
 			return errors.New("Flow Music requires an editing instruction")
 		}
 	}
@@ -61,6 +64,7 @@ func prepareMusicFollowUp(spec *modelSpec, body map[string]any, source *aigc.Sou
 }
 
 type musicTrack struct {
+	VideoURL string `json:"video_url"`
 	AudioURL string `json:"audio_url"`
 	WAVURL   string `json:"wav_url"`
 	ClipID   string `json:"clip_id"`

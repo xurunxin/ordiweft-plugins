@@ -126,30 +126,30 @@ add('video', 'magi-2-reference', magi, [...images(10, false), ref('video_urls', 
   fixed: {...magiSettings.fixed, omni_reference_task_type: 'reference'},
 })
 
-export const sunoVersions = options('v6 v6-wild v6-mini', 'v6', {
-  optionLabels: {'v6': 'V6', 'v6-wild': 'V6 Wild', 'v6-mini': 'V6 Mini'},
+export const sunoVersions = options('v6.1 v6.1-wild v6 v6-wild v6-mini', 'v6', {
+  optionLabels: {'v6.1':'V6.1','v6.1-wild':'V6.1 Wild','v6': 'V6', 'v6-wild': 'V6 Wild', 'v6-mini': 'V6 Mini'},
 })
-export const sunoModelVersions = options('v6 v6-wild v6-mini custom', 'v6', {
+export const sunoModelVersions = options('v6.1 v6.1-wild v6 v6-wild v6-mini custom', 'v6', {
   optionLabels: {...sunoVersions.optionLabels,custom:'自定义模型'},
 })
 export const sunoCustomModelID = line(36,{required:true,visibleWhen:{version:'custom'}})
 const customOnly = {visibleWhen: {custom: 'custom'}}
 add('music', 'suno', {
   custom: options('inspiration custom', 'inspiration', {
-    optionLabels: {inspiration: '灵感', custom: '自定义'},
+    placement:'body',optionLabels: {inspiration: '描述创意', custom: '自填歌词或纯音乐'},
   }), version: sunoModelVersions, instrumental: flag(false),
-  title: line(80, {visibleWhen: {custom: 'custom'}}), style: line(1000, {visibleWhen: {custom: 'custom'}, control: 'textarea'}),
+  title: line(80, {visibleWhen: {custom: 'custom'}}), style: line(1000, {placement:'body',section:'common',label:'曲风与配器',visibleWhen: {custom: 'custom'}, control: 'textarea'}),
   negative_tags: line(1000, customOnly), auto_lyrics: flag(undefined, customOnly),
-  persona_id: line(128,{visibleWhen:{custom:'custom'},visibleWhenAny:[{version:'v6'},{version:'v6-wild'},{version:'v6-mini'}]}),
+  persona_id: line(128,{visibleWhen:{custom:'custom'},visibleWhenAny:sunoVersions.enum.map(version=>({version}))}),
   custom_model_id: sunoCustomModelID,
   vocal_gender: options('Male Female', undefined, {optionLabels: {Male: '男声', Female: '女声'}}),
   style_weight: decimal(0, 1, undefined, {step: 0.01, control: 'slider'}),
   weirdness_constraint: decimal(0, 1, undefined, {step: 0.01, control: 'slider'}),
   audio_weight: decimal(0, 1, undefined, {step: 0.01, control: 'slider'}),
-  variety: options('off normal high extra max'), max_mode: flag(false, customOnly),
+  variety: options('off normal high extra max'), max_mode:flag(false,{label:'Max 模式（双倍费用）',...customOnly}),
   audio_format: options('mp3 m4a wav', 'mp3'), duration: number(10, 360, undefined, customOnly),
 }, [], {
-  ...generationMode('text','生成音乐'), name: 'Suno V6 · 生成音乐', optionalPrompt: true, maxPrompt: 5000, action: 'music',
+  ...generationMode('text','生成音乐'), name: 'AI 音乐（Suno） · 生成音乐',prompt:{label:'创意描述或歌词',required:false,maxLength:5000,placeholder:'灵感模式写歌曲设想，自定义模式填歌词。纯音乐可留空。'}, optionalPrompt: true, maxPrompt: 5000, action: 'music',
   usage: '灵感模式输入歌曲设想。自定义模式输入歌词、风格和曲名，纯音乐可省略歌词。默认返回 MP3。',
 })
 

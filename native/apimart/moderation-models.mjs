@@ -2,6 +2,7 @@
 
 // APIMart explicitly documents nsfw_check on these media routes.
 export const moderationModels = new Set([
+  "muse-video-2-ext", "pixverse-v7", "kling-v4.5-preview", "happywan", "happywan-prime",
   "flux-2-flex",
   "flux-2-max",
   "flux-2-pro",

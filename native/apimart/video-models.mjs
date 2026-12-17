@@ -391,7 +391,10 @@ add('video','pixverse-v6-reference',pixFields,[ref('img_references','image',7,{a
   ...mention('pixverse-v6','PixVerse V6 · 多图融合',{motion_mode:'normal'}),...generationMode('reference','多参考图融合'),
 })
 add('video','pixverse-v6-max',{...pix,aspect_ratio:ratio(videoRatios+' 2:3 3:2')},img(1),textAndFrames(false))
-add('video','muse-video-ext',{duration:seconds(2,10,10),aspect_ratio:options(videoRatios+' 2:3 3:2'),language:options('zh en')},img(9,true),{fixed:{resolution:'720p',n:1},...textAndImageReference()})
+add('video','muse-video-ext',{duration:seconds(4,30,10),aspect_ratio:options('auto '+videoRatios+' 2:3 3:2'),language:options('zh en')},img(10,true),{
+  upstream:'muse-video-2-ext',name:'Muse Video 2.0 Ext · 旧版节点',fixed:{resolution:'720p',n:1},
+  ...generationMode('reference','旧版节点',{manualOnly:true,textLabel:'旧版文生视频'}),
+})
 
 const omni = {duration:seconds(3,15,10),resolution:res('360p 720p 1080p 4k'),aspect_ratio:ratio(landscape)}
 const omniExtID = 'gemini-omni-1.1-flash-ext'
@@ -426,3 +429,61 @@ add('video','gemini-omni-flash-preview',omniPreview,[...img(16),video(1)],{fixed
 add('video','gemini-omni-flash-preview-task-extend',omniPreview,[],{
   ...mention('gemini-omni-flash-preview','Gemini Omni Flash · 按原任务续写',{resolution:'720p'}),...continueTask(['gemini-omni-flash-preview']),
 })
+const wideVideo = videoRatios+' 3:2 2:3'
+const muse2 = {duration:seconds(4,30,10),aspect_ratio:ratio('auto '+wideVideo,'auto')}
+const museFixed = {resolution:'720p',n:1}
+add('video','muse-video-2-ext',muse2,img(10,true),{
+  name:'Muse Video 2.0 Ext',fixed:museFixed,...generationMode('reference','首帧 + 可选参考图',{textLabel:'文生视频'}),
+  usage:'第一张作为首帧，其余作为参考。图片合计最多 11 MiB，默认带声音。',
+})
+add('video','muse-video-2-ext-reference',muse2,img(10,true,1),{
+  ...mention('muse-video-2-ext','Muse Video 2.0 Ext · 参考图',{...museFixed,generation_type:'reference'},'所有图片仅作参考，合计最多 11 MiB。'),
+  ...generationMode('reference','仅参考构图与风格',{manualOnly:true}),
+})
+const kling45 = {duration:seconds(3,45),resolution:res('480p 1080p','1080p')}
+add('video','kling-v4.5-preview',{...kling45,aspect_ratio:ratio()},[],{name:'Kling V4.5 Preview',...textVideo})
+add('video','kling-v4.5-preview-frames',kling45,frames(true),{
+  ...mention('kling-v4.5-preview','Kling V4.5 Preview · 首尾帧'),...generationMode('first_last_frame','首帧或首尾帧'),
+})
+const pix7 = {duration:seconds(3,60),resolution:res('480p 720p 1080p 2k'),audio:flag(false)}
+const pixImage = {maxBytes:20*1024**2,maxSidePixels:10000,mimeTypes:['image/jpeg','image/png','image/webp']}
+const pixClip = {minDurationMs:3000,maxTotalDurationMs:30000}
+add('video','pixverse-v7',{...pix7,aspect_ratio:ratio(wideVideo)},[],{name:'PixVerse V7',...textVideo})
+add('video','pixverse-v7-frames',pix7,img(1,false,1),{
+  ...mention('pixverse-v7','PixVerse V7 · 首帧'),...generationMode('first_frame','首帧生视频'),optionalPrompt:true,referenceMedia:{image:pixImage},
+})
+add('video','pixverse-v7-reference',{...pix7,aspect_ratio:options('auto '+wideVideo)},[
+  ref('image_references','image',30),ref('video_references','video',5),ref('audio_references','audio',5),
+],{
+  ...mention('pixverse-v7','PixVerse V7 · Fusion'),...generationMode('reference','多模态融合',{minInputs:1}),
+  optionalPrompt:true,referenceSyntax:'en-at-numbered',usage:'可用 @Image1、@Video1、@Audio1 引用素材，名称后留空格。仅音频可省略描述，请选固定画幅。需输出声音时开启生成声音。',
+  referenceMedia:{image:pixImage,video:{...pixClip,maxBytes:50*1024**2,maxSidePixels:3839,mimeTypes:['video/mp4','video/quicktime']},audio:{...pixClip,maxBytes:15*1024**2,mimeTypes:['audio/mpeg','audio/mp4','audio/wav','audio/aac']}},
+})
+const happyDimensions = {minSidePixels:240,minAspectRatio:1/8,maxAspectRatio:8}
+const happyImage = {...happyDimensions,maxBytes:30_000_000,maxSidePixels:8000}
+const happyClip = {minDurationMs:2000,maxDurationMs:45000,maxTotalDurationMs:45000}
+const happyVideo = {...happyClip,...happyDimensions,maxBytes:200_000_000,maxSidePixels:4096,mimeTypes:['video/mp4','video/quicktime']}
+for (const [id,name] of [['happywan','HappyWan'],['happywan-prime','HappyWan Prime']]) {
+  const common = {resolution:res('480P 720P 1080P','1080P'),audio:flag(true),watermark,return_last_frame:lastFrame}
+  const fields = {...common,duration:automaticSeconds(2,45),aspect_ratio:ratio('adaptive '+videoRatios,'adaptive')}
+  const settings = {...withLastFrame,maxPrompt:20000,referenceSyntax:'cn-short-numbered',optionalPrompt:true,outputKinds:['video','image']}
+  add('video',id,fields,[],{...settings,name,optionalPrompt:false,...textVideo})
+  add('video',id+'-frames',fields,taggedFrames().map(r=>({...r,min:0,inline:true})),{
+    ...settings,referenceMedia:{image:happyImage},...mention(id,name+' · 首尾帧'),...generationMode('first_last_frame','首帧、尾帧或首尾帧',{minInputs:1}),
+  })
+  for (const [intent,label] of [['reference','多模态参考'],['edit','编辑视频'],['extend','延长视频']]) {
+    const fixed = {omni_reference_task_type:intent}
+    if(intent==='reference') fixed.generation_type='reference'
+    if(intent==='edit') fixed.duration=-1
+    const refs = [...img(50,true),video(10,{min:intent==='reference'?0:1})]
+    const referenceMedia = {image:happyImage,video:happyVideo}
+    if(intent!=='extend') {
+      refs.push(audio(10))
+      referenceMedia.audio={...happyClip,maxBytes:15_000_000,mimeTypes:['audio/wav','audio/mpeg']}
+    }
+    add('video',id+'-'+intent,intent==='reference'?fields:intent==='edit'?common:{...common,duration:fields.duration},refs,{
+      ...settings,...mention(id,name+' · '+label,fixed,'视频与音频各自合计最多 45 秒。输入视频也计费，自动时长或编辑按 45 秒输出预扣。'),
+      ...generationMode(intent,label,{minInputs:1,manualOnly:intent!=='reference'}),referenceMedia,
+    })
+  }
+}

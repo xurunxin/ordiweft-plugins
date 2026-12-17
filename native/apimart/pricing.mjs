@@ -47,8 +47,11 @@ export function modelPricing(entry, row, checkedAt) {
     }
   } else if (entry.model.id === 'flowmusic-follow-up') {
     for (const operation of fields.operation.enum) {
-      const key = 'flowmusic@' + operation
-      add({operation},component('job',row.action_paid_prices?.[key],['action_paid_prices',key]))
+      const versions = ['extend','cover','replace'].includes(operation) ? fields.version.enum : [undefined]
+      for (const version of versions) {
+        const key = 'flowmusic@' + operation + (version && version !== 'lyria-3-pro' ? '-'+version : '')
+        add(version ? {operation,version} : {operation},component('job',row.action_paid_prices?.[key],['action_paid_prices',key]))
+      }
     }
   } else if (entry.model.id === 'midjourney-follow-up') {
     for (const operation of fields.operation.enum) for (const speed of fields.speed.enum) {
@@ -120,6 +123,17 @@ export function modelPricing(entry, row, checkedAt) {
         const when = draft ? {} : {resolution}
         if (continuation) when.reference_video_count = String(videos)
         add(when, use('resolution_paid_prices', row.resolution_paid_prices?.[key], key))
+      }
+    }
+  } else if (id === 'happywan' || id === 'happywan-prime') {
+    const maxVideos = entry.references.find(r => r.kind === 'video')?.max ?? 0
+    for (const resolution of fields.resolution.enum) {
+      for (let videos = 0; videos <= maxVideos; videos++) {
+        const key = videos && row.resolution_paid_prices?.[resolution+'-input'] != null ? resolution+'-input' : resolution
+        const rate = row.resolution_paid_prices?.[key]
+        const path = ['resolution_paid_prices', key]
+        const when = maxVideos ? {resolution,reference_video_count:String(videos)} : {resolution}
+        add(when, component('video_second',rate,path), ...(videos ? [component('input_video_second',rate,path)] : []))
       }
     }
   } else if (id === 'apimart-zoe') {

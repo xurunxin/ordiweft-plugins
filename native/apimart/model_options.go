@@ -110,6 +110,30 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 		if strings.HasSuffix(spec.Model.ID, "-reference") && videos == 0 && body["audio_setting"] != nil {
 			return errors.New("可灵 V4 原声设置需要连接一段参考视频")
 		}
+	case "muse-video-2-ext":
+		remaining := 11 << 20
+		for _, file := range files {
+			remaining -= len(file.input.Data)
+			if remaining < 0 {
+				return errors.New("Muse Video 参考图合计不能超过 11 MiB")
+			}
+		}
+	case "happywan", "happywan-prime":
+		if spec.Model.ID != spec.Upstream && len(files) == 0 {
+			return errors.New("当前 HappyWan 模式需要连接素材")
+		}
+	case "pixverse-v7":
+		if spec.Model.ID == "pixverse-v7-reference" {
+			if len(files) == 0 {
+				return errors.New("PixVerse Fusion 需要连接参考素材")
+			}
+			if images+videos > 0 && body["prompt"] == nil {
+				return errors.New("PixVerse 图像或视频参考需要提示词")
+			}
+			if images+videos == 0 && body["aspect_ratio"] == "auto" {
+				return errors.New("PixVerse 纯音频参考需要固定画幅")
+			}
+		}
 	case "pixverse-v6":
 		if images == 2 && body["generate_multi_clip_switch"] == true {
 			return errors.New("PixVerse 连续多片段仅支持文生视频和单图生视频")
@@ -382,6 +406,7 @@ func publicHTTPURL(raw string) bool {
 func prepareSuno(id string, body map[string]any, prompt string) (string, error) {
 	switch id {
 	case "suno":
+		body["model"] = "ai-music"
 		custom := body["custom"] == "custom"
 		body["custom"] = custom
 		instrumental, _ := body["instrumental"].(bool)

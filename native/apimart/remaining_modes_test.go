@@ -30,6 +30,18 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 		ticket              bool
 		rejection           string
 	}{
+		{name: "Muse 2 first frame plus references", model: "muse-video-2-ext", inputs: []aigc.Input{image, image}, params: map[string]any{"duration": 30}, want: map[string]any{"image_urls": []any{image.URL, image.URL}, "duration": float64(30)}, skip: []string{"generation_type", "audio"}},
+		{name: "Muse 2 pure reference", model: "muse-video-2-ext-reference", inputs: []aigc.Input{image}, want: map[string]any{"generation_type": "reference", "model": "muse-video-2-ext"}},
+		{name: "PixVerse V7 Fusion", model: "pixverse-v7-reference", prompt: "{{Image 1}} {{Video 1}} {{Audio 1}} scene", inputs: []aigc.Input{image, video, audio}, want: map[string]any{
+			"image_references": []any{map[string]any{"url": image.URL, "ref_name": "Image1"}},
+			"video_references": []any{map[string]any{"url": video.URL, "ref_name": "Video1"}},
+			"audio_references": []any{map[string]any{"url": audio.URL, "ref_name": "Audio1"}},
+			"prompt":           "@Image1 @Video1 @Audio1 scene"}, skip: []string{"mode", "motion_mode", "watermark", "seed"}},
+		{name: "Kling preview frames", model: "kling-v4.5-preview-frames", inputs: []aigc.Input{{Kind: "image", Role: "first_frame", URL: image.URL}, lastFrame}, want: map[string]any{"first_frame_image": image.URL, "last_frame_image": lastFrame.URL, "resolution": "1080p"}, skip: []string{"aspect_ratio"}},
+		{name: "HappyWan tail only", model: "happywan-frames", inputs: []aigc.Input{lastFrame}, want: map[string]any{"image_with_roles": []any{map[string]any{"url": lastFrame.URL, "role": "last_frame"}}}},
+		{name: "HappyWan image reference", model: "happywan-prime-reference", inputs: []aigc.Input{image}, prompt: "{{Image 1}}", want: map[string]any{"prompt": "图1", "model": "happywan-prime", "generation_type": "reference", "omni_reference_task_type": "reference"}},
+		{name: "HappyWan edit", model: "happywan-edit", inputs: []aigc.Input{video}, want: map[string]any{"duration": float64(-1), "omni_reference_task_type": "edit"}, skip: []string{"aspect_ratio"}},
+		{name: "HappyWan extend", model: "happywan-extend", inputs: []aigc.Input{video}, want: map[string]any{"omni_reference_task_type": "extend"}, skip: []string{"audio_urls", "aspect_ratio"}},
 		{name: "Veo text omits routing field", model: "veo3.1-fast", params: map[string]any{"generation_type": "text-to-video"}, skip: []string{"generation_type", "image_urls"}},
 		{name: "Veo frame uses documented routing value", model: "veo3.1-fast", params: map[string]any{"generation_type": "image-to-video"},
 			inputs: []aigc.Input{image}, want: map[string]any{"generation_type": "frame", "image_urls": []any{image.URL}}},
@@ -74,6 +86,9 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 				switch r.Method + " " + r.URL.Path {
 				case "POST /v1/videos/generations":
 					submitted.Add(1)
+					if tc.model == "muse-video-2-ext" && r.Header.Get("Idempotency-Key") == "" {
+						t.Error("missing Muse operation key")
+					}
 					var body map[string]any
 					if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 						t.Error(err)
@@ -103,6 +118,7 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 				prompt = "A short scene"
 			}
 			request := generation(t, tc.model, "video.generate", prompt, tc.params, tc.inputs)
+			request.JobID = "fixture-job"
 			if tc.ticket {
 				request.SourceTask = &aigc.SourceTask{Ticket: "task_original"}
 			}
