@@ -29,7 +29,7 @@ func TestReadOnlyAccountBalance(t *testing.T) {
 		p := plugin{client: srv.Client(), base: srv.URL}
 		b, e := p.balance(t.Context(), "fixture")
 		srv.Close()
-		if (e == nil) != c.ok || b.Credits != c.n {
+		if (e == nil) != c.ok || b.Credits != c.n || c.ok && (b.Unit != "APIMART_CREDIT" || b.Version != 1) {
 			t.Fatal(c, b, e)
 		}
 	}
