@@ -94,3 +94,19 @@ test('Kling Preview exposes two CLI-only specifications without Seedance draft c
   assert.equal(p.models[m.id],m.id);
  }
 });
+
+test('every synthetic channel response satisfies the release minimum version and required capabilities',async()=>{
+ const root=new URL('../',import.meta.url);
+ const release=JSON.parse(await fs.readFile(new URL('release.template.json',root),'utf8'));
+ const required=release.compatibility.channel;
+ for(const file of (await fs.readdir(new URL('fixtures/',root))).filter(x=>x.startsWith('verification')&&x.endsWith('.json'))){
+  const fixture=JSON.parse(await fs.readFile(new URL('fixtures/'+file,root),'utf8'));
+  const probes=fixture.exchanges.filter(e=>e.channelProbe);
+  assert.ok(probes.length,file);
+  for(const e of probes){
+   const ad=JSON.parse(Buffer.from(e.body,'base64').toString());
+   assert.ok(ad.implementationVersion.localeCompare(required.minimumVersion,'en',{numeric:true})>=0,file);
+   for(const cap of required.capabilities)assert.ok(ad.capabilities.some(c=>c.id===cap.id&&c.version===cap.version),cap.id);
+  }
+ }
+});
