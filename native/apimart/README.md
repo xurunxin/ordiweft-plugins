@@ -4,6 +4,10 @@ APIMart 接入 Ordiweft 的图像、视频、音乐、配音和语音转录入�
 
 从 1.3.0 起，支持 `generationMode` 清单字段的宿主在模型菜单合并同一上游模型的入口。参数面板按素材自动选择模式，也可手动固定首尾帧、编辑、续写或草稿。草稿和需要明确意图的音乐操作须手动选择。每种模式保留原模型 ID、参数及定价。
 
+## 1.4.1 账户积分
+
+管理后台可通过只读命令 `balance` 使用现有 APIMART_API_KEY 查询[账户余额](https://docs.apimart.ai/cn/api-reference/account/user-balance)。只返回账户剩余积分，不以令牌额度或历史消费推算余额。接口不可用时不返回数字。不会提交生成任务。
+
 ## 1.4.0 视频与音乐
 
 - [Muse Video 2.0 Ext](https://docs.apimart.ai/cn/api-reference/videos/muse-video-ext/generation) 支持 4–30 秒。默认把第一张图用作首帧，选「仅参考构图与风格」时全部图片均作参考。最多 10 张，合计 11 MiB。插件校验内联字节，远程 URL 由供应商校验。旧节点沿用原 ID，原 2–3 秒草稿需要调整。
