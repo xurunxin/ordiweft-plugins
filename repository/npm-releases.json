@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 24,
+  "revision": 25,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -299,6 +299,15 @@
       "target": "packages/ordiweft-migrations/mediatrack/1.6.0/7d84740aff16c238d7e1b73ded66959614e897b3fcc4399e1429a1085b8a675a.zip",
       "sha256": "eb667f8dac0a75fd7a14c95a345d9d87ddd40c4d1b470a5ac75a532340bfc65e",
       "bytes": 33953
+    },
+    {
+      "packageId": "ordiweft-migrations/minimax",
+      "version": "2.2.10",
+      "npmPackage": "@daoxialiuren/ordiweft-minimax",
+      "releaseDigest": "83d71a62e72e13260356156a1505223a6f0bf8c7892c5ca430cd702d5ac557a6",
+      "target": "packages/ordiweft-migrations/minimax/2.2.10/83d71a62e72e13260356156a1505223a6f0bf8c7892c5ca430cd702d5ac557a6.zip",
+      "sha256": "ade5169a95eeb4d82d8a24f15fd230dd2df71a7afccf9e9b4dd08267f97f3994",
+      "bytes": 45114
     }
   ]
 }
