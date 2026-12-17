@@ -327,7 +327,7 @@ func (m Manifest) Validate() error {
 			}
 		}
 		for _, kind := range model.OutputKinds {
-			if kind != "image" && kind != "video" && kind != "audio" && !(kind == "text" && len(model.OutputKinds) == 1 && model.Capability == "video.generate") &&
+			if kind != "image" && kind != "video" && kind != "audio" && !(kind == "text" && len(model.OutputKinds) == 1 && (model.Capability == "video.generate" || model.Capability == "music.generate")) &&
 				!(kind == "audio-archive" && m.Runtime == "process" && model.Capability == "music.generate") {
 				return fmt.Errorf("invalid output kind")
 			}
