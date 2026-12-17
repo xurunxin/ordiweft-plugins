@@ -68,6 +68,13 @@ test('Design media quotes, creates and observes each original task using its pro
  const video='https://media.example/input.mp4',resultVideo='https://media.example/output.mp4',resultAudio='https://media.example/output.mp3';
  const wan={input_mode:'reference',reference_ratio:'adaptive',duration:8,resolution:'1080P',generate_audio:false};
  const examples=[
+  ...['happywan','happywan-prime'].map(model=>({
+   model,parameters:{input_mode:'edit',resolution:'720P',generate_audio:true,aigc_watermark:true},
+   inputs:{video:[video,video],videoDurationMs:[2100,4050]},
+   submitted:{output:{task_id:'original'}},completed:{output:{task_id:'original',task_status:'SUCCEEDED',video_url:resultVideo}},
+   fields:{model,ratio:'adaptive',audio:true,watermark:true,reference_task_type:'edit',duration:-1,reference_video_durations_ms:[2100,4050]},
+   pricing:{model,seconds:4,duration:4,has_reference_video:true},output:resultVideo
+  })),
   ...['wan3.0-video','wan3.0-video-prime'].map(model=>({
    model,parameters:wan,inputs:{image:[image],video:[video],videoDurationMs:[2100],audio:[audio]},
    submitted:{output:{task_id:'original'}},completed:{output:{task_id:'original',task_status:'SUCCEEDED',video_url:resultVideo}},
@@ -131,6 +138,7 @@ test('Design media quotes, creates and observes each original task using its pro
 });
 
 test('subscription quotes use live credits and Plus annual reference without another 20 percent discount or journal writes',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-11-20T00:00:00Z'));
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-design-quote-')),f=fixture('nano_banana_2_flash');
  const sub=subscriptionDriver({token:'synthetic',userID:'user',fetcher:f.fetcher,ratePlan:'plus-annual'}),api=officialDriver({videoKey:'synthetic',imageAudioKey:'synthetic',fetcher:()=>assert.fail('paid API called')});
  const c=await Channel.open({root,drivers:{subscription:sub,api}});t.after(async()=>{await c.close();await fs.rm(root,{recursive:true,force:true})});
@@ -168,4 +176,20 @@ test('adaptive ElevenLabs quotes are a minute rate, while a concrete duration is
  const observed=await c.observe(adaptive.jobId);
  assert.equal(observed.state,'done');
  assert.deepEqual(observed.metadata.design_credit_quote,{amount:192,unit:'minute'});
+});
+
+test('HappyWan supports prompt only, last frame and extension with bounded references',async()=>{
+ const params={input_mode:'reference',ratio:'21:9',duration:45,resolution:'720P',generate_audio:true};
+ const r=request('happywan',params);
+ const text=await designBody(r);
+ assert.equal(text.reference_task_type,'auto');
+ assert.equal(text.ratio,'21:9');
+ const frame=await designBody({...r,parameters:{...params,input_mode:'last_frame'},inputs:{image:['frame']}},async image=>image);
+ assert.equal(frame.last_frame_image,'frame');
+ assert.equal(frame.first_frame_image,undefined);
+ const extend={...r,parameters:{...params,input_mode:'extend',ratio:'adaptive'},inputs:{video:['https://example.test/v'],videoDurationMs:[45000]}};
+ assert.equal((await designBody(extend)).reference_task_type,'extend');
+ for(const invalid of [{...r,channel:'api'},{...r,prompt:'x'.repeat(22501)},{...r,parameters:{...params,duration:46}},
+  {...extend,inputs:{...extend.inputs,image:['frame']}},{...extend,inputs:{...extend.inputs,videoDurationMs:[1999]}},
+  {...extend,inputs:{}},{...r,inputs:{image:Array(51).fill('frame')}}])assert.throws(()=>validateDesignRequest(invalid));
 });

@@ -1,5 +1,13 @@
 # MiniMax 渠道服务
 
+0.4.11 支持 HappyWan 和 HappyWan Prime。编辑时按最长参考视频估算输出秒数，提交时使用 -1 继承时长。参考视频时长另按原始毫秒数组传递。生成和查询沿用 Wan 3.0 的接口，按模型 ID 区分。
+
+## MiniMax Design 登录与续期
+
+在管理后台 MiniMax 的「账号与渠道」查看登录方式。有「重新授权」时使用部署方配置的入口。使用文件凭据时，由账号所有者登录 MiniMax Design 并确认工作空间，管理员在渠道主机安全更新 subscriptionTokenFile 指向的令牌文件，核对 subscriptionUserID 和可选的 subscriptionGroupID。渠道只在启动时读取文件。先核对原任务并等待在途任务结束，再重启渠道。仅在桌面客户端重新登录不会更新令牌文件。
+
+点击「连接已有登录态」，确认账号和空间后保存。更换 Design 令牌会改变连接标识，需要登记新连接并重新分配授权。仅渠道服务令牌变化且订阅标识相同时，可用「同步授权」。通过「查询订阅积分」确认最新余额，缓存余额无法证明授权有效。
+
 官方 H3 返回任务失败时，渠道保留原有的 `original_task_failed` 状态。可识别的数字错误码见 `metadata.failure.providerCode`。参考素材下载失败时，另记录素材类型 `referenceKind`、上游请求中的位置 `contentIndex` 和 `httpStatus`。例如 `2013` 与 `audio`、`401` 表示供应商读取参考音频被拒绝。排查时比较链接有效期和实际接收时间。失败回执不代表免计费，不能自动重发。渠道不保存供应商的原始报错文本。
 
 使用 Node 24，复制 `config.example.json` 到仓库外，设置独立的绝对状态目录、端口和服务令牌 `ORDIWEFT_MINIMAX_CHANNEL_TOKEN`。从仓库根运行 `node channels/minimax-channel/main.mjs /path/to/config.json`。订阅由账号所有者提供有效令牌文件和用户 ID。官方 API 凭据从 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY` 读取。

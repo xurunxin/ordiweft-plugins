@@ -1,7 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import {hash,canonical,ChannelError,capability,modelID,httpsURL} from './contract.mjs';
-import {designModel,validateDesignRequest,designBody,designTask} from './design-models.mjs';
+import {isHappyWan,designModel,validateDesignRequest,designBody,designTask} from './design-models.mjs';
 import {officialQuote} from './pricing.mjs';
 import {transcriptionInput,submitTranscription,transcriptionObservation} from './transcription.mjs';
 
@@ -338,8 +338,9 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
     if(!found)return {available:false,reason:'subscription_voice_unavailable'};
    }
    const backend=design?.[1];
-   const aspectRatio=backend==='kling'?p.ratio:backend==='kling_avatar'?undefined:videoRatio(p);
-   const options=kind==='video'?{resolution:p.resolution,duration:p.duration,aspect_ratio:aspectRatio,mode:p.mode,sound:p.sound}:
+   const editing=isHappyWan(bucket)&&p.input_mode==='edit';
+   const aspectRatio=isHappyWan(bucket)?p.ratio??'adaptive':backend==='kling'?p.ratio:backend==='kling_avatar'?undefined:videoRatio(p);
+   const options=kind==='video'?{resolution:p.resolution,duration:editing?undefined:p.duration,aspect_ratio:aspectRatio,mode:p.mode,sound:p.sound}:
     kind==='image'?{resolution:p.resolution??p.area,aspect_ratio:designImageRatio(p,bucket)}:{duration:p.duration};
    for(const [name,value]of Object.entries(options)){
     if(value==null)continue;
@@ -349,8 +350,10 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
    const pricingModel=({'midjourney-8.2':'midjourney','elevenlabs-music-v2':'music_v2'})[bucket]??(design?(item.pricingId||item.model_name||bucket):bucket);
    const input=refs(r),imageCount=input.image?.length??0;
    // Design accepts whole seconds for Avatar quotes. Round up the measured track length.
-   const seconds=backend==='kling_avatar'?Math.ceil(input.avatarAudioDurationMs[0]/1000):p.duration;
-   const videoPricing=input.video?.length?{seconds:p.duration,has_reference_video:true,reference_video_durations_ms:input.videoDurationMs,...imageCount?{image_count:imageCount}:{}}:{};
+   // Design bills edits using the longest source, truncated to tenths then rounded up.
+   const seconds=editing?Math.max(...input.videoDurationMs.map(ms=>Math.ceil(Math.floor(ms/100)/10))):
+    backend==='kling_avatar'?Math.ceil(input.avatarAudioDurationMs[0]/1000):p.duration;
+   const videoPricing=input.video?.length?{seconds,has_reference_video:true,reference_video_durations_ms:input.videoDurationMs,...imageCount?{image_count:imageCount}:{}}:{};
    const pricing=kind==='voice'?{media_type:'voice',operation:'voice_design',quantity:1}:
     design?.[1]==='seedaudio'?{media_type:'voice',operation:'seed_audio',model:pricingModel,seconds:50}:
     {media_type:kind,model:pricingModel,quantity:bucket==='midjourney-8.2'?1:r.count??1,

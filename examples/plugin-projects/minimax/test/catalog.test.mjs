@@ -31,7 +31,7 @@ test('reference video models declare bounded prompts and ports and request prote
   assert.equal(model.maxInputs,12);
   for(const [mode,details]of Object.entries(model.fields.input_mode.inputModes))assert.equal(details.videos.max,mode==='reference'?3:0,mode);
  }
- const additional={'wan3.0-video':5,'wan3.0-video-prime':5,'kling-v3-omni-video':1};
+ const additional={'happywan':10,'happywan-prime':10,'wan3.0-video':5,'wan3.0-video-prime':5,'kling-v3-omni-video':1};
  for(const [id,max]of Object.entries(additional)){
   const model=release.generation.models.find(model=>model.id===id);
   assert.equal(model.fields.input_mode.inputModes.reference.videos.max,max);

@@ -13,7 +13,8 @@ test('ASR accepts the host unpublished URL placeholder, never a second audio sou
  }
 });
 
-test('ASR sends one multipart verbose word request and preserves exact speaker boundaries',async()=>{
+test('ASR sends one multipart verbose word request and preserves exact speaker boundaries',async t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-11-20T00:00:00Z'));
  let calls=0;
  const out=await submitTranscription(request(),'synthetic-key',async(url,init)=>{
   calls++;assert.equal(url,'https://api.minimax.cn/v1/speech_to_text');assert.equal(init.headers.Authorization,'Bearer synthetic-key');assert.equal(init.headers.language,'zh');assert.equal(init.headers['Content-Type'],undefined);

@@ -69,3 +69,13 @@ test('standard H3 accepts bounded reference videos on all supported access route
   [generation,[clip,clip],[{...facts,durationMs:10001},facts]],
  ])assert.throws(()=>validateInputs(...input));
 });
+
+test('HappyWan validates original media duration per kind, including edit and extension',()=>{
+ const check=(mode,kinds,ms)=>validateInputs({model:'happywan-prime',parameters:{input_mode:mode}},
+  kinds.map(kind=>({kind,asset:{sha256:'hash',bytes:100}})),
+  kinds.map((kind,i)=>({sha256:'hash',bytes:100,mime:kind==='audio'?'audio/mpeg':'video/mp4',durationMs:ms[i]})));
+ check('edit',['video','audio'],[45000,45000]);
+ assert.throws(()=>check('extend',['video','audio'],[2000,2000]));
+ assert.throws(()=>check('reference',['audio','audio'],[44000,2000]));
+ assert.throws(()=>check('edit',['video'],[1999]));
+});

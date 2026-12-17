@@ -8,12 +8,22 @@ const imageTypes=['image/jpeg','image/png','image/webp'];
 const audioTypes=['audio/wav','audio/x-wav','audio/mpeg'];
 
 function validateDesignMedia(model:string,parameters:Record<string,unknown>,inputs:Input[],facts:Fact[]):boolean{
+ const happy=model==='happywan'||model==='happywan-prime';
  const wan=model==='wan3.0-video'||model==='wan3.0-video-prime';
  const kling=model==='kling-v3-omni-video',avatar=model==='kling-avatar',seed=model==='seed-audio-1.0',cover=model==='music-cover';
- if(!wan&&!kling&&!avatar&&!seed&&!cover)return false;
+ if(!happy&&!wan&&!kling&&!avatar&&!seed&&!cover)return false;
  const count=(kind:string)=>inputs.filter(input=>input.kind===kind).length;
  const images=count('image'),videos=count('video'),audio=count('audio');
  const invalid=()=>{throw Error('MiniMax Design reference combination unsupported')};
+ if(happy){
+  const mode=parameters.input_mode;
+  if(images>50||videos>10||audio>10)invalid();
+  if(mode==='first_frame'||mode==='last_frame'||mode==='first_last_frame'){
+   if(images!==(mode==='first_last_frame'?2:1)||videos||audio)invalid();
+  }else if(mode==='edit'||mode==='extend'){
+   if(!videos||mode==='extend'&&(images||audio))invalid();
+  }else if(mode!=='reference')invalid();
+ }
  if(wan){
   const mode=parameters.input_mode;
   if(mode==='text'){if(inputs.length)invalid();}
@@ -28,19 +38,20 @@ function validateDesignMedia(model:string,parameters:Record<string,unknown>,inpu
  for(const [i,input]of inputs.entries()){
   const fact=facts[i],bytes=input.asset.bytes,duration=Number(fact.durationMs);
   if(fact.sha256!==input.asset.sha256||fact.bytes!==bytes||!Number.isSafeInteger(bytes)||bytes<=0)throw Error('Original media facts mismatch');
-  if(input.kind==='image'&&imageTypes.includes(String(fact.mime))&&bytes<=10*1024*1024)continue;
-  if(input.kind==='video'&&fact.mime==='video/mp4'&&bytes<=64*1024*1024&&Number.isFinite(duration)&&duration>0&&duration<=15000&&
+  if(input.kind==='image'&&imageTypes.includes(String(fact.mime))&&bytes<=(happy?30:10)*1024*1024)continue;
+  if(input.kind==='video'&&fact.mime==='video/mp4'&&bytes<=(happy?200:64)*1024*1024&&Number.isFinite(duration)&&(happy?duration>=2000&&duration<=45000:duration>0&&duration<=15000)&&
      (!wan||duration>=1000)&&(!kling||Number(fact.width)<=2160&&Number(fact.height)<=2160)){
    totalVideo+=duration;
    continue;
   }
   if(input.kind==='audio'&&audioTypes.includes(String(fact.mime))&&bytes<=(seed?10:15)*1024*1024&&
-     (cover||Number.isFinite(duration)&&duration>0&&(avatar||duration<=(seed?30000:15000))&&(!wan||duration>=1000))){
+     (cover||Number.isFinite(duration)&&duration>0&&(avatar||(happy?duration>=2000&&duration<=45000:duration<=(seed?30000:15000)))&&(!wan||duration>=1000))){
    totalAudio+=duration;
    continue;
   }
   throw Error('Original MiniMax Design reference unsupported');
  }
+ if(happy&&(totalVideo>45000||totalAudio>45000))invalid();
  const output=Number(parameters.duration)*1000;
  if(wan&&(totalVideo>15000||totalAudio>15000||Math.max(totalVideo,totalAudio)+output>30000))invalid();
  return true;
