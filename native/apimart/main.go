@@ -20,7 +20,7 @@ import (
 
 const (
 	provider = "apimart"
-	version  = "1.4.0"
+	version  = "1.4.1"
 	secret   = "API_KEY"
 	api      = "https://api.apimart.ai"
 )
@@ -333,12 +333,21 @@ func run(args []string) error {
 		})
 	case "manifest":
 		return json.NewEncoder(os.Stdout).Encode(p.manifest)
+	case "balance":
+		if len(args) != 1 {
+			return errors.New("expected balance without arguments")
+		}
+		value, err := p.balance(context.Background(), os.Getenv("APIMART_API_KEY"))
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(os.Stdout).Encode(value)
 	case "prices":
 		return p.printPrices(context.Background(), args[1:])
 	case "status":
 		return p.printStatus(context.Background(), args[1:])
 	default:
-		return errors.New("expected package, manifest, prices or status")
+		return errors.New("expected package, manifest, balance, prices or status")
 	}
 }
 

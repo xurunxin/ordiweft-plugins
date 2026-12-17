@@ -188,3 +188,7 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 
 当前 ComfyUI 仍静态链接：适配器实现更新仍需宿主 PR、重编和新宿主版本。
 数据/目录包切换不是执行代码切换，后续 process 边界需独立验收。
+
+### APIMart 1.4.1
+
+宿主通过已审核的 `balance` 子命令查询账户积分。宿主只接受对应版本的发行摘要，兼容 1.4.0 原任务查询。用 `pwsh -NoProfile -File scripts/build-apimart.ps1 -Sdk <SDK导出目录> -Out <新目录> -Release` 运行测试和双平台构建。
