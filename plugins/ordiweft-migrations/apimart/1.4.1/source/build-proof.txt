@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sourceCommit": "65de5a2d7d4c12c96b43a0073784ed554390ecd8",
+  "sdkCommit": "1940aff8b3a8b1598017ad323bd3ce3c412b8fcc",
+  "goVersion": "1.27.0",
+  "adapters": [
+    {
+      "path": "bin/linux-amd64",
+      "bytes": 8167548,
+      "sha256": "64d9be45dbf01832ae0124d6282069ca686d1751a99fd8a2f2e9e2c282e39ce0"
+    },
+    {
+      "path": "bin/windows-amd64.exe",
+      "bytes": 8385024,
+      "sha256": "b95be068f782d0e5197ed9912356c9f564fc4ccaa5f5b7be04218ab23eeee0e6"
+    }
+  ]
+}

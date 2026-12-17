@@ -16,6 +16,11 @@
       "sha256": "4e080e01b4d119f3d1d6332140c882d971826d78ff73ce5eca7e8d910bdc5ff2"
     },
     {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.4.1",
+      "sha256": "a11f533af7f35b100eab57ffd2b9364c5d7df76251f880cbac4fc8d11043abfe"
+    },
+    {
       "packageId": "ordiweft-migrations/dashscope",
       "version": "1.3.0",
       "sha256": "f968cc4951832f81b0edc573152f2d4e023cf269ddafd1c64fdbc8848d3ecc96"
