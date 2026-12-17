@@ -1,5 +1,7 @@
 # 独立方舟 / 即梦渠道服务
 
+0.5.23 候选按 draftProfiles 绑定 CLI 模型、转正规格和有效期读取规则。每个新模型需要独立验证样片命令、不可变票据、免费成片节点、按节点估价和付费命令。没有原票据时不允许转正。不得用直出、超分或其他模型顶替。详见[转正契约](../../docs/jimeng-kling-preview.md)。
+
 ### Agent 参数示例与样片
 
 [模型契约](../../contracts/agent/1.0.0/models.json) 分别记录 HappyWan、Seedream、Seedance 与 Seed Audio 的类型和约束。HappyWan 的 CLI 文生视频示例使用整数时长和 `720p`。Seedance 2.5 仅在原模型与转正目标同时启用时选择样片。使用 `draft=true` 时省略清晰度，先让用户核对已保存的具体版本，再绑定原作业单独核价。不可根据相似的模型名称或自适应输出尺寸推定可转正。Seedream 中仅有历史观测的尺寸保留待确认。
@@ -87,7 +89,7 @@ CLI 1.0.6以原thread/run执行query-result；兼容历史node run只有runId的
 
 转成片报价前重新检查原Draft的run/thread；node finalize所得免费节点仅用于报价，必须尚无run。新建节点固定配置摘要；已有节点只接受同一原Draft、账号及原服务日志已登记的配置，未支付的明确拒绝也保留此绑定，重启不丢失。派发前及执行前复查，不能复用来历不明或已被改动的报价节点。
 
-实际收费使用官方generate-video --model Seedance_2.5_draft --draft-task-id原票据，省略其他生成参数，不用可被编辑的报价节点执行node run。原票据直接决定本次内容，之后只查询这次返回的原thread/run。报价不是原子扣费或结算承诺，管理员仍应保持固定账号/空间和报价对象；无法确认时停止。首尾帧、音频/视频参考等未完整映射或无法精确报价的模式继续走兼容API，不把参考图冒充首尾帧。真实CLI图片、原图字节保存与原回执只读恢复已补验，见[图片报告](https://github.com/xurunxin/Ordiweft/blob/72a8f2802765900c3e606e3eeabb174b52f211f3/docs/evidence/plugin-cli-image-20261114.md)；CLI视频/成片仍NOT_RUN。旧模型报价缺余额的affordable=false不再作为积分不足证据。
+Seedance 2.5 实际收费使用官方generate-video --model Seedance_2.5_draft --draft-task-id原票据，省略其他生成参数，不用可被编辑的报价节点执行node run。原票据直接决定本次内容，之后只查询这次返回的原thread/run。报价不是原子扣费或结算承诺，管理员仍应保持固定账号/空间和报价对象；无法确认时停止。首尾帧、音频/视频参考等未完整映射或无法精确报价的模式继续走兼容API，不把参考图冒充首尾帧。真实CLI图片、原图字节保存与原回执只读恢复已补验，见[图片报告](https://github.com/xurunxin/Ordiweft/blob/72a8f2802765900c3e606e3eeabb174b52f211f3/docs/evidence/plugin-cli-image-20261114.md)；CLI视频/成片仍NOT_RUN。旧模型报价缺余额的affordable=false不再作为积分不足证据。
 
 0.4.1增加`channel.cli-video-parameters@1`和`channel.immutable-draft@1`，供新2.1.0候选显式要求。视频先核对固定空间的`model describe`，解析时长默认值／范围、分辨率、比例及参考图上限；能力未知时停止，已确认不支持的组合才留给兼容API。`adaptive`通过省略ratio表达；Draft报价和提交都省略正式分辨率，避免按隐藏的720p／1080p估算480p样片。有效参数及账号／空间固定在一次60秒内部报价中，校验与提交重新核对，不隐式更新报价。成片报价须为原免费节点的同一模型，报价后复查配置，实际执行仍只带原不可变票据。成功Draft后续观察不能换票据或被unknown降级；原成功结果继续可读。
 

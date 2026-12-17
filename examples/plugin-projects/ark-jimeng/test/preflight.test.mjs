@@ -33,3 +33,14 @@ test('Seedance 2.0 and 2.5 retain actual audio references with their different a
   else assert.doesNotThrow(()=>validateInputs(g,[audio],[{...facts,durationMs:20000}]));
  }
 });
+
+test('Kling draft and promotion do not accept replacement content or model overrides',()=>{
+ const sample={model:'kling-4.5-preview',capability:'video.generate',parameters:{channel:'cli',draft:true,resolution:'1080p'},prompt:'dewdrop'};
+ assert.doesNotThrow(()=>validateInputs(sample,[],[]));
+ assert.throws(()=>validateInputs({...sample,parameters:{...sample.parameters,draft:'true'}},[],[]));
+ const final={model:'kling-4.5-preview-final',capability:'video.generate',parameters:{sourceJob:'original'}};
+ assert.doesNotThrow(()=>validateInputs(final,[],[]));
+ assert.throws(()=>validateInputs({...final,prompt:'replace'},[],[]));
+ assert.throws(()=>validateInputs({...final,parameters:{...final.parameters,channel:'api'}},[],[]));
+ assert.throws(()=>validateInputs(final,[input],[image]));
+});

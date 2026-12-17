@@ -137,6 +137,8 @@ MiniMax 渠道 0.4.9 和方舟渠道 0.5.17 在报价和提交前识别当前订
 
 方舟插件 2.2.6 候选搭配渠道 0.5.18，使用 `connections.video-reference-duration@1` 把原参考视频时长交给即梦报价。HappyWan 走即梦 CLI。Seed Audio 1.5 继续通过方舟 API 提供参考素材、分轨与翻配。替换候选连接配置时应使用配套的请求策略摘要。 [渠道实查与配置](../channels/ark-jimeng-channel/README.md)
 
+方舟插件 2.2.10 候选需要渠道 0.5.23。新增样片模型时，按[转正契约](jimeng-kling-preview.md)同时检查模板配对、两份策略映射、渠道票据和报价。Kling 默认关闭，仅有合成验证。验证命令为 `rtk proxy node --test channels/ark-jimeng-channel/*.test.mjs`，在准备好固定 SDK 的插件项目中运行 `rtk proxy npm test`。
+
 方舟插件 2.2.8 和渠道 0.5.22 包含 Kling 4.5 Preview 文生视频适配。个人空间可能尚未开放。按[即梦核价步骤](jimeng-kling-preview.md)验证模型、样片、正片和计费。保留 2.2.7 已发布包和历史回执。
 
 渠道 0.5.21 的同步音频请求使用 600 秒总时限。与方舟插件 2.2.7 兼容，保留原读者最低版本。验收时核对 Node 24.20.0、长响应只发送一次、无回执不重发以及渠道日志的请求 ID。升级前先排空运行中的调用，保留渠道原始日志。渠道 202、供应商请求 ID 和媒体入库是三个独立的核对点。

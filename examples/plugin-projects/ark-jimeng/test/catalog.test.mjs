@@ -82,16 +82,23 @@ test('CLI-only catalog entries keep API generation and duration facts distinct',
  }
 });
 
-test('Kling Preview exposes two CLI-only specifications without Seedance draft controls',async()=>{
+test('Kling Preview stays disabled by default and has its own CLI-only promotion pair',async()=>{
  const m=generation.models.find(m=>m.id==='kling-4.5-preview');
  assert.ok(!m.hidden);
  assert.deepEqual(m.fields.channel.enum,['cli']);
  assert.deepEqual(m.fields.resolution.enum,['480p','1080p']);
  assert.equal(m.maxInputs,0);
  assert.equal(m.fields.duration.enum.at(-1),45);
+ assert.equal(m.defaultDisabled,true);
+ assert.equal(m.fields[m.draftOutput.parameter].type,'boolean');
+ const final=generation.models.find(x=>x.id===m.draftOutput.finalModel);
+ assert.equal(final.hidden,true);
+ assert.deepEqual(final.fromDraft.models,[m.id]);
+ assert.deepEqual(Object.keys(final.fields),['sourceJob']);
  for(const policy of ['generate','quote']){
   const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+policy+'.json',import.meta.url),'utf8'));
   assert.equal(p.models[m.id],m.id);
+  assert.equal(p.models[final.id],m.id);
  }
 });
 

@@ -46,9 +46,26 @@ function audioTrackName(item,index){
 }
 function video(r){return cliOnlyVideo(r.model)||r.model.includes('seedance');}
 function media(data,kind){return (data??[]).map(x=>({kind,url:x?.url??x?.video_url??x?.image_url})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));}
+// Only trusted profiles select the paid model, resolution and expiry policy.
+const draftProfiles=new Map([
+ ['doubao-seedance-2-5-260628',{model:'Seedance_2.5_draft',expiresAt:created=>created+7*86400000,legacy:true}],
+ [klingPreviewModel,{model:'kling_4.5_preview_draft',resolution:'1080p',expiresAt:(_,sample)=>sample.draft_expires_at_ms}]
+]);
 function cliModel(r){
- if(r.model===klingPreviewModel)return r.sourceJob?undefined:klingPreviewModel;
- return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
+ if(r.sourceJob||r.parameters?.draft===true)return draftProfiles.get(r.model)?.model;
+ return r.model===klingPreviewModel?klingPreviewModel:cliModels[r.model];
+}
+function promotion(r){
+ const profile=draftProfiles.get(r.model),s=r.originalDraft;
+ if(!profile||!s||s.model!==undefined&&s.model!==r.model||s.route!==undefined&&s.route!=='cli')return;
+ if(!profile.legacy&&(s.model!==r.model||s.route!=='cli'||s.providerModel!==profile.model))return;
+ return profile;
+}
+function finalResolution(r){
+ const profile=promotion(r);
+ if(!profile)throw new ChannelError('draft_source_unavailable');
+ return profile.resolution?['--resolution',profile.resolution]:[];
+}
 function inputs(r){return r.inputs??{image:[],video:[],audio:[]};}
 // generate-video takes ordered media flags and does not declare named aliases.
 function cliVideoPrompt(r){
@@ -318,6 +335,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   if(!r.finalNode?.projectId||!r.finalNode?.nodeId)throw new ChannelError('final_node_unconfirmed');
   const fresh=await node(r.finalNode.projectId,r.finalNode.nodeId);
   if(!fresh.config||fresh.state?.runId||sha(canonical(fresh.config))!==r.finalNode.configDigest)throw new ChannelError('cli_final_node_changed');
+  if(promotion(r)?.resolution&&fresh.model!==cliModel(r))throw new ChannelError('cli_final_node_changed');
   if(fresh.config.generation?.draftTaskId!==r.originalDraft?.ticket)throw new ChannelError('cli_final_node_source_unconfirmed');
  }
  function assertDraftDeadline(r){
@@ -337,15 +355,17 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
  async function klingOptions(r,unsupported){
   const p=r.parameters??{},media=inputs(r);
   if(r.sourceJob||(p.input_mode!==undefined&&p.input_mode!=='text')||['image','video','audio'].some(k=>media[k]?.length)||
-     Object.keys(p).some(k=>!['input_mode','duration','ratio','resolution','watermark'].includes(k)))
+     Object.keys(p).some(k=>!['input_mode','duration','ratio','resolution','watermark','draft'].includes(k)))
    return unsupported('cli_video_mode_unsupported');
-  const {duration=5,resolution='1080p',ratio='16:9'}=p;
-  if(!['480p','1080p'].includes(resolution))return unsupported('cli_video_resolution_unsupported');
+  if(p.draft!==undefined&&typeof p.draft!=='boolean')return unsupported('cli_video_mode_unsupported');
+  const {duration=5,ratio='16:9'}=p;
+  const resolution=p.draft===true?'480p':p.resolution??'1080p';
+  if(p.resolution!==undefined&&!['480p','1080p'].includes(p.resolution))return unsupported('cli_video_resolution_unsupported');
   await verifyAccount();
   const list=await command(['model','list','--type','video','--full']);
   if(list.status!=='success'||list.context?.teamId!==teamId||list.data?.team_id!==teamId||!Array.isArray(list.data?.models))
    throw new ChannelError('cli_capabilities_unknown');
-  const providerModel=resolution==='480p'?'kling_4.5_preview_draft':'kling_4.5_preview';
+  const providerModel=resolution==='480p'?draftProfiles.get(r.model).model:'kling_4.5_preview';
   const matches=list.data.models.filter(m=>m.modelId===providerModel);
   if(matches.length!==1||matches[0].key!==providerModel||matches[0].kind!=='video'||
      matches[0].scene!=='web_novel_canvas')return unsupported('cli_model_unavailable');
@@ -438,7 +458,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    }
    if((r.count??1)!==1)return unsupported('cli_count_unsupported');
    if(r.parameters?.watermark!==undefined&&r.parameters.watermark!==watermark)return unsupported('cli_watermark_unsupported');
-   if(r.sourceJob)return r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
+   if(r.sourceJob)return !!promotion(r)&&r.originalDraft?.model===r.model&&r.originalDraft?.route==='cli';
    if(video(r))return !!await videoOptions(r,unsupported);
    if((inputs(r).video??[]).length||(inputs(r).audio??[]).length)return unsupported('cli_video_mode_unsupported');
    const options=cliImageOptions(r);if(!options)return false;
@@ -455,13 +475,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     buildSeedAudio15Body({...r,channel:'api',...(dubbing?{prompt:''}:{})});
     assertAudioQuote(r,options);
    }
-   if(r.model===klingPreviewModel&&r.sourceJob)throw new ChannelError('cli_video_mode_unsupported');
+   if(r.sourceJob&&!promotion(r))throw new ChannelError('cli_video_mode_unsupported');
    if(r.sourceJob)await finalReady(r);
    if(video(r))await quotedVideoOptions(r);
   },
   async quote(r){
    if(!audio15(r))await verifyWatermark();
-   if(r.model===klingPreviewModel&&r.sourceJob)return {known:false};
+   if(r.sourceJob&&!promotion(r))return {known:false};
    await verifyAccount();const args=['credit','estimate','--model',cliModel(r)];
    if(audio15(r)){
     const options=audioOptions(r);if(!options)return {known:false};
@@ -487,13 +507,16 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     if(!source?.projectId||!source?.nodeId||!source?.ticket||!source?.runId)return {known:false};
     assertDraftDeadline(r);
     const original=await node(source.projectId,source.nodeId);
+    const profile=promotion(r);
+    if(profile.resolution&&original.model!==profile.model)throw new ChannelError('cli_original_draft_changed');
     if(original.state?.runId!==source.runId||source.threadId&&original.state?.threadId!==source.threadId)throw new ChannelError('cli_original_draft_changed');
-    const finalized=await command(['node','finalize','--project-id',source.projectId,'--node-id',source.nodeId]);
+    const finalized=await command(['node','finalize','--project-id',source.projectId,'--node-id',source.nodeId,...finalResolution(r)]);
     const rows=Array.isArray(finalized.data)?finalized.data:finalized.data?.items;
     if(finalized.status!=='success'||rows?.length!==1||typeof rows[0].nodeId!=='string')return {known:false};
     const finalNode={projectId:source.projectId,nodeId:rows[0].nodeId};
     const fresh=await node(finalNode.projectId,finalNode.nodeId);
     if(!fresh.config||fresh.state?.runId)throw new ChannelError('cli_final_node_already_submitted');
+    if(profile.resolution&&(fresh.model!==profile.model||fresh.config.generation?.resolution!==profile.resolution))throw new ChannelError('cli_final_node_changed');
     if(fresh.config.generation?.draftTaskId!==source.ticket)throw new ChannelError('cli_final_node_source_unconfirmed');
     finalNode.configDigest=sha(canonical(fresh.config));
     if(rows[0].created!==true&&!(r.previousFinalNodes??[]).some(x=>x.projectId===finalNode.projectId&&x.nodeId===finalNode.nodeId&&x.configDigest===finalNode.configDigest))throw new ChannelError('cli_final_node_origin_unconfirmed');
@@ -501,7 +524,8 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     const quote=await command(['credit','estimate','--project-id',finalNode.projectId,'--node-id',finalNode.nodeId]);
     const data=quote.data;
     const item=data?.items?.[0];
-    if(quote.status!=='success'||data?.items?.length!==1||item.nodeId!==finalNode.nodeId||item.modelId!==cliModel(r)||data.unknownCount!==0)return {known:false,finalNode};
+    if(!profile.legacy&&(quote.context?.teamId!==teamId||data?.team_id!==teamId||item?.priceStatus!=='available'))return {known:false,finalNode};
+    if(quote.status!=='success'||data?.items?.length!==1||item?.nodeId!==finalNode.nodeId||item.modelId!==cliModel(r)||data.unknownCount!==0)return {known:false,finalNode};
     const priced=await affordability(quote,item);
     if(Date.now()>=expiresAt)return {...priced,known:false,finalNode,binding:quoteBinding({...r,finalNode}),expiresAt};
     await finalReady({...r,finalNode});
@@ -536,7 +560,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    let submissionStarted=false,effectiveVideoOptions,effectiveAudioOptions;
    try {
    await verifyAccount();if(!audio15(r))await verifyWatermark();
-   if(r.model===klingPreviewModel&&r.sourceJob)throw new ChannelError('cli_video_mode_unsupported');
+   if(r.sourceJob&&!promotion(r))throw new ChannelError('cli_video_mode_unsupported');
    let args=[audio15(r)?'generate-audio':video(r)?'generate-video':'generate-image','--model',cliModel(r),'--wait','0'];
    if(r.sourceJob){
     await finalReady(r);
@@ -544,7 +568,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     if(typeof r.originalDraft?.ticket!=='string'||!r.originalDraft.ticket)throw new ChannelError('draft_source_unavailable');
     // The paid command pins immutable source content. A concurrent editor of
     // the separate quotation node cannot change this generation's parameters.
-    args=['generate-video','--model','Seedance_2.5_draft','--draft-task-id',r.originalDraft.ticket,'--wait','0'];
+    args=['generate-video','--model',cliModel(r),'--draft-task-id',r.originalDraft.ticket,...finalResolution(r),'--wait','0'];
    }
    else{
     if(audio15(r)){
@@ -634,10 +658,17 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    if(result.length){
     const observation={...observed,state:'done',media:result};
     if(r.parameters?.draft===true){
-     if(!receipt.projectId||!receipt.nodeId||!receipt.runId)throw new ChannelError('draft_unconfirmed');
-     const ticket=d.videos?.[0]?.draft_task_id;
-     if(typeof ticket!=='string'||!ticket)throw new ChannelError('draft_unconfirmed');
-     observation.draft={ticket,runId:receipt.runId,threadId,createdAt:receipt.createdAt,expiresAt:receipt.createdAt+7*86400000,projectId:receipt.projectId,nodeId:receipt.nodeId,model:r.model,route:'cli'};
+     const profile=draftProfiles.get(r.model),sample=d.videos?.[0],ticket=sample?.draft_task_id;
+     if(!profile||d.videos?.length!==1||result.length!==1)throw new ChannelError('draft_unconfirmed');
+     const expiresAt=profile.expiresAt(receipt.createdAt,sample);
+     if(!receipt.projectId||!receipt.nodeId||!Number.isSafeInteger(receipt.createdAt)||
+        !Number.isSafeInteger(expiresAt)||expiresAt<=receipt.createdAt||typeof ticket!=='string'||!ticket.trim()){
+      // Never lose an already-paid preview when a new provider omits a promotion receipt.
+      if(!profile.legacy)return {...observation,metadata:{draftPromotion:'unavailable'}};
+      throw new ChannelError('draft_unconfirmed');
+     }
+     observation.draft={ticket,runId:receipt.runId,threadId,createdAt:receipt.createdAt,expiresAt,
+      ...(profile.legacy?{}:{providerModel:profile.model}),projectId:receipt.projectId,nodeId:receipt.nodeId,model:r.model,route:'cli'};
     }return observation;
    }
    return {...observed,state:'unknown',errorCode:'cli_media_unconfirmed'};

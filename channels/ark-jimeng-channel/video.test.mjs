@@ -177,23 +177,38 @@ test('completed Draft observations cannot replace the immutable ticket or downgr
  assert.equal((await c.observe(r.jobId)).draft.ticket,'immutable-ticket');assert.equal(submissions,1);
 });
 
-test('negotiated HTTP runs one synthetic CLI Draft and one immutable-ticket final, then only reads after restart',async t=>{
+for(const [model,providerModel,ratio] of [
+ ['doubao-seedance-2-5-260628','Seedance_2.5_draft','adaptive'],
+ ['kling-4.5-preview','kling_4.5_preview_draft','16:9']
+])test(model+' HTTP runs one synthetic draft and its immutable-ticket final, then only reads after restart',async t=>{
+ const kling=model==='kling-4.5-preview',expiresAt=Date.now()+3600000;
+ const resolutionArgs=kling?['--resolution','1080p']:[];
+ const scene='web_novel_canvas';
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-draft-http-'));let paid=0,apiPaid=0,account='original-account';const queries=[];
  const cli=cliProtocol({stateRoot:root,identity:'original-account',watermark:false,teamId:'0',verifyAccount:async()=>{if(account!=='original-account')throw Error('account changed')},command:async args=>{
   if(args[0]==='watermark')return success({enabled:false});
-  if(args[0]==='model')return success(specification(args.at(-1)));
+  if(args[1]==='list')return success({models:[{modelId:providerModel,key:providerModel,kind:'video',scene}],team_id:'0'});
+  if(args[0]==='model')return success({...specification(args.at(-1)),scene});
   if(args[0]==='credit'&&args[1]==='get')return success({balance:1000,unit:'credit',team_id:'0'});
-  if(args[0]==='credit')return args.includes('--node-id')?success({items:[{nodeId:'free-final',modelId:'Seedance_2.5_draft',estimatedCredits:90,priceStatus:'reference'}],unknownCount:0}):success({modelId:'Seedance_2.5_draft',estimatedCredits:45,priceStatus:'reference'});
-  if(args[1]==='finalize')return success([{nodeId:'free-final',created:true}]);
-  if(args[0]==='node')return args.includes('free-final')?success({nodeId:'free-final',config:{generation:{draftTaskId:'immutable-ticket'}},state:{}}):success({nodeId:'draft-node',state:{threadId:'draft-thread',runId:'draft-run'}});
+  if(args[0]==='credit')return args.includes('--node-id')?success({items:[{nodeId:'free-final',modelId:providerModel,estimatedCredits:90,priceStatus:kling?'available':'reference'}],unknownCount:0,team_id:'0'}):success({modelId:providerModel,estimatedCredits:45,priceStatus:'available',team_id:'0',billedUnit:'second',billedAmount:5,outputSeconds:5});
+  if(args[1]==='finalize'){
+   assert.deepEqual(args,['node','finalize','--project-id','project','--node-id','draft-node',...resolutionArgs]);
+   return success([{nodeId:'free-final',created:true}]);
+  }
+  if(args[0]==='node')return args.includes('free-final')?success({nodeId:'free-final',model:providerModel,config:{generation:{resolution:'1080p',draftTaskId:'immutable-ticket'}},state:{}}):success({nodeId:'draft-node',model:providerModel,state:{threadId:'draft-thread',runId:'draft-run'}});
   if(args[0]==='generate-video'){
    paid++;const final=args.includes('--draft-task-id');
-   if(final)assert.deepEqual(args,['generate-video','--model','Seedance_2.5_draft','--draft-task-id','immutable-ticket','--wait','0']);
+   if(final)assert.deepEqual(args,['generate-video','--model',providerModel,'--draft-task-id','immutable-ticket',...resolutionArgs,'--wait','0']);
+   else{
+    assert.equal(args[2],providerModel);
+    assert.equal(args.includes('--draft'),!kling);
+    if(kling)assert.equal(args[args.indexOf('--resolution')+1],'480p');
+   }
    return {status:'running',data:{thread_id:final?'final-thread':'draft-thread',run_id:final?'final-run':'draft-run',projectId:'project',nodeId:final?'paid-final':'draft-node'}};
   }
   if(args[0]==='query-result'){
    queries.push(args);const final=args.includes('final-run');
-   return success({thread_id:final?'final-thread':'draft-thread',run_id:final?'final-run':'draft-run',completed:true,status:'succeeded',videos:[{download_url:'https://example.com/'+(final?'final':'draft')+'.mp4',...(final?{}:{draft_task_id:'immutable-ticket'})}]});
+   return success({thread_id:final?'final-thread':'draft-thread',run_id:final?'final-run':'draft-run',completed:true,status:'succeeded',videos:[{download_url:'https://example.com/'+(final?'final':'draft')+'.mp4',...(final?{}:{draft_task_id:'immutable-ticket',...(kling?{draft_expires_at_ms:expiresAt}:{})})}]});
   }
   assert.fail('unexpected command');
  }});
@@ -210,11 +225,18 @@ test('negotiated HTTP runs one synthetic CLI Draft and one immutable-ticket fina
   }
   assert.fail('original task did not reach a terminal state: '+id);
  };
- const draft={jobId:'draft',actor:'a'.repeat(64),model,prompt:'synthetic fixture',parameters:{draft:true,duration:5,ratio:'adaptive',resolution:'1080p',watermark:false},channel:'auto'};
+ const draft={jobId:'draft',actor:'a'.repeat(64),model,prompt:'synthetic fixture',parameters:{draft:true,duration:5,ratio,resolution:'1080p',watermark:false},channel:'auto'};
  assert.equal((await post(draft)).status,202);const original=await terminalResult('draft');assert.equal(original.state,'done');assert.equal(original.route,'cli');assert.equal(original.draft.ticket,'immutable-ticket');
- const final={jobId:'final',actor:draft.actor,model,sourceJob:'draft',prompt:'',parameters:{},channel:'api'};
+ if(kling){
+  assert.equal(original.draft.expiresAt,expiresAt);
+  assert.equal(original.draft.providerModel,providerModel);
+  for(const bad of [{providerModel:'Seedance_2.5_draft'},{model:'other'},{route:'api'}])
+   assert.equal(await cli.supports({model,sourceJob:'draft',originalDraft:{...original.draft,...bad}}),false);
+  await assert.rejects(cli.quote({model,sourceJob:'draft',originalDraft:{...original.draft,expiresAt:1}}),/cli_original_draft_expired/);
+ }
+ const final={jobId:'final',actor:draft.actor,model,sourceJob:'draft',prompt:'',parameters:{},channel:kling?'cli':'api'};
  assert.equal((await post(final)).status,202);assert.equal((await terminalResult('final')).state,'done');assert.equal(paid,2);assert.equal(apiPaid,0);
- for(const r of [{...final,jobId:'foreign',actor:'b'.repeat(64)},{...final,jobId:'changed-content',prompt:'new story'}]){await post(r);assert.equal((await terminalResult(r.jobId)).submission,'not_submitted');}
+ for(const r of [{...final,jobId:'wrong-model',model:kling?'doubao-seedance-2-5-260628':'kling-4.5-preview',channel:'cli'},{...final,jobId:'foreign',actor:'b'.repeat(64)},{...final,jobId:'changed-content',prompt:'new story'}]){await post(r);assert.equal((await terminalResult(r.jobId)).submission,'not_submitted');}
  const protectedFiles=[];
  for(const entry of await fs.readdir(root,{withFileTypes:true}))if(entry.isDirectory()&&/^[a-f0-9]{64}$/.test(entry.name))for(const name of await fs.readdir(path.join(root,entry.name)))protectedFiles.push([path.join(root,entry.name,name),await fs.readFile(path.join(root,entry.name,name))]);
  await service.close();c=await Channel.open({root,drivers:{cli,api}});service=await startServer({channel:c,token:'synthetic-token-'.repeat(3)});
@@ -253,7 +275,7 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
  models.push(entry('kling_4.5_preview',name));
  assert.equal(await cli.supports(r),false);
  models.push(entry('kling_4.5_preview_draft',name+'（样片模式）'));
- for(const parameters of [{duration:46},{resolution:'720p'},{draft:true},{input_mode:'first_frame'}])
+ for(const parameters of [{duration:46},{resolution:'720p'},{draft:'true'},{input_mode:'first_frame'}])
   assert.equal(await cli.supports({...r,parameters}),false);
  assert.equal(await cli.supports({...r,sourceJob:'other'}),false);
  assert.equal(await cli.supports({...r,inputs:{image:['image']}}),false);
@@ -279,4 +301,18 @@ test('Kling Preview requires live catalog and itemized space pricing for each re
   assert.ok(!args.includes('--draft'));
  }
  assert.equal(paid.length,2);
+});
+
+test('a paid preview without an authenticated promotion lifetime remains playable but cannot be promoted',async()=>{
+ const model='kling-4.5-preview',media={download_url:'https://example.com/preview.mp4'};
+ for(const fields of [{draft_task_id:'ticket'},{draft_expires_at_ms:Date.now()+60000},{draft_task_id:'ticket',draft_expires_at_ms:1}]){
+  const cli=cliProtocol({identity:'account',teamId:'0',verifyAccount:async()=>{},command:async args=>{
+   assert.equal(args[0],'query-result');
+   return success({completed:true,run_id:'r',thread_id:'t',videos:[{...media,...fields}]});
+  }});
+  const o=await cli.observe({runId:'r',threadId:'t',projectId:'p',nodeId:'n',createdAt:Date.now()},{model,parameters:{draft:true}});
+  assert.equal(o.state,'done');assert.equal(o.media[0].url,media.download_url);
+  assert.equal(o.draft,undefined);assert.equal(o.metadata.draftPromotion,'unavailable');
+  assert.equal(await cli.supports({model,sourceJob:'sample',originalDraft:o.draft}),false);
+ }
 });

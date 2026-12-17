@@ -1,5 +1,15 @@
 # 即梦 Kling 4.5 Preview 核价与开放条件
 
+## 2.2.10 候选与渠道 0.5.23
+
+Kling 默认关闭。480p 独立预览保留旧行为。打开样片模式时 draft=true 固定使用 480p 样片 ID，转正使用隐藏模型 kling-4.5-preview-final，仅接收同一模型的 sourceJob。渠道按原账号、空间、来源任务、run/thread、模型和票据复核。转正先核对免费节点的原票据和 1080p 规格，再锁定配置摘要及同空间实时估价。实际提交使用原票据，禁止自动重发。
+
+**以下为合成测试约定，尚未获得官方回执证实。** 当前适配假设 query-result 的单条视频携带 draft_task_id 和绝对毫秒时间戳 draft_expires_at_ms，node finalize 识别该模型并返回可按样片 ID 核价的节点，generate-video 支持该 ID 与 --draft-task-id、--resolution 1080p 的组合。有效期缺失时保留可播放视频，禁止转正。上线前须逐项核实字段、报价模型 ID、目标分辨率和命令，再按官方实际协议调整。Seedance 2.5 保留原有七天期限和命令。
+
+12 月 18 日实测中，网页 480p 样片 3 秒实扣 36 积分，1080p 独立生成预估 108 积分。CLI 1.0.22 未列出两档模型，按模型和节点报价均失败，node finalize 拒绝已有 Kling 样片。未取得转正费用。网页价格不可用作转正扣费依据。
+
+## 2.2.9 线上基线
+
 2026-12-18 核对。[官方 CLI 指南](https://jimeng.jianying.com/tutorials/drama-cli)明确 480p 样片使用 `kling_4.5_preview_draft`、1080p 正片使用 `kling_4.5_preview`，可见性按账号过滤。[即梦短剧 12 月 15 日公告](https://www.sina.cn/news/detail/5376184259969488.html)列出文生视频、首帧、尾帧、首尾帧和最长 45 秒。公告只给出限时低至 12 积分/秒。[工作室](https://jimeng.jianying.com/ai-tool/novel)横幅标注限时 5.6 折，[积分规则](https://lf26-cdn-tos.draftstatic.com/obj/ies-hotsoon-draft/dreamina/bbb8a810-1fd5-4962-a24a-9b01acd3dec4.html)没有按规格拆价。不能由此推算原价、账号价或人民币成本。
 
 | 规格 | 5 秒 CLI 核价 | 当前处理 |
