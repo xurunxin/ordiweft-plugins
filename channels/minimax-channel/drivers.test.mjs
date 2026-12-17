@@ -39,7 +39,8 @@ test('H3 keeps original voice URLs for explicit API and original audio bytes for
  delete r.inputs.audioURLs;await assert.rejects(api.validate(r),{code:'public_reference_required'});assert.equal(calls.length,1);
 });
 
-test('standard H3 quotes free audio and five images, charges excess images, and keeps unknown video facts unknown',()=>{
+test('standard H3 quotes free audio and five images, charges excess images, and keeps unknown video facts unknown',t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-11-20T00:00:00Z'));
  const r=request();r.parameters.duration=10;r.inputs={image:Array(5).fill('image'),audio:['audio'],audioURLs:['https://media.example/original.mp3']};
  assert.deepEqual(officialQuote(r),{known:true,currency:'CNY',amount:5});
  r.inputs.image.push('sixth');assert.equal(officialQuote(r).amount,5.2);
@@ -387,4 +388,9 @@ test('a host-verified original private voice works before public catalog propaga
  assert.equal((await f.driver.preflight(r)).reason,'subscription_voice_unavailable');
  assert.equal((await f.driver.preflight(r,{knownVoiceIDs:['new-private']})).available,true);
  r.voices[0].account='other';assert.equal((await f.driver.preflight(r,{knownVoiceIDs:['new-private']})).available,false);
+});
+
+test('expired official rates remain unknown',t=>{
+ t.mock.method(Date,'now',()=>Date.parse('2026-12-15T00:00:00+08:00'));
+ assert.deepEqual(officialQuote(request()),{known:false});
 });

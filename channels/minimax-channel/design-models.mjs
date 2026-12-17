@@ -1,12 +1,16 @@
 import {ChannelError,httpsURL,modelID} from './contract.mjs';
 
+export const isHappyWan=id=>id==='happywan'||id==='happywan-prime';
+const wanEndpoint=['video','wan_i2v','/api/v1/video/wan3/generate','/api/v1/video/wan3/tasks'];
 const endpoints={
+ happywan:wanEndpoint,
+ 'happywan-prime':wanEndpoint,
  nano_banana_2_flash:['image','nano_banana','/api/v2/image/nano_banana/generate','/api/v2/image/nano_banana/tasks'],
  nano_banana_2:['image','nano_banana','/api/v2/image/nano_banana/generate','/api/v2/image/nano_banana/tasks'],
  'midjourney-8.2':['image','midjourney','/api/v1/image/midjourney/generate','/api/v1/image/midjourney/tasks'],
  'elevenlabs-music-v2':['music','elevenlabs_music','/api/v2/audio/music/elevenlabs','/api/v2/audio/music/elevenlabs/tasks'],
- 'wan3.0-video':['video','wan_i2v','/api/v1/video/wan3/generate','/api/v1/video/wan3/tasks'],
- 'wan3.0-video-prime':['video','wan_i2v','/api/v1/video/wan3/generate','/api/v1/video/wan3/tasks'],
+ 'wan3.0-video':wanEndpoint,
+ 'wan3.0-video-prime':wanEndpoint,
  'kling-v3-omni-video':['video','kling','/api/v1/video/kling-omni/generate','/api/v1/video/kling-omni/tasks'],
  'kling-avatar':['video','kling_avatar','/api/v1/video/kling/avatar','/api/v1/video/kling/avatar'],
  'seed-audio-1.0':['speech','seedaudio','/api/v2/audio/seedaudio/tts','/api/v2/audio/seedaudio/tts/tasks'],
@@ -35,6 +39,21 @@ function validateVideo(r,backend,fail){
      !['std','pro','4k'].includes(p.mode)||!['16:9','9:16','1:1'].includes(p.ratio)||!['on','off'].includes(p.sound))fail();
   return;
  }
+ if(isHappyWan(modelID(r))){
+  const mode=p.input_mode,frames={first_frame:1,last_frame:1,first_last_frame:2};
+  if(!['reference','edit','extend',...Object.keys(frames)].includes(mode)||
+     !['480P','720P','1080P'].includes(p.resolution)||typeof p.generate_audio!=='boolean'||
+     typeof (p.aigc_watermark??false)!=='boolean'||Array.from(r.prompt??'').length>22500||
+     mode!=='edit'&&!integerWithin(p.duration,2,45)||
+     !['adaptive','21:9','16:9','4:3','1:1','3:4','9:16'].includes(p.ratio??'adaptive')||
+     images.length>50||videos.length>10||audio.length>10||
+     durations.some(ms=>!integerWithin(ms,2000,45000))||durations.reduce((a,b)=>a+b,0)>45000)fail();
+  if(frames[mode]&&(images.length!==frames[mode]||videos.length||audio.length))fail();
+  if(mode==='reference'&&!images.length&&!videos.length&&!audio.length&&!r.prompt?.trim())fail();
+  if((mode==='edit'||mode==='extend')&&(!videos.length||p.ratio&&p.ratio!=='adaptive'))fail();
+  if(mode==='extend'&&(images.length||audio.length))fail();
+  return;
+ }
  if(!integerWithin(p.duration,2,30)||!['480P','720P','1080P'].includes(p.resolution)||
     !['adaptive','16:9','4:3','1:1','3:4','9:16'].includes(videoRatio(p))||typeof p.generate_audio!=='boolean')fail();
  if(p.input_mode==='text'){
@@ -53,7 +72,7 @@ export function validateDesignRequest(r){
  const id=modelID(r),profile=designModel(id);if(!profile)return;
  const p=r.parameters??{},images=r.inputs?.image??[],audios=r.inputs?.audio??[];
  const fail=()=>{throw new ChannelError('subscription_parameters_incompatible')};
- if(r.channel==='api'||p.aigc_watermark===true)fail();
+ if(r.channel==='api'||!isHappyWan(id)&&p.aigc_watermark===true)fail();
  if(profile[0]==='video'){validateVideo(r,profile[1],fail);return;}
  if(r.inputs?.video?.length)fail();
  if(profile[1]==='seedaudio'){
@@ -87,7 +106,16 @@ export async function designBody(r,upload){
   const images=await uploadImages(r,upload),videos=mediaLinks(r,'video');
   const audio=await Promise.all((r.inputs?.audio??[]).map(value=>upload(value,'audio')));
   const body={model:id,prompt:r.prompt,ratio:videoRatio(p),resolution:p.resolution,duration:p.duration,audio:p.generate_audio};
-  if(p.input_mode==='first_frame'||p.input_mode==='first_last_frame'){
+  if(isHappyWan(id)){
+   const mode=p.input_mode;
+   body.reference_task_type=mode==='edit'||mode==='extend'?mode:
+    mode==='reference'&&(images.length||videos.length||audio.length)?'reference':'auto';
+   body.ratio=p.ratio??'adaptive';
+   body.watermark=p.aigc_watermark??false;
+   if(mode==='edit')body.duration=-1;
+  }
+  if(p.input_mode==='last_frame')body.last_frame_image=images[0];
+  else if(p.input_mode==='first_frame'||p.input_mode==='first_last_frame'){
    body.first_frame_image=images[0];
    if(images[1])body.last_frame_image=images[1];
   }else if(images.length)body.reference_images=images;

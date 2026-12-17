@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-export const version='0.4.10';
+export const version='0.4.11';
 export const hash=value=>createHash('sha256').update(value).digest('hex');
 export function canonical(value){
  if(Array.isArray(value))return '['+value.map(v=>canonical(v)??'null').join(',')+']';
@@ -13,7 +13,7 @@ export const terminal=state=>['done','failed','rejected'].includes(state);
 export function modelID(request){return request.model.replace(/-auto$/,'');}
 export function capability(request){
  const model=modelID(request);
- if(/^MiniMax-H3(?:-(?:Highspeed|Lite|Max|Regeneration))?$/.test(model)||['wan3.0-video','wan3.0-video-prime','kling-v3-omni-video','kling-avatar'].includes(model))return 'video';
+ if(/^MiniMax-H3(?:-(?:Highspeed|Lite|Max|Regeneration))?$/.test(model)||['happywan','happywan-prime','wan3.0-video','wan3.0-video-prime','kling-v3-omni-video','kling-avatar'].includes(model))return 'video';
  if(['nano_banana_2_flash','nano_banana_2','midjourney-8.2'].includes(model)||/^MiniMax-H3-Image(?:-Highspeed)?$/.test(model))return 'image';
  if(/^speech-2\.(?:8|6)-(?:hd|turbo)$/.test(model)||model==='seed-audio-1.0')return 'speech';
  if(['music-3.0','elevenlabs-music-v2','music-cover'].includes(model))return 'music';

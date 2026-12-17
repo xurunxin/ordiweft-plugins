@@ -1,5 +1,9 @@
 # MiniMax 独立接入包
 
+2.2.10 候选需要 MiniMax 渠道 0.4.11。HappyWan 和 HappyWan Prime 仅走 Design 订阅。全能参考支持纯提示词、图片、视频和音频。首帧、尾帧、首尾帧按所选位置传入图片。视频编辑继承时长，视频续写仅接受视频，两者使用自适应比例。默认 720P、5 秒、有声、无水印，支持 480P 至 1080P、2 至 45 秒和 21:9，提示词最多 22,500 字符。
+
+2026-12-17 通过本机 MiniMax Design MCP 的 capability_list 和 capability_get 核对。视频生成目录包含 MiniMax-H3、MiniMax-H3-Max、happywan、happywan-prime、wan3.0-video、wan3.0-video-prime、kling-v3-omni 和 kling-avatar。此次新增两个 HappyWan 型号，沿用原有模型 ID。MCP 标为 Wan 3.0 专用的 seed、file_url 和 prompt_extend 未开放。单次最多 50 张图、10 段视频和 10 段音频，视频和音频各自单段 2 至 45 秒且各自合计不超过 45 秒。生成请求仍受 64 MiB 传输限制，包括图片和音频的 Base64 开销。登录与换证见[渠道说明](../../../channels/minimax-channel/README.md)。
+
 2.2.9 为标准 H3 和 H3-auto 声明 7,000 字符提示词上限，画布在发送前显示实际字符数与上限。该数值与 MiniMax 官方 API 文档和 MiniMax Design 的 H3 模型目录一致。[MiniMax 视频生成文档](https://platform.minimax.cn/docs/guides/video-generation)
 
 2.2.8 候选通过 0.4.5 渠道接入 Wan 3.0、Wan 3.0 Prime、可灵 3.0 Omni、可灵数字人、Seed Audio 1.0 和 MiniMax 音乐翻唱。新增模型使用 MiniMax Design 订阅。Wan 支持文生、首帧、首尾帧和混合参考。可灵 3.0 Omni 支持图像与单条视频参考，可灵数字人以图片和驱动音频生成视频。Seed Audio 接受音频或图片参考，音乐翻唱使用原曲和可选的改编歌词。新模型沿原任务 ID 查询状态与产物，提交前读取积分报价。数字人按宿主核对的原音频时长估算，需要 `connections.audio-reference-duration@1`。
