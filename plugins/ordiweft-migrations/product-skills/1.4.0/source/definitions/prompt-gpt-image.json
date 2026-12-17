@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-gpt-image",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-gpt-image/SKILL.md"
+  }
+}

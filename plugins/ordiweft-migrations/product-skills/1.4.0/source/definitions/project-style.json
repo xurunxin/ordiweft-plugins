@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "project-style",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/project-style/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-refine",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-refine/SKILL.md"
+  }
+}
