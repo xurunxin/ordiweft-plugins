@@ -81,3 +81,16 @@ test('CLI-only catalog entries keep API generation and duration facts distinct',
   assert.equal(p.body.inputs.videoDurationMs.encoding,'video-duration-ms');
  }
 });
+
+test('Kling Preview stays hidden until the authenticated CLI offers both specifications',async()=>{
+ const m=generation.models.find(m=>m.id==='kling-4.5-preview');
+ assert.equal(m.hidden,true);
+ assert.deepEqual(m.fields.channel.enum,['cli']);
+ assert.deepEqual(m.fields.resolution.enum,['480p','1080p']);
+ assert.equal(m.maxInputs,0);
+ assert.equal(m.fields.duration.enum.at(-1),45);
+ for(const policy of ['generate','quote']){
+  const p=JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+policy+'.json',import.meta.url),'utf8'));
+  assert.equal(p.models[m.id],m.id);
+ }
+});

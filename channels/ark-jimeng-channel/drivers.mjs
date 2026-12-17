@@ -8,7 +8,7 @@ import {ChannelError,canonical} from './channel.mjs';
 import {quoteArkBody} from './ark-pricing.mjs';
 import {verifyCLIInstallation} from './cli-installation.mjs';
 import {runCLICommand} from './cli-command.mjs';
-import {happyWanModel,seedAudio15Model} from './contract.mjs';
+import {happyWanModel,klingPreviewModel,cliOnlyVideo,seedAudio15Model} from './contract.mjs';
 import {buildSeedAudio15Body,seedAudio15Result} from './seed-audio-15.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
 const arkOrigin='https://ark.cn-beijing.volces.com/api/v3';
@@ -44,9 +44,11 @@ function audioTrackName(item,index){
  const name=typeof (item.description??item.name)==='string'?(item.description??item.name).replace(/[\p{Cc}\u2028\u2029]/gu,' ').trim():'';
  return [...(index+1+'. '+(label??'分轨')+(name?' · '+name:''))].slice(0,62).join('').trim();
 }
-function video(r){return r.model===happyWanModel||r.model.includes('seedance');}
+function video(r){return cliOnlyVideo(r.model)||r.model.includes('seedance');}
 function media(data,kind){return (data??[]).map(x=>({kind,url:x?.url??x?.video_url??x?.image_url})).filter(x=>typeof x.url==='string'&&x.url.startsWith('https://'));}
-function cliModel(r){return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
+function cliModel(r){
+ if(r.model===klingPreviewModel)return r.sourceJob?undefined:klingPreviewModel;
+ return (r.parameters?.draft===true||r.sourceJob)?(r.model==='doubao-seedance-2-5-260628'?'Seedance_2.5_draft':undefined):cliModels[r.model];}
 function inputs(r){return r.inputs??{image:[],video:[],audio:[]};}
 // generate-video takes ordered media flags and does not declare named aliases.
 function cliVideoPrompt(r){
@@ -101,7 +103,7 @@ function imageSize(model,p){
  if(!Number.isFinite(w)||!Number.isFinite(h)||w*h<minimum||w*h>maximum||w/h<1/16||w/h>16)throw new ChannelError('image_size_invalid');return w+'x'+h;
 }
 export function buildArkBody(r){
- if(r.model===happyWanModel)throw new ChannelError('api_model_unconfigured');
+ if(cliOnlyVideo(r.model))throw new ChannelError('api_model_unconfigured');
  const parameters=video(r)?r.parameters??{}:imageParameters(r.parameters);
  const p={...parameters};for(const key of ['input_mode','channel','aspect_ratio','width','height','web_search','layer_size'])delete p[key];
  if(r.sourceJob) {
@@ -187,7 +189,7 @@ export function arkDriver(key,models,{fetcher}={}){
   accountPurpose:()=> 'ark-api',
   supports(r,{explain=false}={}){
    const unavailable=!key?'api_credentials_unconfigured':
-    r.model===happyWanModel||!models.includes(r.model)?'api_model_unconfigured':
+    cliOnlyVideo(r.model)||!models.includes(r.model)?'api_model_unconfigured':
     (inputs(r).video??[]).some((x,i)=>!(inputs(r).videoURLs?.[i]||x).startsWith('https://'))?'api_video_url_unavailable':null;
    if(unavailable&&explain)throw new ChannelError(unavailable);
    return !unavailable;
@@ -330,7 +332,40 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     response.error?.code==='INVALID_ARGUMENT'&&response.error.retryable===false&&
     response.error.message===`unknown or disabled model "${model}"; use model list`;
  }
+ // Resolve the provider key in the authenticated space. A matching version
+ // number alone cannot distinguish Preview from other Kling variants.
+ async function klingOptions(r,unsupported){
+  const p=r.parameters??{},media=inputs(r);
+  if(r.sourceJob||(p.input_mode!==undefined&&p.input_mode!=='text')||['image','video','audio'].some(k=>media[k]?.length)||
+     Object.keys(p).some(k=>!['input_mode','duration','ratio','resolution','watermark'].includes(k)))
+   return unsupported('cli_video_mode_unsupported');
+  const {duration=5,resolution='1080p',ratio='16:9'}=p;
+  if(!['480p','1080p'].includes(resolution))return unsupported('cli_video_resolution_unsupported');
+  await verifyAccount();
+  const list=await command(['model','list','--type','video','--full']);
+  if(list.status!=='success'||list.context?.teamId!==teamId||!Array.isArray(list.data?.models))
+   throw new ChannelError('cli_capabilities_unknown');
+  const names=['Kling 4.5 Preview'];
+  if(resolution==='480p')names.unshift('Kling 4.5 Preview (样片模式)');
+  const candidates=list.data.models.filter(m=>m.kind==='video'&&m.scene==='web_novel_canvas');
+  const name=names.find(n=>candidates.some(m=>m.name===n));
+  const matches=candidates.filter(m=>m.name===name);
+  const providerModel=matches[0]?.modelId;
+  if(!name||matches.length!==1||typeof providerModel!=='string'||!/^kling[_.-]4[.]5(?:[_.-][a-z0-9]+)*$/i.test(providerModel)||
+     matches[0].key!==providerModel)return unsupported('cli_model_unavailable');
+  const out=await describeModel(providerModel),s=out.data,d=s?.durations;
+  if(modelUnavailable(out,providerModel))return unsupported('cli_model_unavailable');
+  if(out.status!=='success'||out.context?.teamId!==teamId||s?.team_id!==teamId||s.modelId!==providerModel||
+     s.name!==name||s.type!=='video'||s.scene!=='web_novel_canvas')throw new ChannelError('cli_model_description_mismatch');
+  if(!Array.isArray(s.resolutions)||!s.resolutions.includes(resolution))return unsupported('cli_video_resolution_unsupported');
+  if(!['16:9','9:16','1:1','21:9'].includes(ratio)||!Array.isArray(s.ratios)||!s.ratios.includes(ratio))return unsupported('cli_video_ratio_unsupported');
+  if(![duration,d?.min,d?.max,d?.step].every(Number.isSafeInteger)||d.min<1||d.step<1||
+     duration<Math.max(3,d.min)||duration>Math.min(45,d.max)||(duration-d.min)%d.step)return unsupported('cli_video_duration_unsupported');
+  if(typeof r.prompt!=='string'||!r.prompt.trim()||[...r.prompt].length>Math.min(11000,s.maxPromptLength??11000))return unsupported('cli_video_mode_unsupported');
+  return {providerModel,duration,ratio,resolution};
+ }
  async function videoOptions(r,unsupported=()=>null){
+  if(r.model===klingPreviewModel)return klingOptions(r,unsupported);
   const p=r.parameters??{},model=cliModel(r);
   if(!model)return null;
   const mode=p.input_mode;
@@ -370,7 +405,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
   const resolution=p.resolution??s.defaultResolution;
   return s.resolutions.includes(resolution)?{...options,resolution}:unsupported('cli_video_resolution_unsupported');
  }
- function quoteBinding(r,options){return {model:cliModel(r),account:identity,teamId,...(r.sourceJob?{sourceJob:r.sourceJob,ticket:r.originalDraft?.ticket,finalNode:r.finalNode}: {options})};}
+ function quoteBinding(r,options){return {model:options?.providerModel??cliModel(r),account:identity,teamId,...(r.sourceJob?{sourceJob:r.sourceJob,ticket:r.originalDraft?.ticket,finalNode:r.finalNode}: {options})};}
  function assertVideoQuote(r,options){
   if(r.sourceJob)assertDraftDeadline(r);
   if(r.cliQuote?.known!==true||r.cliQuote.affordable!==true||!Number.isFinite(r.cliQuote.expiresAt)||Date.now()>=r.cliQuote.expiresAt||canonical(r.cliQuote.binding)!==canonical(quoteBinding(r,options)))throw new ChannelError('cli_video_quote_changed');
@@ -424,11 +459,13 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     buildSeedAudio15Body({...r,channel:'api',...(dubbing?{prompt:''}:{})});
     assertAudioQuote(r,options);
    }
+   if(r.model===klingPreviewModel&&r.sourceJob)throw new ChannelError('cli_video_mode_unsupported');
    if(r.sourceJob)await finalReady(r);
    if(video(r))await quotedVideoOptions(r);
   },
   async quote(r){
    if(!audio15(r))await verifyWatermark();
+   if(r.model===klingPreviewModel&&r.sourceJob)return {known:false};
    await verifyAccount();const args=['credit','estimate','--model',cliModel(r)];
    if(audio15(r)){
     const options=audioOptions(r);if(!options)return {known:false};
@@ -476,13 +513,16 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    }else {
     if(video(r)){
      const options=await videoOptions(r);if(!options)return {known:false};
+     if(options.providerModel)args[args.indexOf('--model')+1]=options.providerModel;
      for(const key of ['duration','resolution'])if(options[key]!==undefined)args.push('--'+key,String(options[key]));
      for(const key of ['ratio','taskType'])if(options[key]!==undefined)args.push('--param',key+'='+options[key]);
      if(options.references)args.push('--references',String(options.references),'--reference-seconds',String(options.referenceSeconds),'--param','sourceSeconds='+options.sourceSeconds);
      args.push('--count','1');
      const expiresAt=Date.now()+60000;
      const out=await command(args),data=out.data;
-     if(out.status!=='success'||data?.modelId!==cliModel(r)||
+     if(out.status!=='success'||data?.modelId!==(options.providerModel??cliModel(r))||
+        options.providerModel&&(data.team_id!==teamId||data.outputSeconds!==options.duration||
+         data.billedUnit!=='second'||data.billedAmount!==options.duration||data.priceStatus!=='available')||
         options.references&&data.referenceVideoSeconds!==options.referenceSeconds)return {known:false};
      const priced=await affordability(out,data);
      return {...priced,...(Date.now()>=expiresAt?{known:false}:{}),binding:quoteBinding(r,options),expiresAt};
@@ -500,6 +540,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    let submissionStarted=false,effectiveVideoOptions,effectiveAudioOptions;
    try {
    await verifyAccount();if(!audio15(r))await verifyWatermark();
+   if(r.model===klingPreviewModel&&r.sourceJob)throw new ChannelError('cli_video_mode_unsupported');
    let args=[audio15(r)?'generate-audio':video(r)?'generate-video':'generate-image','--model',cliModel(r),'--wait','0'];
    if(r.sourceJob){
     await finalReady(r);
@@ -523,6 +564,7 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
     args.push('--prompt',video(r)?cliVideoPrompt(r):r.prompt);
     if(video(r)){
      const options=await quotedVideoOptions(r);effectiveVideoOptions=options;
+     if(options.providerModel)args[args.indexOf('--model')+1]=options.providerModel;
      for(const key of ['duration','ratio','resolution','seed'])if(options[key]!==undefined)args.push('--'+key,String(options[key]));
      if(options.draft)args.push('--draft');
      if(options.taskType)args.push('--task-type',options.taskType);

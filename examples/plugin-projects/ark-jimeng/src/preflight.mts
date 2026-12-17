@@ -82,6 +82,11 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
   if(options&&Number(options.max_images)+inputs.length>15)throw Error('参考图与最多生成图片总数不能超过 15');
   return;
  }
+ if(model==='kling-4.5-preview'){
+  if(g.capability!=='video.generate'||p.channel!=='cli'||inputs.length||!prompt||p.sourceJob||p.draft!==undefined||
+     !['480p','1080p'].includes(String(p.resolution)))throw Error('Kling 4.5 Preview 仅支持即梦 CLI 文生样片或正片');
+  return;
+ }
  if(p.sourceJob){if(inputs.length||prompt)throw Error('正式视频沿用原样片内容');return;}
  if(!inputs.length&&!prompt)throw Error('文生视频须填写描述');
  const mode=p.input_mode;

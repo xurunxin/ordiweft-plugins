@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
-import {canonical,channelVersion,compactReaderRequirement,happyWanModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
+import {canonical,channelVersion,compactReaderRequirement,cliOnlyVideo,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
@@ -20,7 +20,7 @@ function observationRequest({jobId,actor,model,count,sourceJob,parameters}){
 }
 const requestBinding=(digest,request)=>hash(canonical([digest,request]));
 const terminal = state => ['done','failed','rejected'].includes(state);
-const videoModel=model=>model===happyWanModel||typeof model==='string'&&model.includes('seedance');
+const videoModel=model=>cliOnlyVideo(model)||typeof model==='string'&&model.includes('seedance');
 export class ChannelError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
@@ -211,7 +211,7 @@ export class Channel {
     let route=request.channel??'auto';
     if(!['auto','cli','api'].includes(route))throw new ChannelError('invalid_channel');
     const unknown=(route,reason)=>({supported:true,known:false,route,reason,observedAt:Date.now()});
-    if(request.model===happyWanModel){
+    if(cliOnlyVideo(request.model)){
       if(route==='api')return unknown('api','api_model_unconfigured');
       route='cli';
     }
@@ -282,7 +282,7 @@ export class Channel {
       record=await accepted;
       let route=request.channel??'auto',reason='explicit';
       if(!['auto','cli','api'].includes(route)) throw new ChannelError('invalid_channel');
-      if(request.model===happyWanModel){
+      if(cliOnlyVideo(request.model)){
         if(route==='api')throw new ChannelError('api_model_unconfigured');
         route='cli';
       }
