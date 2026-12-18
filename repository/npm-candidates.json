@@ -370,6 +370,15 @@
       "target": "packages/ordiweft-migrations/mediatrack/1.6.0/7d84740aff16c238d7e1b73ded66959614e897b3fcc4399e1429a1085b8a675a.zip",
       "sha256": "eb667f8dac0a75fd7a14c95a345d9d87ddd40c4d1b470a5ac75a532340bfc65e",
       "bytes": 33953
+    },
+    {
+      "packageId": "ordiweft-migrations/product-skills",
+      "version": "1.4.0",
+      "npmPackage": "@daoxialiuren/ordiweft-product-skills",
+      "releaseDigest": "e09400245657af108ed4cba322ba8e76bd7ad48ce33f0e802a5075c2b00ae890",
+      "target": "packages/ordiweft-migrations/product-skills/1.4.0/e09400245657af108ed4cba322ba8e76bd7ad48ce33f0e802a5075c2b00ae890.zip",
+      "sha256": "672cc9a221dee6edce51bad2b0e1d21f889eda41dbfdb332b39f9a526c02290f",
+      "bytes": 174420
     }
   ],
   "revision": null
