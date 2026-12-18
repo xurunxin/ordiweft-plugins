@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workflow-product-visual",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workflow-product-visual/SKILL.md"
+  }
+}

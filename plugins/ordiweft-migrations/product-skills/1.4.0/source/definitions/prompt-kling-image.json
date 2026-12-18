@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-kling-image",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-kling-image/SKILL.md"
+  }
+}

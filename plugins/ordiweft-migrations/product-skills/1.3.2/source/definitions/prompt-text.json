@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-text",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-text/SKILL.md"
+  }
+}

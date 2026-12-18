@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workbench-motion-space",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workbench-motion-space/SKILL.md"
+  }
+}

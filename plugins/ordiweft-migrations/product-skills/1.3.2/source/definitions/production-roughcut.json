@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "production-roughcut",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/production-roughcut/SKILL.md"
+  }
+}

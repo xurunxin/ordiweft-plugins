@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workbench-motion-shader",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workbench-motion-shader/SKILL.md"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "workflow-character-series",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/workflow-character-series/SKILL.md"
+  }
+}

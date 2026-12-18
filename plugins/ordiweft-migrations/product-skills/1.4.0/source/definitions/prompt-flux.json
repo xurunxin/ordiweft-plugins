@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-flux",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-flux/SKILL.md"
+  }
+}

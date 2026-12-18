@@ -6,7 +6,7 @@ import {createHash} from 'node:crypto'
 const root = new URL('../plugins/ordiweft-migrations/product-skills/', import.meta.url)
 const read = (version, path) => readFile(new URL(`${version}/source/${path}`, root))
 const previous = '1.2.0'
-const current = '1.3.1'
+const current = '1.4.0'
 const release = JSON.parse(await read(current, 'release.json'))
 const workflows = ['workflow-character-series', 'workflow-finished-video', 'workflow-product-visual', 'workflow-shot-design']
 
@@ -32,7 +32,7 @@ test('creative skills are data-only and every licensed file is pinned', async ()
   assert.equal(release.runtime, 'data')
   assert.deepEqual(release.requirements, [])
   const ids = Object.keys(release.definitions)
-  assert.equal(ids.length, 64)
+  assert.equal(ids.length, 72)
   assert.deepEqual(release.contributions, ids.map(id => ({id, kind:'content'})))
   const expected = ['LICENSE', 'NOTICE']
   for (const id of ids) {
@@ -110,6 +110,8 @@ test('each model example links to its own guide and cites a matching primary sou
 })
 
 test('patch release keeps the 64-skill catalog and the H3 quick and reference contracts', async () => {
+  const current = '1.3.1'
+  const release = JSON.parse(await read(current, 'release.json'))
   const original = '1.3.0'
   const before = JSON.parse(await read(original, 'release.json'))
   assert.deepEqual(release.definitions, before.definitions)
@@ -130,4 +132,59 @@ test('patch release keeps the 64-skill catalog and the H3 quick and reference co
   // Actual serialized size is verified against the host catalog and its
   // metadata. Keep enough room here for both a workflow and video rules.
   assert.ok(Buffer.byteLength(b.raw) <= 10500)
+})
+
+test('motion guidance updates only the workbench and final video skills', async () => {
+  const current = '1.3.2'
+  const release = JSON.parse(await read(current, 'release.json'))
+  const prior = JSON.parse(await read('1.3.1', 'release.json'))
+  assert.deepEqual(release.definitions, prior.definitions)
+  const changed = release.files.filter(f => !prior.files.some(p => p.path === f.path && p.sha256 === f.sha256))
+  const updates = ['workbench-assets', 'workbench-editing', 'workflow-finished-video']
+  assert.deepEqual(changed.map(f => f.path), updates.map(id => `skills/${id}/SKILL.md`))
+  for (const id of updates) {
+    const doc = await skill(current, id)
+    const old = await skill('1.3.1', id)
+    assert.ok(doc.version.localeCompare(old.version, 'en', {numeric:true}) > 0)
+    for (const field of id === 'workbench-assets' ? ['motion.import_media','offset','sound','volume'] : ['threeD','rotationX','rotationY','blend']) {
+      assert.ok(doc.body.includes(field), field)
+    }
+  }
+})
+
+test('motion guides keep the 64 existing bindings and supply self-contained validation examples', async () => {
+  const last = '1.3.2'
+  const prior = JSON.parse(await read(last, 'release.json'))
+  const scopes = ['canvas']
+  const additions = ['audio', 'composite', 'expressions', 'particles', 'preview', 'shader', 'space', 'timing'].map(k => 'workbench-motion-' + k)
+  const updated = ['workbench-assets', 'workbench-editing', 'workflow-finished-video']
+  assert.deepEqual(Object.keys(release.definitions).filter(id => !(id in prior.definitions)), additions)
+  for (const [id, path] of Object.entries(prior.definitions)) {
+    assert.equal(release.definitions[id], path)
+    assert.deepEqual(await read(current, path), await read(last, path))
+    const a = await skill(last, id), b = await skill(current, id)
+    for (const key of ['scopes', 'domain', 'models']) assert.deepEqual(b[key], a[key], id)
+    if (!updated.includes(id)) assert.equal(a.raw, b.raw, id)
+    else {
+      assert.ok(b.version.localeCompare(a.version, 'en', {numeric:true}) > 0)
+      assert.match(b.body, /motion\.validate/)
+    }
+  }
+  for (const id of additions) {
+    const guide = await skill(current, id)
+    assert.equal(guide.domain, 'storyboard')
+    assert.deepEqual(guide.scopes, scopes)
+    assert.deepEqual(guide.models, [])
+    assert.match(guide.header, /motion-workbench\.md/)
+    assert.ok(Buffer.byteLength(guide.raw) <= 4500)
+    assert.match(guide.body, /motion\.validate/)
+    const blocks = [...guide.body.matchAll(/```json\n([\s\S]*?)\n```/g)]
+    assert.equal(blocks.length, 1, id)
+    const {settings, layers, checkFrames = [], nodeId} = JSON.parse(blocks[0][1])
+    assert.equal(nodeId, undefined)
+    const ids = new Set(layers.map(l => l.id))
+    assert.equal(ids.size, layers.length)
+    assert.ok(layers.length > 0 && layers.every(l => l.kind && l.name && !('src' in l) && !('locked' in l)))
+    assert.ok(checkFrames.length <= 8 && checkFrames.every(f => Number.isInteger(f) && f >= 0 && f < settings.frames))
+  }
 })

@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "storyboard-planning",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/storyboard-planning/SKILL.md"
+  }
+}

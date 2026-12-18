@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "prompt-grok-video",
+  "kind": "content",
+  "content": {
+    "type": "agent-skill",
+    "entry": "skills/prompt-grok-video/SKILL.md"
+  }
+}
