@@ -1,6 +1,6 @@
 # Codex 订阅独立插件
 
-`ordiweft-migrations/codex` 2.0.0 沿用 `codex` provider，通过公开 Go SDK 和 Host Services 执行。适配器不持有网络、登录目录或 Token；管理员显式授权原生迁移、安装、绑定两份 JSON 策略和 `credentialProvider:codex-profile` 连接、合成验证并激活后，新统一图像节点使用 SDK 协议。旧节点只读并显示“已弃用”。不自动修改生产或注销旧任务的原 handler。
+`ordiweft-migrations/codex` 2.0.1 沿用 `codex` provider，通过公开 Go SDK 和 Host Services 执行。适配器不持有网络、登录目录或 Token；管理员显式授权原生迁移、安装、绑定两份 JSON 策略和 `credentialProvider:codex-profile` 连接、合成验证并激活后，新统一图像节点使用 SDK 协议。旧节点只读并显示“已弃用”。不自动修改生产或注销旧任务的原 handler。
 
 无参考图只请求 generations，有图只请求 edits；原请求共用一个 generate 效果槽。登录刷新沿用宿主管理的 Codex 登录，原账户/目录指纹改变时拒绝，不用 API Key 替代或切换端点重发。比例和风格由提示词表达；仅背景进入支持参数，size/quality 固定 auto、单张请求，不把订阅端的模型/尺寸回显当作能力保证。
 
