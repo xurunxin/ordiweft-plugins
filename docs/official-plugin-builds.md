@@ -198,3 +198,5 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 ### APIMart 1.4.1
 
 宿主通过已审核的 `balance` 子命令查询账户积分。宿主只接受对应版本的发行摘要，兼容 1.4.0 原任务查询。用 `pwsh -NoProfile -File scripts/build-apimart.ps1 -Sdk <SDK导出目录> -Out <新目录> -Release` 运行测试和双平台构建。
+
+GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encrypted_edit_state，不保存编辑密文，不改变图片数量、摘要、用量校验或其他字段上限。
