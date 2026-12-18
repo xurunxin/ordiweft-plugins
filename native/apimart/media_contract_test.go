@@ -56,6 +56,17 @@ func TestMusicRoutesAndResults(t *testing.T) {
 		result, kind     string
 	}{
 		{"suno", "idea", "", map[string]any{"version": "v6.1-wild"}, map[string]any{"model": "ai-music", "version": "v6.1-wild", "custom": false}, song, "audio"},
+		{"suno-sounds", "rain", "/sounds", nil, map[string]any{"model": "suno", "type": "one-shot"}, song, "audio"},
+		{"suno-upload-cover", "song", "/uploadCover", map[string]any{"custom": "custom"}, map[string]any{"custom": true, "audio_url": "https://example.com/in.mp3"}, song, "audio"},
+		{"suno-upload-extend", "song", "/uploadExtend", map[string]any{"continue_at": 12}, map[string]any{"continue_at": float64(12), "audio_url": "https://example.com/in.mp3"}, song, "audio"},
+		{"suno-inspiration", "song", "/inspo", nil, map[string]any{"model": "suno"}, song, "audio"},
+		{"suno-lyrics", "rain", "/lyrics", nil, map[string]any{"prompt": "rain"}, `{"lyrics":[{"text":"rain song"}]}`, "text"},
+		{"suno-tags", "rain", "/upsampleTags", nil, map[string]any{"tags": "rain"}, `{"upsampled_tags":"rain song"}`, "text"},
+		{"flowmusic", "piano", "", nil, map[string]any{"sound_prompt": "piano"}, song, "audio"},
+		{"flowmusic-lyria-3.5", "piano", "", nil, map[string]any{"version": "lyria-3.5"}, song, "audio"},
+		{"flowmusic-follow-up", "", "/extendFlowMusic", map[string]any{"operation": "extend", "extend_from_s": 10, "extend_s": 12, "instruction": "jazz", "version": "lyria-4"}, map[string]any{"clip_id": clip, "version": "lyria-4", "extend_s": float64(12)}, song, "audio"},
+		{"flowmusic-follow-up", "", "/replaceFlowMusic", map[string]any{"operation": "replace", "start_s": 1, "end_s": 5, "instruction": "jazz", "version": "lyria-3.5"}, map[string]any{"clip_id": clip, "version": "lyria-3.5", "start_s": float64(1)}, song, "audio"},
+		{"flowmusic-follow-up", "", "/stemsFlowMusic", map[string]any{"operation": "stems"}, map[string]any{"clip_id": clip, "version": nil}, `{"music":[{"file_url":"https://example.com/mix.zip"}]}`, "audio-archive"},
 		{"flowmusic-lyria-4", "piano", "", map[string]any{"length": 300}, map[string]any{"model": "flowmusic", "version": "lyria-4", "length": float64(300), "sound_prompt": "piano", "bpm": "120"}, song, "audio"},
 		{"flowmusic-lyrics", "rain", "/lyricsFlowMusic", nil, map[string]any{"prompt": "rain"}, `{"lyrics":[{"lyrics":"rain song"}]}`, "text"},
 		{"flowmusic-upload", "", "/uploadAudioFlowMusic", nil, map[string]any{"audio_url": "https://example.com/in.mp3"}, song, "audio"},
@@ -87,7 +98,10 @@ func TestMusicRoutesAndResults(t *testing.T) {
 			defer server.Close()
 			p.base = server.URL
 			var inputs []aigc.Input
-			if c.id == "flowmusic-upload" {
+			if c.id == "suno-inspiration" {
+				inputs = []aigc.Input{{Kind: "audio", URL: "https://example.com/in.mp3"}}
+			}
+			if c.id == "flowmusic-upload" || c.id == "suno-upload-cover" || c.id == "suno-upload-extend" {
 				inputs = []aigc.Input{{Kind: "audio", Role: "source_audio", URL: "https://example.com/in.mp3"}}
 			}
 			req := generation(t, c.id, "music.generate", c.prompt, c.params, inputs)

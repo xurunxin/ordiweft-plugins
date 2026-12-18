@@ -4,6 +4,13 @@ APIMart 接入 Ordiweft 的图像、视频、音乐、配音和语音转录入�
 
 从 1.3.0 起，支持 `generationMode` 清单字段的宿主在模型菜单合并同一上游模型的入口。参数面板按素材自动选择模式，也可手动固定首尾帧、编辑、续写或草稿。草稿和需要明确意图的音乐操作须手动选择。每种模式保留原模型 ID、参数及定价。
 
+## 1.5.0 分轨与音乐编辑
+
+在已生成的歌曲上选中目标版本，再从续作入口选择操作。AI 音乐沿用原任务号和从 1 开始的音频序号。Flow Music 使用对应版本的 clip_id。不要用新生成替代原任务查询，结算或 99% 进度不能证明文件已就绪。
+
+- [AI 音乐](https://docs.apimart.ai/cn/api-reference/audios/music/overview) 提供歌词、标签优化，以及裁剪、移除片段、变速、淡入淡出、重制、采样、添加音轨、导出、音乐视频等续作操作。全部分轨最多保留 32 条，按返回顺序区分同名轨。
+- [Flow Music 分轨](https://docs.apimart.ai/cn/api-reference/audios/flow-music/stems) 支持 ZIP 和多音轨链接。配套宿主负责安全解压、M4A 转为 WAV、分轨试听和下载。需要安装 FFmpeg。保留原插件发行包以便按旧回执查单。
+
 ## 1.4.2 账户积分
 
 管理后台可通过只读命令 `balance` 使用现有 APIMART_API_KEY 查询[账户余额](https://docs.apimart.ai/cn/api-reference/account/user-balance)。只返回账户剩余积分，不以令牌额度或历史消费推算余额。接口不可用时不返回数字。不会提交生成任务。
