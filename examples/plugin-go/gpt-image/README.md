@@ -25,3 +25,5 @@ Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API
 1.1.3显式声明sandbox.scratchBytes=67108864，请求64MiB私有/tmp tmpfs以容纳逐张50MiB媒体；省略字段的旧包仍为32MiB。旧严格宿主在字段门禁拒绝新包。临时盘页仍计入256MiB硬内存上限；这不是额外输出额度，也不允许写宿主目录。
 
 1.1.4对已选定b64_json字符串直接流式解码，不保留整份编码字符串；原始响应SHA/EOF仍由OpenAsset核验，周围JSON继续由标准jsontext验证。只转换当前图片字段，用量与其他元数据保留原值；非图片元数据/字符串最多64KiB。图片字符串要求ASCII base64，支持ASCII JSON转义和CR/LF；无效原始控制字符、非ASCII载荷或错误转义拒绝，即使该事件为partial。无效ASCII base64的partial仍只计进度。输入语法/来源错误不能被替换过程掩盖，损坏/重复/尾部错误不重提。
+
+GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encrypted_edit_state，不保存编辑密文，不改变图片数量、摘要、用量校验或其他字段上限。

@@ -22,6 +22,7 @@ type payloadFilter struct {
 	pending                             []byte
 	lastString                          string
 	expectPayload, skipPayload, enabled bool
+	expectEditState                     bool
 	nextID                              int
 	payloads                            map[string]preparedPayload
 }
@@ -65,7 +66,16 @@ func (f *payloadFilter) Read(p []byte) (int, error) {
 			return 0, err
 		}
 		if c == '"' {
-			if f.expectPayload && f.enabled {
+			if f.expectEditState {
+				// Edit state is opaque. Validate and discard it without spooling
+				// it as an image or raising the limit for unrelated fields.
+				f.expectEditState = false
+				f.lastString = ""
+				if _, err = io.Copy(io.Discard, &base64JSONString{reader: f.input, rawBytes: 1}); err != nil {
+					return 0, err
+				}
+				f.pending = []byte(`""`)
+			} else if f.expectPayload && f.enabled {
 				f.expectPayload = false
 				f.lastString = ""
 				if len(f.payloads) >= 16 {
@@ -121,10 +131,12 @@ func (f *payloadFilter) Read(p []byte) (int, error) {
 			}
 		} else {
 			if c == ':' {
+				f.expectEditState = f.lastString == "encrypted_edit_state"
 				f.expectPayload = f.lastString == "b64_json"
 				f.lastString = ""
 			} else if c != ' ' && c != '\t' && c != '\r' && c != '\n' {
 				f.lastString = ""
+				f.expectEditState = false
 				f.expectPayload = false
 			}
 			f.pending = []byte{c}

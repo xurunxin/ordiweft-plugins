@@ -27,6 +27,9 @@ func TestResponseConfirmationAndCleanup(t *testing.T) {
 		stream, bad bool
 		want        int
 	}{
+		{name: "large-edit-state", body: `{"data":[{"b64_json":"YWJj","encrypted_edit_state":"` + strings.Repeat("A", 65537) + `"}]}`, want: 1},
+		{name: "bad-edit-escape", body: `{"data":[{"encrypted_edit_state":"bad\q","b64_json":"YWJj"}]}`, bad: true, want: 1},
+		{name: "unrelated-limit", body: `{"data":[{"other":"` + strings.Repeat("A", 65537) + `","b64_json":"YWJj"}]}`, bad: true, want: 1},
 		{name: "sync", body: `{"data":[{"b64_json":"YWJj"},{"b64_json":"ZA=="}],"usage":{"n":2}}`, want: 2},
 		{name: "escaped", body: `{"DATA":[{"B64_JSON":"Y\u0057Jj\r\n"}]}`, want: 1},
 		{name: "bad-base64", body: `{"data":[{"b64_json":"a!"}]}`, bad: true, want: 1},
