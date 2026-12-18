@@ -34,14 +34,14 @@ export function modelPricing(entry, row, checkedAt) {
     return spec
   }
   if (entry.model.id === 'suno-follow-up') {
-    for (const [operation, action] of [['extend','extend'],['cover','cover'],['replace','replace_section']]) {
+    for (const [operation, action] of [['extend','extend'],['cover','cover'],['replace','replace_section'],['sample','sample'],['add_stem','add_stem']]) {
       for (const version of fields.version.enum) {
         const key = 'suno@' + action + '-' + version
         for (const max of [false,true]) add({operation,version,max_mode:String(max)},
           component('job',row.action_paid_prices?.[key],['action_paid_prices',key],1,max?(row.max_mode_multiplier||2):1))
       }
     }
-    for (const [operation, action] of [['stem','stems'],['stems','stems_all']]) {
+    for (const [operation, action] of [['stem','stems'],['stems','stems_all'],['video','generate_video'],...['download','crop','fade_in','fade_out','adjust_speed','remove_section','remaster'].map(x=>[x,x])]) {
       const key = 'suno@' + action
       add({operation},component('job',row.action_paid_prices?.[key],['action_paid_prices',key]))
     }

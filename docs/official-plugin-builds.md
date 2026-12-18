@@ -97,6 +97,8 @@ Fish Audio `1.1.0` 的[固定配方](../plugins/ordiweft-migrations/fish-audio/1
 
 Higgsfield 以 `@daoxialiuren/ordiweft-higgsfield` 分发 Linux amd64 和 Windows amd64 预构建适配器。插件中心校验发行摘要并选取当前平台程序。部署侧只需在激活后配置渠道凭据。构建、权限边界和模型验收见 [Higgsfield 维护说明](../native/higgsfield/README.md)。
 
+APIMart 1.5.0 的音乐分轨需要配套宿主校验发行摘要、解压音频和处理 M4A。升级时保留历史发行包以便使用原任务号查询。
+
 APIMart 使用 `@daoxialiuren/ordiweft-apimart` 分发 Linux amd64 与 Windows amd64 适配器。其发行清单固定两个程序和完整模型声明。宿主把上传回执保存在独立于发行目录的渠道状态目录。
 
 APIMart 1.4.0 源码新增 [视频与音乐模式](../native/apimart/README.md#140-视频与音乐)。先发布支持 `music.generate` 单独声明 `outputKinds: ["text"]` 的公共 SDK，更新宿主的 SDK 依赖后再导出构建用 SDK。旧版校验器会拒绝包含歌词输出的整份清单。验收时检查歌词提取、原音轨绑定、音频分轨与视频模板结果，并核对 HappyWan 输入时长和 Lyria 各操作的价格。开发验证使用本地模块替换，不能当作正式发行凭据。
