@@ -99,7 +99,7 @@ Higgsfield 以 `@daoxialiuren/ordiweft-higgsfield` 分发 Linux amd64 和 Window
 
 APIMart 1.5.0 的音乐分轨需要配套宿主校验发行摘要、解压音频和处理 M4A。升级时保留历史发行包以便使用原任务号查询。
 
-APIMart 使用 `@daoxialiuren/ordiweft-apimart` 分发 Linux amd64 与 Windows amd64 适配器。其发行清单固定两个程序和完整模型声明。宿主把上传回执保存在独立于发行目录的渠道状态目录。
+APIMart 使用 `@daoxialiuren/ordiweft-apimart` 分发 Linux amd64 与 Windows amd64 适配器。其发行清单固定两个程序和完整模型声明。宿主把上传回执保存在独立于发行目录的渠道状态目录。宿主按 `generationMode.family` 把同一模型的不同生成方式作为一个受管模型：管理页统一开关和显示名称，Agent 模型偏好、能力发现与 MCP 目录列表只列一次；各生成方式仍以独立模型 ID 提交、计价和恢复原任务。
 
 APIMart 1.4.0 源码新增 [视频与音乐模式](../native/apimart/README.md#140-视频与音乐)。先发布支持 `music.generate` 单独声明 `outputKinds: ["text"]` 的公共 SDK，更新宿主的 SDK 依赖后再导出构建用 SDK。旧版校验器会拒绝包含歌词输出的整份清单。验收时检查歌词提取、原音轨绑定、音频分轨与视频模板结果，并核对 HappyWan 输入时长和 Lyria 各操作的价格。开发验证使用本地模块替换，不能当作正式发行凭据。
 

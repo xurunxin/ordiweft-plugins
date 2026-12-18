@@ -26,6 +26,39 @@ func TestVisibleExtRoutesKeepLabelsAndNotes(t *testing.T) {
 	}
 }
 
+func TestGenerationModesShareOneManagementFamily(t *testing.T) {
+	p, err := loadPlugin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, ids := range [][]string{
+		{"magi-2", "magi-2-frames", "magi-2-reference"},
+		{"seedance-2.5", "seedance-2.5-frames", "seedance-2.5-edit", "seedance-2.5-extend", "seedance-2.5-draft", "seedance-2.5-draft-frames"},
+		{"kling-v4", "kling-v4-frames", "kling-v4-reference", "kling-v4-edit", "kling-v4-extend"},
+		{"muse-video-ext", "muse-video-2-ext", "muse-video-2-ext-reference"},
+	} {
+		family := ""
+		seen := map[string]bool{}
+		for _, id := range ids {
+			spec, ok := p.models[id]
+			if !ok || seen[id] || spec.Model.ID != id {
+				t.Fatalf("missing or duplicate execution model %s", id)
+			}
+			seen[id] = true
+			mode := spec.Model.GenerationMode
+			if mode == nil {
+				t.Fatalf("%s lost its generation mode", id)
+			}
+			if family == "" {
+				family = mode.Family
+			}
+			if family != mode.Family || family != spec.Upstream {
+				t.Fatalf("%s uses family %q, want %q for upstream %q", id, mode.Family, family, spec.Upstream)
+			}
+		}
+	}
+}
+
 func TestVeoRemixRequiresConfirmedExtSource(t *testing.T) {
 	p, err := loadPlugin()
 	if err != nil {
