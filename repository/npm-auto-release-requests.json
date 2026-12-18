@@ -79,6 +79,11 @@
       "packageId": "ordiweft-migrations/minimax",
       "version": "2.2.10",
       "sha256": "ade5169a95eeb4d82d8a24f15fd230dd2df71a7afccf9e9b4dd08267f97f3994"
+    },
+    {
+      "packageId": "ordiweft-migrations/product-skills",
+      "version": "1.4.0",
+      "sha256": "672cc9a221dee6edce51bad2b0e1d21f889eda41dbfdb332b39f9a526c02290f"
     }
   ]
 }
