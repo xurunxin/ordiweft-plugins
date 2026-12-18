@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/apimart",
+  "releaseVersion": "1.5.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "161abaac835996900185edd41818256c7c3dfb2d",
+    "path": "native/apimart"
+  }
+}
