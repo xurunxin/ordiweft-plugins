@@ -163,6 +163,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2"
         }
       },
       {
@@ -223,6 +227,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2.5-flare"
         }
       },
       {
@@ -283,6 +291,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2.5-sunburst"
         }
       }
     ]
