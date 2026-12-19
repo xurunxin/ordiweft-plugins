@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"gitea.nkit.top/xurx/Ordiweft/internal/assets"
@@ -27,7 +28,8 @@ import (
 // Controller owns the generic HTTP control-plane routes for this linked
 // provider. The host supplies actor context, generic services and transport.
 type Controller struct {
-	Client *Client
+	Client    *Client
+	recoverMu sync.Mutex
 }
 
 func NewController(client *Client) *Controller {
