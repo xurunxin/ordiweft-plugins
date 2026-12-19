@@ -89,6 +89,11 @@
       "packageId": "ordiweft-migrations/product-skills",
       "version": "1.4.0",
       "sha256": "672cc9a221dee6edce51bad2b0e1d21f889eda41dbfdb332b39f9a526c02290f"
+    },
+    {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.5.1",
+      "sha256": "9c98ea3ebfe1d76748d63102e1a3141b0cf2ce438929e333dae13fd75a2c7fbc"
     }
   ]
 }

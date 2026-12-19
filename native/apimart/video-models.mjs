@@ -412,7 +412,7 @@ for (const id of ['gemini-omni-1.1-flash','gemini-omni-1.2-flash','gemini-omni-1
   const fields = {...omni,...promptControls,duration:id.includes('1.1')?undefined:omni.duration}
   const wireTask = task => id.includes('1.1')?{metadata:{task}}:{omni_reference_task_type:task}
   add('video',id,fields,img(10),textAndImageReference('多图参考生视频',{mediaImagesMin:id.endsWith('-ext')?1:2}))
-  add('video',id+'-frames',{...fields,negative_prompt:undefined,system_prompt:undefined,duration:fields.duration?seconds(3,10,10):undefined},frames(true),{...mention(id,id+' · 首尾帧',{}),...imageVideo()})
+  add('video',id+'-frames',{...fields,negative_prompt:undefined,system_prompt:undefined},frames(true),{...mention(id,id+' · 首尾帧',{}),...imageVideo()})
   for (const [mode,label] of [['edit','编辑'],['extend','续写']]) {
     add('video',id+'-'+mode,{...promptControls,resolution:fields.resolution,duration:mode==='extend'&&fields.duration?seconds(3,10,10):undefined},
       videoReferences,{
