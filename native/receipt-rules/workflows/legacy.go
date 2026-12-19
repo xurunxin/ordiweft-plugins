@@ -9,6 +9,10 @@ func OptionalPrompt(provider string) bool {
 }
 
 func LocalAccounting(provider string) bool {
+	switch provider {
+	case "indextts", "breeze-local", "breeze-tts-local", "video-depth":
+		return true
+	}
 	return OptionalPrompt(provider) || strings.HasPrefix(provider, "comfyui-")
 }
 

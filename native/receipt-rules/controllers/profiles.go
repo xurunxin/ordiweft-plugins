@@ -98,3 +98,25 @@ const (
 	ExecutionProofPrefix    = "bailian-executable-v1:"
 	ExecutionProbeDirectory = "bailian-probes"
 )
+
+// ChannelPolicy describes signed profiles independently of process availability.
+// Unknown profiles confer no execution or persistent state privileges.
+type ChannelPolicy struct {
+	Workflow, Pinned, PrivateState, LinkedProcess bool
+}
+
+func ReviewedChannel(profile string) ChannelPolicy {
+	switch profile {
+	case ComfyWorkflowProfile:
+		return ChannelPolicy{Workflow: true}
+	case HiggsfieldStdioProfile:
+		return ChannelPolicy{Pinned: true}
+	case APIMartStdioProfile:
+		return ChannelPolicy{Pinned: true, PrivateState: true}
+	case BreezeStdioProfile:
+		return ChannelPolicy{LinkedProcess: true}
+	}
+	return ChannelPolicy{}
+}
+
+func RetiredProcess(id string) bool { return id == "breeze-tts-local" }
