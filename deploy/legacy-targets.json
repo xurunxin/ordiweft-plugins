@@ -1,0 +1,99 @@
+[
+  {
+    "id": "codex",
+    "name": "Codex 订阅",
+    "packageID": "ordiweft-migrations/codex"
+  },
+  {
+    "id": "gpt-image",
+    "name": "GPT Image（OpenAI API）",
+    "packageID": "ordiweft-examples/gpt-image",
+    "secrets": [
+      "API_KEY"
+    ]
+  },
+  {
+    "id": "minimax",
+    "name": "MiniMax",
+    "packageID": "ordiweft-migrations/minimax",
+    "secrets": [
+      "API_KEY",
+      "CHANNEL_URL",
+      "CHANNEL_TOKEN"
+    ]
+  },
+  {
+    "id": "volcengine",
+    "name": "火山方舟",
+    "packageID": "ordiweft-migrations/volcengine",
+    "secrets": [
+      "API_KEY",
+      "CHANNEL_URL",
+      "CHANNEL_TOKEN"
+    ]
+  },
+  {
+    "id": "doubao-audio",
+    "name": "豆包 SeedAudio",
+    "packageID": "ordiweft-examples/doubao-audio",
+    "secrets": [
+      "API_KEY"
+    ],
+    "defaultSecretEnv": {
+      "API_KEY": "VOLCENGINE_SPEECH_API_KEY"
+    }
+  },
+  {
+    "id": "doubao-speech",
+    "name": "豆包语音",
+    "packageID": "ordiweft-migrations/doubao-speech",
+    "secrets": [
+      "API_KEY"
+    ],
+    "defaultSecretEnv": {
+      "API_KEY": "VOLCENGINE_SPEECH_API_KEY"
+    }
+  },
+  {
+    "id": "fish-audio",
+    "name": "Fish Audio",
+    "packageID": "ordiweft-migrations/fish-audio",
+    "secrets": [
+      "API_KEY"
+    ],
+    "defaultSecretEnv": {
+      "API_KEY": "FISH_AUDIO_API_KEY"
+    },
+    "originalConnection": {
+      "origin": "https://api.fish.audio",
+      "capability": "speech.generate",
+      "secret": "API_KEY"
+    }
+  },
+  {
+    "id": "indextts",
+    "name": "本地 IndexTTS",
+    "packageID": "ordiweft-examples/indextts",
+    "secrets": [
+      "ITT_URL",
+      "ITT_API_KEY"
+    ],
+    "defaultSecretEnv": {
+      "ITT_URL": "ITT_URL",
+      "ITT_API_KEY": "ITT_API_KEY"
+    }
+  },
+  {
+    "id": "dashscope",
+    "name": "阿里云百炼",
+    "packageID": "ordiweft-migrations/dashscope",
+    "secrets": [
+      "API_KEY",
+      "WORKSPACE_ID"
+    ],
+    "defaultSecretEnv": {
+      "API_KEY": "DASHSCOPE_API_KEY",
+      "WORKSPACE_ID": "DASHSCOPE_WORKSPACE_ID"
+    }
+  }
+]

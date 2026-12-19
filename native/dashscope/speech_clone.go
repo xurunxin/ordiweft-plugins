@@ -41,8 +41,7 @@ func (p *Plugin) cloneForSpeech(ctx context.Context, base string, g aigc.Generat
 	target, operation := g.Model, "voice-enrollment-clone"
 	source := sha256.Sum256(sample)
 	digest := hex.EncodeToString(source[:])
-	keySum := sha256.Sum256([]byte(r.Secrets["API_KEY"] + "\x00" + r.Secrets["WORKSPACE_ID"] + "\x00" + p.region + "\x00" + r.Identity.User + "\x00" + target + "\x00" + digest))
-	key := hex.EncodeToString(keySum[:])
+	key := cloneKeyFromDigest(r.Secrets, p.region, r.Identity.User, target, digest)
 	p.voiceMu.Lock()
 	defer p.voiceMu.Unlock()
 	if p.voiceCache == nil {

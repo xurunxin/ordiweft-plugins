@@ -1,0 +1,34 @@
+{
+  "independentCredits": {
+    "creditUnit": "tapies",
+    "currencies": [
+      "POINT",
+      "TAPNOW_POINT",
+      "tapies"
+    ],
+    "originalCurrency": "TAPNOW_POINT",
+    "reason": "TapNow 渠道积分",
+    "referenceCurrency": "USD",
+    "unitsPerReference": "100"
+  },
+  "sources": {
+    "tapnow.credit.estimate": "credit.estimate"
+  },
+  "imageReferences": {
+    "codex": {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.6-flare",
+      "models": [
+        "gpt-image-2",
+        "gpt-image-2.5-flare",
+        "gpt-image-2.5-sunburst",
+        "gpt-image-2.6-flare",
+        "gpt-image-2.6-sunburst"
+      ],
+      "rate": "0.024690000",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/guides/image-generation#calculating-costs",
+      "note": "按 GPT Image 2.6 Flare 1K 低质量的官方输出价及产出张数折算"
+    }
+  }
+}

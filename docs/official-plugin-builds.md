@@ -1,5 +1,26 @@
 # 官方业务插件构建
 
+## 渠道账号展示声明
+
+[账号展示样例](../deploy/channel-accounts.json) 按生成渠道 ID 列出 MiniMax 和火山引擎的旧包提示。制作**新版本**时，将本渠道对应的对象放在 `release.json` 顶层 `channelAccounts` 字段中，与 `generation` 并列。该文件是发布素材，服务器不会自动读取它。旧包继续使用宿主冻结的兼容提示。不要修改已发布版本或覆盖原始归档。
+
+- 先验证目标宿主和打包 CLI 支持 `channelAccounts`。旧版严格解码器会拒绝陌生字段。先部署兼容宿主，再经审核启用新包。回退宿主前应先恢复原包和原连接策略，并核对在途任务。
+- 仅用于声明了 `CHANNEL_URL` 与 `CHANNEL_TOKEN` 的进程或 Node 渠道。填写订阅名称 `subscription`、可选的纯文本恢复说明 `recoveryHint` 和账号用途列表 `slots`。每个用途保留已有的 `purpose`，填写显示名 `label`、用途说明 `scope` 和可选的环境变量名称 `env`。不要写入地址、登录码、令牌或密钥值。
+- 这些字段进入包摘要。部署前按新摘要重新验证。宿主仍校验用途、模型授权、审核权限和余额范围。任何超出受信范围、重复或缺失的用途都会导致声明被拒或账号面板不可用。模型继续使用原授权记录，不自动登记账号或重复授权。
+- 管理员在「插件中心 → 账号与渠道」核对激活版本与显示文案。渠道管理的可选 API Key 只在渠道进程配置；需要直接连接的必填密钥仍可独立编辑。关闭或卸载后不再加载该插件的账号面板。已有凭据、账号和账单记录继续保留。
+
+通过 PowerShell 7 无配置会话和 RTK 执行原始命令 `node scripts/registry.mjs check` 检查仓库元数据。宿主仓库原始命令 `go test ./pkg/pluginhost ./internal/httpapi -run 'TestChannelAccountsBind|TestDeclaredChannelAccounts' -count=1` 验证权限隔离和旧包回退。两项检查均不会发送真实生成请求。
+
+## 平台化候选版本
+
+新实例的 AI 渠道由管理员按需安装。下列源码和本地包不表示目录已签名或允许上线。检查、打包、安装、授权、激活和启用分别留证。保留旧发布、原始连接策略和未决回执。
+
+- [离线风景 1.1.0](../plugins/example/offline-image/README.md) 提供一键隔离演示、无网络执行器、可查看的 PNG 和只读回执。开发用例不需要供应商账号。
+- [Codex 生图 2.0.1](../examples/plugin-go/codex-image/README.md) 需要 `connections.credential-provider` 与 `connections.prompt-format`。核对生成及编辑两份策略摘要，先验证 2.0.0 原任务，再启用新连接。配套构建通过[受信账号模块](../native/codex-account/README.md)绑定授权范围、登录身份与旧任务回执。禁止将同名 API Key 作为替代。
+- [TapNow MCP 1.1.0](../plugins/ordiweft-migrations/tapnow/1.1.0/source) 与 [TapNow Web 1.1.0](../plugins/ordiweft-migrations/tapnow-web/1.1.0/source) 使用 `sdk-controller-v1`。部署必须包含对应公开 SDK 控制器。ZIP 只含声明、授权说明和文档，无法安装任意原生代码。旧版 1.0.0 的 `tapnow-host-v1` 仍可核对原绑定。详见[控制器配套构建](../native/controllers.md)。
+- [实时语音](../channels/dashscope-asr.md) 与 [模型目录](../plugins/ordiweft-migrations/morpheus-models/README.md) 需要同时激活数据包并授权对应的发行摘要。目录不分发 Morpheus 服务程序。
+- [Agent 媒体指南和诊断](../deploy/agent-media-guides.md) 与[计价目录](../deploy/media-tariffs.json) 是供管理员审核的部署输入。计价档案通过 `ORDIWEFT_PLUGIN_TARIFFS` 显式指定。保留在途任务的计费快照，升级前后核对币种、单位、条件和舍入。
+
 ## Agent 生成参数与交付规格
 
 [Agent 模型契约 1.0.0](../contracts/agent/1.0.0/models.json) 只包含数据。宿主按 provider、插件版本与模型 ID 同时匹配，任何一项不同都回到实时模型声明。示例说明参数类型。用户选择、当前模式、素材、账户、报价和运行授权仍须单独核对。契约不授予调用权限。
@@ -39,7 +60,7 @@ node scripts/registry.mjs check
 
 | 插件 | 源码 | 包 ID | 部署依赖 |
 | --- | --- | --- | --- |
-| Codex 图片订阅 | [codex-image](../examples/plugin-go/codex-image) | `ordiweft-migrations/codex` | 宿主受信 Codex 登录 |
+| Codex 图片订阅 | [codex-image](../examples/plugin-go/codex-image) | `ordiweft-migrations/codex` | [受信 Codex 登录](../native/codex-account/README.md) |
 | GPT Image | [gpt-image](../examples/plugin-go/gpt-image) | `ordiweft-examples/gpt-image` | OpenAI API 连接 |
 | MiniMax | [minimax](../examples/plugin-projects/minimax) | `ordiweft-migrations/minimax` | MiniMax 独立渠道服务 |
 | 即梦／火山方舟 | [ark-jimeng](../examples/plugin-projects/ark-jimeng) | `ordiweft-migrations/volcengine` | 即梦／方舟独立渠道服务 |
@@ -153,17 +174,25 @@ MiniMax 渠道 0.4.4 将上游 `2056` 报告为 `official_plan_usage_limit`。�
 
 MiniMax 2.2.8 要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模型在订阅账号内提交和查询。数字人报价使用宿主 `connections.audio-reference-duration@1` 提供的原音频时长。接口测试覆盖报价、接受回执与原任务产物。MiniMax 官方 API 继续从渠道进程读取 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY`。
 
-TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
+TapNow MCP、TapNow Web、百炼、Codex 托管账号、[模型会话](../native/morpheus-runtime/README.md)、[公开价格](../native/model-pricing/README.md)和[回执规则](../native/receipt-rules/README.md)的[配套构建](../native/controllers.md)连同 [部署入口](../native/deployment/deployment.go) 需要八个受信 Go 模块。使用两仓匹配的源码和预先验证过的模块缓存。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发验证，发布制品须固定全部源码版本。
 
 ```sh
 host_src=/absolute/path/to/Ordiweft
 plugin_src=/absolute/path/to/ordiweft-plugins
-go work init "$host_src" "$plugin_src/native/tapnow" "$plugin_src/native/tapnow-web" "$plugin_src/native/dashscope"
-go work edit -replace="gitea.nkit.top/xurx/Ordiweft@v0.0.0=$host_src"
+export GOPROXY=off
 export GOWORK="$PWD/go.work"
+go work init "$host_src" "$plugin_src/native/tapnow" "$plugin_src/native/tapnow-web" "$plugin_src/native/dashscope" "$plugin_src/native/codex-account" "$plugin_src/native/morpheus-runtime" "$plugin_src/native/model-pricing" "$plugin_src/native/receipt-rules" "$plugin_src/native/deployment"
+go work edit -replace="gitea.nkit.top/xurx/Ordiweft@v0.0.0=$host_src"
+go work edit -replace="gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount@v0.0.0=$plugin_src/native/codex-account"
+go -C "$plugin_src/native/deployment" test ./...
 go -C "$plugin_src/native/tapnow" test ./...
 go -C "$plugin_src/native/tapnow-web" test ./...
 go -C "$plugin_src/native/dashscope" test ./...
+go -C "$plugin_src/native/codex-account" test -tags ordiweft_sdk ./... -skip Native -count=1
+go -C "$plugin_src/native/model-pricing" test ./...
+go -C "$plugin_src/native/morpheus-runtime" test ./...
+go -C "$host_src" test -tags ordiweft_sdk ./internal/morpheus
+go -C "$host_src" build -tags ordiweft_sdk -o "$PWD/ordiweft-sdk" ./cmd/ordiweft
 npm --prefix "$plugin_src/native/tapnow-web" ci
 npm --prefix "$plugin_src/native/tapnow-web" test
 ```
@@ -200,3 +229,12 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 宿主通过已审核的 `balance` 子命令查询账户积分。宿主只接受对应版本的发行摘要，兼容 1.4.0 原任务查询。用 `pwsh -NoProfile -File scripts/build-apimart.ps1 -Sdk <SDK导出目录> -Out <新目录> -Release` 运行测试和双平台构建。
 
 GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encrypted_edit_state，不保存编辑密文，不改变图片数量、摘要、用量校验或其他字段上限。
+
+### 渠道计费与模型指南
+
+管理员可按已安装渠道审核并加载[媒体费率与渠道报价](../deploy/media-tariffs.md)，同时核对[模型指南与原始响应诊断](../deploy/agent-media-guides.md)。这些声明保留独立的版本和回滚路径，不修改历史发布包。
+
+
+### 历史画布和部署兼容数据
+
+[离线迁移工具](../native/provider-migration/README.md)独立构建，只对已获准的 JSON 副本预演。该工具不进入宿主进程。宿主目录执行 `node scripts/verify-provider-pair.mjs ../ordiweft-plugins` 对照旧映射、定价、账号、诊断和指南。部署方审核 `deploy/legacy-targets.json` 中的历史包标识和凭据来源，环境变量名不得被上传包改写。凭据值不属于源文件。修改既有记录的解释需要保留旧制品并验证旧任务、权限和结算。

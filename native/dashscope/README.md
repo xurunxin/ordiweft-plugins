@@ -48,3 +48,13 @@ Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自�
 素材使用宿主为已授权原文件签发的 HTTPS CDN 链接。全能参考有视频素材或视频主体时按 `max(输入视频总时长, 生成时长) + 生成时长` 计费，无视频输入时按生成时长计费。使用视频主体时按 30 秒输入上限预估，成功回执提供实际输入和生成时长。
 
 [API 文档](https://help.aliyun.com/zh/model-studio/kling-video-generation-api-reference) · [主体和音色 ID](https://help.aliyun.com/zh/model-studio/kling-object-ids)
+
+### 隔离执行器的语音请求
+
+配套宿主使用 `ordiweft_sdk` 构建标签和已审核的本模块源码。沙箱内的执行器通过既有 `dashscope-exec-v1` 协议请求音频上传、音色登记、状态查询和语音合成。宿主侧受信适配器依据原任务、工作空间、地域、已绑定的音色和上传对象核对请求。沙箱无法指定真实凭据、其他用户的缓存或任意目标地址。部署时保留原缓存目录和任务回执，恢复观察使用原请求摘要，禁止重发未确认的创建操作。
+
+在已配对的宿主 Go 工作区执行以下离线验证。测试使用合成音频和模拟传输。
+
+```powershell
+go test -tags ordiweft_sdk gitea.nkit.top/xurx/Ordiweft/internal/dashscope ./internal/httpapi ./internal/plugins -run 'ManagedSpeechProcess|BailianSpeech|BailianExecutorUsesHost' -count=1
+```

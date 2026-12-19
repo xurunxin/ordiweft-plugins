@@ -94,3 +94,8 @@ Seedance 2.5 实际收费使用官方generate-video --model Seedance_2.5_draft -
 0.4.1增加`channel.cli-video-parameters@1`和`channel.immutable-draft@1`，供新2.1.0候选显式要求。视频先核对固定空间的`model describe`，解析时长默认值／范围、分辨率、比例及参考图上限；能力未知时停止，已确认不支持的组合才留给兼容API。`adaptive`通过省略ratio表达；Draft报价和提交都省略正式分辨率，避免按隐藏的720p／1080p估算480p样片。有效参数及账号／空间固定在一次60秒内部报价中，校验与提交重新核对，不隐式更新报价。成片报价须为原免费节点的同一模型，报价后复查配置，实际执行仍只带原不可变票据。成功Draft后续观察不能换票据或被unknown降级；原成功结果继续可读。
 
 这轮新增的CLI视频与成片是合成命令传输和持久日志验收，真实收费视频／成片、免费节点实际配置与资源原件清晰度仍须单次授权后另验，不能将上述能力声明作为真实结果。新日志最低读者为0.4.1；旧0.4.0不满足新增语义，不能通过删字段降级。
+
+
+### 管理端账号显示
+
+新版本可按[渠道账号展示声明](../../docs/official-plugin-builds.md#渠道账号展示声明)将[本渠道样例](../../deploy/channel-accounts.json)中的 `volcengine` 对象写入 `release.json` 顶层 `channelAccounts`。只填写用途和显示文字，凭据继续保存在渠道侧。

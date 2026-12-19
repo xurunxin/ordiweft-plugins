@@ -324,12 +324,8 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	// Qwen-TTS's documented non-realtime endpoint is the legacy DashScope
 	// domain; Qwen-Audio-TTS and the other modalities use workspace domains.
 	// Choose once before submission, never retry a paid request at another host.
-	if p.baseURL == "" && g.Capability == "speech.generate" && strings.HasPrefix(g.Model, "qwen3-tts-") {
-		if p.region == "cn-beijing" {
-			base = "https://dashscope.aliyuncs.com/api/v1"
-		} else if p.region == "ap-southeast-1" {
-			base = "https://dashscope-intl.aliyuncs.com/api/v1"
-		}
+	if g.Capability == "speech.generate" && strings.HasPrefix(g.Model, "qwen3-tts-") {
+		base = p.qwenBase(base)
 	}
 	input := map[string]any{}
 	path := multimodalPath
@@ -352,17 +348,7 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 			return aigc.Result{}, err
 		}
 	} else if g.Capability == "speech.generate" {
-		input = map[string]any{"text": g.Prompt, "voice": params["voice"], "language_type": params["language_type"]}
-		if r.Voice != nil {
-			input["voice"] = r.Voice.ID
-		}
-		if strings.HasPrefix(g.Model, "qwen-audio-") {
-			path = "/services/audio/tts/SpeechSynthesizer"
-			input = map[string]any{"text": g.Prompt, "voice": input["voice"], "format": "wav", "sample_rate": 24000}
-			if v, ok := params["instruction"]; ok {
-				input["instruction"] = v
-			}
-		}
+		path, input = speechRequest(g, params, r.Voice)
 		params = map[string]any{}
 	} else {
 		images := []string{}

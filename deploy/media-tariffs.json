@@ -1,0 +1,3815 @@
+{
+  "version": 1,
+  "credits": {
+    "minimax": {
+      "route": "subscription",
+      "parameter": "access",
+      "currency": "MINIMAX_CREDIT",
+      "reason": "MiniMax 渠道积分预估",
+      "models": [
+        "nano_banana_2",
+        "nano_banana_2_flash",
+        "midjourney-8.2",
+        "elevenlabs-music-v2",
+        "music-cover",
+        "kling-avatar"
+      ],
+      "minuteModels": [
+        "elevenlabs-music-v2"
+      ],
+      "ratePlan": "minimax-plus-annual",
+      "receiptKey": "design_credit_quote"
+    },
+    "volcengine": {
+      "route": "cli",
+      "parameter": "channel",
+      "currency": "JIMENG_CREDIT",
+      "reason": "即梦渠道积分预估",
+      "preferred": [
+        "doubao-seed-audio-1-5-261128"
+      ],
+      "receiptKey": "jimeng_credit_quote",
+      "scalar": true
+    }
+  },
+  "prices": [
+    {
+      "provider": "volcengine",
+      "model": "doubao-seed-audio-1-5-261128",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-12-11",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "0.35",
+              "per": "60",
+              "dimension": "separate"
+            }
+          ],
+          "when": {
+            "input_mode": "separate"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "4.00",
+              "per": "60",
+              "dimension": "dubbing"
+            }
+          ],
+          "when": {
+            "input_mode": "dubbing"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "6.00",
+              "per": "60",
+              "dimension": "reference+video"
+            }
+          ],
+          "when": {
+            "input_mode": "video_reference"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "6.00",
+              "per": "60",
+              "dimension": "reference+video"
+            }
+          ],
+          "when": {
+            "input_mode": "audiovisual_reference"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "6.00",
+              "per": "60",
+              "dimension": "reference+video"
+            }
+          ],
+          "when": {
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "1.00",
+              "per": "60",
+              "dimension": "reference"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "doubao-seed-audio-1-5-261128-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-5-260628",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "1080p+video"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "19",
+              "per": "1000000",
+              "dimension": "4k+video"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "77",
+              "per": "1000000",
+              "dimension": "1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "31",
+              "per": "1000000",
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "aliases": [
+        "seedance-2.5",
+        "seedance-2.5-final",
+        "doubao-seedance-2-5-260628-auto",
+        "seedance-2.5-auto",
+        "seedance-2.5-final-auto"
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-5-flash-261115",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-18",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "aliases": [
+        "doubao-seedance-2-5-flash-261115-auto"
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-0-260128",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "31",
+              "per": "1000000",
+              "dimension": "1080p+video"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "16",
+              "per": "1000000",
+              "dimension": "4k+video"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "51",
+              "per": "1000000",
+              "dimension": "1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "26",
+              "per": "1000000",
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "aliases": [
+        "doubao-seedance-2-0-260128-auto"
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-0-fast-260128",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "22",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "22",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "22",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "22",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "37",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "37",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "37",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "37",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "aliases": [
+        "doubao-seedance-2-0-fast-260128-auto"
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-0-mini-260615",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "14",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "14",
+              "per": "1000000",
+              "dimension": "480p+video"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "14",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "14",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "23",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "draft": "true",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "23",
+              "per": "1000000",
+              "dimension": "480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "23",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "23",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "aliases": [
+        "doubao-seedance-2-0-mini-260615-auto"
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-5-5-261028",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "seedream_low_image",
+              "rate": "0.13",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "low"
+            },
+            {
+              "unit": "seedream_high_image",
+              "rate": "0.23",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.05",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 0
+            }
+          ],
+          "when": {
+            "layer_decomposition": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.13",
+              "per": "1",
+              "dimension": "low"
+            },
+            {
+              "unit": "job",
+              "rate": "0.05",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 0
+            }
+          ],
+          "when": {
+            "size": "1.5K"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.23",
+              "per": "1",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.05",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 0
+            }
+          ],
+          "when": {
+            "size": "2K"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.23",
+              "per": "1",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.05",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 0
+            }
+          ],
+          "when": {
+            "size": ""
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "seedream_low_image",
+              "rate": "0.13",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "low"
+            },
+            {
+              "unit": "seedream_high_image",
+              "rate": "0.23",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.05",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 0
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "web_search": "true"
+      },
+      "aliases": [
+        "seedream-5.5",
+        "doubao-seedream-5-5-261028-auto",
+        "seedream-5.5-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-5-0-pro-260628",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "seedream_low_image",
+              "rate": "0.15",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "layers-low"
+            },
+            {
+              "unit": "seedream_high_image",
+              "rate": "0.30",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "layers-high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.02",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 1
+            }
+          ],
+          "when": {
+            "layer_decomposition": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.30",
+              "per": "1",
+              "dimension": "low"
+            },
+            {
+              "unit": "job",
+              "rate": "0.02",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 1
+            }
+          ],
+          "when": {
+            "size": "1.5K"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.60",
+              "per": "1",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.02",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 1
+            }
+          ],
+          "when": {
+            "size": "2K"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.60",
+              "per": "1",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.02",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 1
+            }
+          ],
+          "when": {
+            "size": ""
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "seedream_low_image",
+              "rate": "0.30",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "low"
+            },
+            {
+              "unit": "seedream_high_image",
+              "rate": "0.60",
+              "per": "1",
+              "catalogUnit": "image",
+              "dimension": "high"
+            },
+            {
+              "unit": "job",
+              "rate": "0.02",
+              "per": "1",
+              "catalogUnit": "input_image",
+              "freeImages": 1
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "web_search": "true"
+      },
+      "aliases": [
+        "doubao-seedream-5-0-pro-260628-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-5-0-flash-260915",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.12",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "web_search": "true"
+      },
+      "aliases": [
+        "doubao-seedream-5-0-flash-260915-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-5-0-260128",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.22",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "layer_decomposition": "true"
+      },
+      "aliases": [
+        "doubao-seedream-5-0-260128-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-4-5-251128",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.25",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "layer_decomposition": "true",
+        "web_search": "true"
+      },
+      "aliases": [
+        "doubao-seedream-4-5-251128-auto"
+      ]
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedream-4-0-250828",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.20",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "reject": {
+        "layer_decomposition": "true",
+        "web_search": "true"
+      },
+      "aliases": [
+        "doubao-seedream-4-0-250828-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.50",
+              "per": "1",
+              "dimension": "768P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.20",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "768P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.50",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "768P"
+            }
+          ],
+          "when": {
+            "resolution": "768p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.80",
+              "per": "1",
+              "dimension": "2K"
+            },
+            {
+              "unit": "job",
+              "rate": "0.20",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "2K"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.80",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "2K"
+            }
+          ],
+          "when": {
+            "resolution": "2k"
+          }
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Highspeed",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.26",
+              "per": "1",
+              "dimension": "480P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.20",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "480P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.26",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "480P"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.40",
+              "per": "1",
+              "dimension": "768P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.20",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "768P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.40",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "768P"
+            }
+          ],
+          "when": {
+            "resolution": "768p"
+          }
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Highspeed-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Lite",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.16",
+              "per": "1",
+              "dimension": "480P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.13",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "480P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.16",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "480P"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.26",
+              "per": "1",
+              "dimension": "768P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.13",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "768P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.26",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "768P"
+            }
+          ],
+          "when": {
+            "resolution": "768p"
+          }
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Lite-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Max",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.33",
+              "per": "1",
+              "dimension": "480P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.50",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 2,
+              "dimension": "480P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.37",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "480P"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.50",
+              "per": "1",
+              "dimension": "768P"
+            },
+            {
+              "unit": "job",
+              "rate": "0.50",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 2,
+              "dimension": "768P"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.97",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "768P"
+            }
+          ],
+          "when": {
+            "resolution": "768p"
+          }
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Max-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Regeneration",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.30",
+              "per": "1",
+              "dimension": "2K"
+            },
+            {
+              "unit": "job",
+              "rate": "0.15",
+              "per": "1",
+              "catalogUnit": "extra_image",
+              "freeImages": 5,
+              "dimension": "2K"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.30",
+              "per": "1",
+              "requireVideo": true,
+              "dimension": "2K"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Regeneration-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "speech-2.8-hd",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "3.50",
+              "per": "10000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "speech-2.8-hd-auto"
+      ],
+      "referenceWithoutParams": true,
+      "speechReference": {
+        "unit": "character",
+        "units": 67,
+        "milliseconds": 10000,
+        "reason": "历史缺少字符计量，按已验证音频时长及每秒约 6.7 个计费字符估算"
+      }
+    },
+    {
+      "provider": "minimax",
+      "model": "speech-2.6-hd",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "3.50",
+              "per": "10000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "speech-2.6-hd-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "speech-2.8-turbo",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "2.00",
+              "per": "10000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "speech-2.8-turbo-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "speech-2.6-turbo",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "2.00",
+              "per": "10000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "speech-2.6-turbo-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "music-3.0",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "1",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "music-3.0-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "music-2.6",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "1",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "music-2.6-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "asr-1.0",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "2.5",
+              "per": "3600"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "asr-1.0-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "minimax",
+      "model": "voice-design",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "voice_preview_character",
+              "rate": "2",
+              "per": "10000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "voice-design-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "image-01",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.025",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "image-01-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "image-01-live",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "image",
+              "rate": "0.025",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "image-01-live-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Image",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "15",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "25",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "10",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "hasImage": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "15",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "25",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Image-auto"
+      ]
+    },
+    {
+      "provider": "minimax",
+      "model": "MiniMax-H3-Image-Highspeed",
+      "currency": "CNY",
+      "sourceUrl": "https://platform.minimax.cn/docs/pricing/overview",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "15",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "50",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "20",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "hasImage": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "15",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "50",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "MiniMax-H3-Image-Highspeed-auto"
+      ]
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.6-flare",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.6-flare",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.6-flare-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.6-sunburst",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.6-sunburst",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.6-sunburst-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.5-flare",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.5-flare-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.5-sunburst",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.5-sunburst-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.5-flare-2026-09-08",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.5-flare-2026-09-08-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2.5-sunburst-2026-09-08",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-sunburst",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-2.5-sunburst-2026-09-08-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "note": "；该官方模型页明确声明与 GPT Image 2 费率相同",
+      "aliases": [
+        "gpt-image-2-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-2-2026-04-21",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-2.5-flare",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "30",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "note": "；该官方模型页明确声明与 GPT Image 2 费率相同",
+      "aliases": [
+        "gpt-image-2-2026-04-21-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-1.5",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-1.5",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "32",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-1.5-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "gpt-image-1-mini",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/gpt-image-1-mini",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "8",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "2.5",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "gpt-image-1-mini-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "gpt-image",
+      "model": "chatgpt-image-latest",
+      "currency": "USD",
+      "sourceUrl": "https://developers.openai.com/api/docs/models/chatgpt-image-latest",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_text_token",
+              "rate": "5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "32",
+              "per": "1000000"
+            },
+            {
+              "unit": "input_image_token",
+              "rate": "8",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "chatgpt-image-latest-auto"
+      ],
+      "imageReference": true
+    },
+    {
+      "provider": "fish-audio",
+      "model": "drama-3",
+      "currency": "USD",
+      "sourceUrl": "https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "utf8_byte",
+              "rate": "50",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "drama-3-auto"
+      ],
+      "referenceWithoutParams": true,
+      "speechReference": {
+        "unit": "utf8_byte",
+        "units": 19,
+        "milliseconds": 1000,
+        "reason": "历史缺少字节计量，按已验证音频时长及每秒约 19 个 UTF-8 字节估算"
+      }
+    },
+    {
+      "provider": "fish-audio",
+      "model": "s2.1-pro",
+      "currency": "USD",
+      "sourceUrl": "https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "utf8_byte",
+              "rate": "15",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "s2.1-pro-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "fish-audio",
+      "model": "s2.1-pro-free",
+      "currency": "USD",
+      "sourceUrl": "https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "utf8_byte",
+              "rate": "0",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "s2.1-pro-free-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "fish-audio",
+      "model": "voice-design-1",
+      "currency": "USD",
+      "sourceUrl": "https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0.01",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "voice-design-1-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "fish-audio",
+      "model": "voice-clone",
+      "currency": "USD",
+      "sourceUrl": "https://fish.audio/blog/tts-inference-optimization-s2-pro-free/",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0",
+              "per": "1"
+            }
+          ]
+        }
+      ],
+      "note": "；仅创建音色，不包含后续语音合成",
+      "aliases": [
+        "voice-clone-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "breeze-tts-api",
+      "model": "breeze-tts-2",
+      "currency": "USD",
+      "sourceUrl": "https://docs.breezeblue.ai/concepts/pricing",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "billable_character",
+              "rate": "30",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "breeze-tts-2-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "breeze-tts-api",
+      "model": "breeze-voice-design",
+      "currency": "USD",
+      "sourceUrl": "https://docs.breezeblue.ai/concepts/pricing",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "billable_character",
+              "rate": "30",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "breeze-voice-design-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "breeze-tts-api",
+      "model": "breeze-voice-clone",
+      "currency": "USD",
+      "sourceUrl": "https://docs.breezeblue.ai/concepts/pricing",
+      "checkedAt": "2026-11-17",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "billable_character",
+              "rate": "30",
+              "per": "1000000"
+            }
+          ]
+        }
+      ],
+      "aliases": [
+        "breeze-voice-clone-auto"
+      ],
+      "referenceWithoutParams": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "seed-audio-1.0",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/doubao-voice/billing-instructions?lang=zh",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "1",
+              "per": "60"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "doubao-audio"
+    },
+    {
+      "provider": "minimax",
+      "model": "seed-audio-1.0",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/doubao-voice/billing-instructions?lang=zh",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "1",
+              "per": "60"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "doubao-audio"
+    },
+    {
+      "provider": "doubao-audio",
+      "model": "seed-audio-1.0",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/doubao-voice/billing-instructions?lang=zh",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "1",
+              "per": "60"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "doubao-audio"
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen3-tts-flash",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "0.8",
+              "per": "10000",
+              "dimension": "cn-beijing"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen-audio-3.0-tts-plus",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "1.4",
+              "per": "10000",
+              "dimension": "cn-beijing"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "minimax",
+      "model": "wan3.0-video",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.3",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.3",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.6",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.2",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "minimax",
+      "model": "wan3.0-video-prime",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.45",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.45",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.9",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.8",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.8",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "volcengine",
+      "model": "happywan",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.3",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.3",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.6",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.2",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "wan3.0-video",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.3",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.3",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.6",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.2",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "wan3.0-video-prime",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.45",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.45",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.9",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.8",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.8",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "happywan",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.3",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.3",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.6",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.2",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "happywan-prime",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.45",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.27",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.54",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.8",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.08",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "minimax",
+      "model": "kling-v3-omni-video",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/kling-v3-omni-video-generation",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "std"
+            }
+          ],
+          "when": {
+            "mode": "std",
+            "sound": "on"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "std"
+            }
+          ],
+          "when": {
+            "mode": "std",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "std"
+            }
+          ],
+          "when": {
+            "mode": "std"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "pro"
+            }
+          ],
+          "when": {
+            "mode": "pro",
+            "sound": "on"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "pro"
+            }
+          ],
+          "when": {
+            "mode": "pro",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.8",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "pro"
+            }
+          ],
+          "when": {
+            "mode": "pro"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "3",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "mode": "4k",
+            "sound": "on"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "3",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "mode": "4k",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "3",
+              "per": "1",
+              "dimensionFields": [
+                "sound",
+                "reference_video_count"
+              ],
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "mode": "4k"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "minimax",
+      "model": "elevenlabs-music-v2",
+      "currency": "USD",
+      "sourceUrl": "https://elevenlabs.io/pricing/api",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "0.15",
+              "per": "60"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "elevenlabs"
+    },
+    {
+      "provider": "minimax",
+      "model": "nano_banana_2_flash",
+      "currency": "USD",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "0.5",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.0672",
+              "per": "1",
+              "dimension": "1K"
+            }
+          ],
+          "when": {
+            "resolution": "1k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "0.5",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.1008",
+              "per": "1",
+              "dimension": "2K"
+            }
+          ],
+          "when": {
+            "resolution": "2k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "0.5",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.1512",
+              "per": "1",
+              "dimension": "4K"
+            }
+          ],
+          "when": {
+            "resolution": "4k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "0.5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "60",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "resolution": "auto"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "0.5",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "60",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "resolution": ""
+          }
+        }
+      ],
+      "tariffProvider": "google"
+    },
+    {
+      "provider": "minimax",
+      "model": "nano_banana_2",
+      "currency": "USD",
+      "sourceUrl": "https://ai.google.dev/gemini-api/docs/pricing",
+      "checkedAt": "2026-12-13",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.1344",
+              "per": "1",
+              "dimension": "1K"
+            }
+          ],
+          "when": {
+            "resolution": "1k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.1344",
+              "per": "1",
+              "dimension": "2K"
+            }
+          ],
+          "when": {
+            "resolution": "2k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "image",
+              "rate": "0.24",
+              "per": "1",
+              "dimension": "4K"
+            }
+          ],
+          "when": {
+            "resolution": "4k"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "120",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "resolution": "auto"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "2",
+              "per": "1000000"
+            },
+            {
+              "unit": "output_token",
+              "rate": "120",
+              "per": "1000000"
+            }
+          ],
+          "when": {
+            "resolution": ""
+          }
+        }
+      ],
+      "tariffProvider": "google"
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen-audio-3.1-tts-flash",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-11-30",
+      "supplementary": true,
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "input_token",
+              "rate": "1.5",
+              "per": "1000000",
+              "dimension": "cn-beijing"
+            },
+            {
+              "unit": "output_token",
+              "rate": "12",
+              "per": "1000000",
+              "dimension": "cn-beijing"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "provider": "dashscope",
+      "model": "voice-enrollment",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/voice-design-user-guide",
+      "checkedAt": "2026-11-30",
+      "supplementary": true,
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0",
+              "per": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "provider": "dashscope",
+      "model": "voice-enrollment-clone",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide",
+      "checkedAt": "2026-11-30",
+      "supplementary": true,
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0",
+              "per": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen-voice-enrollment",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-11-30",
+      "supplementary": true,
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0.01",
+              "per": "1"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen-voice-design",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-11-30",
+      "supplementary": true,
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "job",
+              "rate": "0.2",
+              "per": "1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "budgets": {
+    "codex": {
+      "gpt-image-2": "image",
+      "gpt-image-2.5-flare": "image",
+      "gpt-image-2.5-sunburst": "image",
+      "gpt-image-2.6-flare": "image",
+      "gpt-image-2.6-sunburst": "image"
+    },
+    "fish-audio": {
+      "s2.1-pro": "utf8_byte",
+      "s2.1-pro-free": "utf8_byte"
+    },
+    "minimax": {
+      "MiniMax-H3": "video_second",
+      "MiniMax-H3-auto": "video_second"
+    }
+  },
+  "sources": {
+    "dashscope-asr": {
+      "url": "https://help.aliyun.com/zh/model-studio/paraformer-realtime-v2",
+      "acquisition": "automatic"
+    },
+    "gpt-image": {
+      "url": "https://developers.openai.com/api/docs/guides/image-generation",
+      "acquisition": "official_document"
+    },
+    "volcengine": {
+      "url": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "acquisition": "official_document"
+    },
+    "doubao-speech": {
+      "url": "https://docs.volcengine.com/docs/doubao-voice/billing-overview?lang=zh",
+      "acquisition": "official_document"
+    },
+    "doubao-audio": {
+      "url": "https://docs.volcengine.com/docs/doubao-voice/billing-overview?lang=zh",
+      "acquisition": "official_document"
+    },
+    "dashscope": {
+      "url": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "acquisition": "official_document"
+    },
+    "fish-audio": {
+      "url": "https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits",
+      "acquisition": "official_document"
+    },
+    "minimax": {
+      "url": "https://platform.minimax.io/docs/guides/pricing-paygo",
+      "acquisition": "official_document"
+    },
+    "breeze": {
+      "url": "https://docs.breezeblue.ai/concepts/pricing",
+      "acquisition": "official_document"
+    },
+    "breeze-blue": {
+      "url": "https://docs.breezeblue.ai/concepts/pricing",
+      "acquisition": "official_document"
+    },
+    "breezeblue": {
+      "url": "https://docs.breezeblue.ai/concepts/pricing",
+      "acquisition": "official_document"
+    },
+    "breeze-tts-api": {
+      "url": "https://docs.breezeblue.ai/concepts/pricing",
+      "acquisition": "official_document"
+    }
+  },
+  "fallbacks": {
+    "fish-audio": "unconditional",
+    "dashscope": "region/cn-beijing"
+  },
+  "metering": {
+    "volcengine": {
+      "*": {
+        "imageTiers": true,
+        "videoFrameTokens": true
+      },
+      "doubao-seed-audio-1-5-261128": {
+        "imageTiers": true,
+        "videoFrameTokens": true,
+        "audioDurationMS": true
+      }
+    },
+    "dashscope": {
+      "happywan": {
+        "videoDuration": true,
+        "minimumInputIsOutput": false
+      },
+      "happywan-prime": {
+        "videoDuration": true,
+        "minimumInputIsOutput": false
+      },
+      "kling/kling-v4-omni-reference-video-generation": {
+        "videoDuration": true,
+        "minimumInputIsOutput": true
+      },
+      "kling/kling-v4-video-generation": {
+        "videoDuration": true,
+        "minimumInputIsOutput": false
+      }
+    },
+    "dashscope-asr": {
+      "*": {
+        "referenceOnly": true
+      }
+    },
+    "doubao-speech": {
+      "*": {
+        "charactersKey": "text_words"
+      }
+    },
+    "gpt-image": {
+      "*": {
+        "imageTokenUsage": true
+      }
+    },
+    "apimart": {
+      "*": {
+        "usdReceipts": true
+      }
+    }
+  },
+  "tokenReferences": {
+    "openai-codex": {
+      "provider": "openai",
+      "frozenSource": "openai.release"
+    },
+    "agent-deepseek-agent": {
+      "provider": "deepseek",
+      "frozenSource": "openai.release"
+    },
+    "agent-qwen-script-structure": {
+      "provider": "alibaba",
+      "frozenSource": "openai.release"
+    },
+    "minimax-cn": {
+      "provider": "minimax-cn",
+      "noCacheWrite": {
+        "MiniMax-M3.1-Flash": "按已记录的输入、输出和缓存命中计量，采用 MiniMax 中国标准价"
+      }
+    }
+  },
+  "quantities": {
+    "minimax": {
+      "doubleHan": true,
+      "previewCharacters": true,
+      "video": {
+        "*": {
+          "reference": "draft",
+          "fromDraft": true
+        }
+      }
+    },
+    "volcengine": {
+      "variableImageCount": true,
+      "video": {
+        "*": {
+          "fromDraft": true,
+          "draftResolution": "1080p"
+        },
+        "happywan": {
+          "reference": "measured"
+        },
+        "seedance-2.5": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "seedance-2.5-auto": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "seedance-2.5-final": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-5-260628": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-5-flash-261115": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-0-260128": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-0-fast-260128": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-0-mini-260615": {
+          "fromDraft": true,
+          "draftResolution": "1080p",
+          "reference": "draft",
+          "frameTokens": true
+        }
+      }
+    },
+    "dashscope": {
+      "doubleHan": true,
+      "speechXML": true,
+      "video": {
+        "happywan": {
+          "reference": "measured",
+          "duration": "edit-45s"
+        },
+        "happywan-prime": {
+          "reference": "measured",
+          "duration": "edit-45s"
+        },
+        "wan3.0-video": {
+          "reference": "measured"
+        },
+        "wan3.0-video-prime": {
+          "reference": "measured"
+        },
+        "kling/kling-v4-video-generation": {
+          "reference": "measured"
+        },
+        "kling/kling-v4-omni-reference-video-generation": {
+          "reference": "measured",
+          "subject": {
+            "list": "element_list",
+            "id": "element_id",
+            "value": "173",
+            "maxMs": 30000
+          }
+        }
+      }
+    },
+    "apimart": {
+      "video": {
+        "kling-v2-6-motion-control": {
+          "reference": "output"
+        },
+        "kling-v3-motion-control": {
+          "reference": "output"
+        },
+        "grok-imagine-video-edit": {
+          "reference": "output"
+        },
+        "wan2.7-videoedit": {
+          "reference": "output-if-unknown"
+        },
+        "apimart-zoe": {
+          "duration": "auto-30s",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "apimart-zoe-frames": {
+          "duration": "auto-30s",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "apimart-zoe-draft": {
+          "duration": "auto-30s",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "apimart-zoe-draft-frames": {
+          "duration": "auto-30s",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "seedance-2.5": {
+          "duration": "auto-30s"
+        },
+        "seedance-2.5-frames": {
+          "duration": "auto-30s"
+        },
+        "seedance-2.5-extend": {
+          "duration": "auto-30s"
+        },
+        "seedance-2.5-draft": {
+          "duration": "auto-30s",
+          "reference": "capped-30s",
+          "fromDraft": true
+        },
+        "seedance-2.5-draft-frames": {
+          "duration": "auto-30s",
+          "reference": "capped-30s",
+          "fromDraft": true
+        },
+        "seedance-2-5-flash": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-5-flash-frames": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-5-flash-extend": {
+          "duration": "auto-30s"
+        },
+        "apimart-zoe-edit": {
+          "duration": "fixed-30s",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "seedance-2.5-edit": {
+          "duration": "fixed-30s"
+        },
+        "seedance-2-5-flash-edit": {
+          "duration": "fixed-30s"
+        },
+        "apimart-zoe-final": {
+          "continuation": "two-thirds",
+          "reference": "two-thirds",
+          "fromDraft": true
+        },
+        "seedance-2.5-final-1080p": {
+          "continuation": "draft-frame-tokens"
+        }
+      }
+    },
+    "breeze-tts-api": {
+      "weightedUnits": {
+        "breeze-tts-2": "prompt",
+        "breeze-voice-design": "preview_text"
+      }
+    }
+  }
+}

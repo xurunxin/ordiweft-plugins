@@ -15,7 +15,7 @@ for(let i=0;i<args.length;i+=2){
 }
 const example=options['--example'];
 const extraSources={
- 'codex-image':['payload.go','response.go','main_test.go'],
+ 'codex-image':['payload.go','response.go','main_test.go','prompt_test.go'],
  'gpt-image':['payload.go','response.go','response_test.go'],
  indextts:[],
  'doubao-audio':[],

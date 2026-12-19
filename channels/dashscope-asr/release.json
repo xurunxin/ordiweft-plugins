@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "packageId": "ordiweft-migrations/dashscope-asr",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "runtime": "data",
+  "hostProtocol": 1,
+  "contributions": [
+    {
+      "id": "speech-stream",
+      "kind": "content"
+    }
+  ],
+  "requirements": [],
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11357,
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 90,
+      "sha256": "8a8f17f21de0d3612fce7b15c5a9f48011688583e2a6075059dce483e9a679b2"
+    },
+    {
+      "path": "speech-stream.json",
+      "bytes": 1414,
+      "sha256": "9726b25bb088a36d44e92b0ca51ab379afe1ce62c00d1ca496f2735f51779839"
+    }
+  ]
+}
