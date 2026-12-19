@@ -23,6 +23,19 @@ func NewController(client *Client) *Controller {
 // rather than relying on the host's synchronous execution timeout.
 func (c *Controller) WaitsForUpstream() bool { return true }
 
+func (c *Controller) Profile() plugincontrol.ProviderProfile {
+	return plugincontrol.ProviderProfile{
+		IndependentCredits:      true,
+		CreditUnit:              "tapies",
+		CreditCurrencies:        []string{"POINT", "TAPNOW_POINT", "tapies"},
+		CreditOriginalCurrency:  "TAPNOW_POINT",
+		CreditReason:            "TapNow 渠道积分",
+		CreditReferenceCurrency: "USD",
+		CreditUnitsPerReference: "100",
+		NoAPIAuditRoute:         true,
+	}
+}
+
 func (c *Controller) Routes() []plugincontrol.Route {
 	return []plugincontrol.Route{
 		{Name: "status", Method: http.MethodGet, Prefix: "providers", Path: ""},

@@ -11,6 +11,20 @@ import (
 var _ plugincontrol.WalletQuote = (*Controller)(nil)
 var _ plugincontrol.DynamicCatalog = (*Controller)(nil)
 
+func (c *Controller) Profile() plugincontrol.ProviderProfile {
+	return plugincontrol.ProviderProfile{
+		IndependentCredits:      true,
+		CreditUnit:              "tapies",
+		CreditCurrencies:        []string{"POINT", "TAPNOW_POINT", "tapies"},
+		CreditOriginalCurrency:  "TAPNOW_POINT",
+		CreditReason:            "TapNow 渠道积分",
+		CreditReferenceCurrency: "USD",
+		CreditUnitsPerReference: "100",
+		RequiresWalletQuote:     true,
+		NoAPIAuditRoute:         true,
+	}
+}
+
 func (c *Controller) Quote(ctx context.Context, req plugincontrol.QuoteRequest, host plugincontrol.Host) (plugincontrol.QuoteResult, error) {
 	result := plugincontrol.QuoteResult{Supported: true}
 	if c.Client == nil {
