@@ -3,6 +3,7 @@ package apimart140
 import (
 	"context"
 	"encoding/json"
+	receipt "github.com/xurunxin/ordiweft-plugins/native/apimart-status/receipts"
 	"io"
 	"os/exec"
 	"time"
@@ -15,8 +16,8 @@ func ReadCredits(ctx context.Context, provider, digest, executable, dir, key str
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Second)
 	defer cancel()
 	switch provider {
-	case "apimart":
-		if digest != apimartRelease142 && digest != apimartRelease150 && digest != apimartRelease151 {
+	case receipt.Provider:
+		if !receipt.BalanceSupported(digest) {
 			return 0, false
 		}
 		cmd := exec.CommandContext(ctx, executable, "balance")

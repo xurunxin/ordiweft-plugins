@@ -40,3 +40,14 @@ func ReviewedDigest(profile, version string) string {
 		return ""
 	}
 }
+
+func Recognizes(provider, release, model string) bool {
+	if release != apimartRelease151 && release != apimartRelease150 && (model == "suno-tags" || model == "suno-lyrics") {
+		return false
+	}
+	return provider == "apimart" && (release == apimartRelease140 || release == apimartRelease142 || release == apimartRelease150 || release == apimartRelease151) && Capability(model) != ""
+}
+
+func BalanceSupported(digest string) bool {
+	return digest == apimartRelease142 || digest == apimartRelease150 || digest == apimartRelease151
+}

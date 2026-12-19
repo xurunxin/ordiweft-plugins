@@ -3,7 +3,7 @@ module github.com/xurunxin/ordiweft-plugins/native/model-pricing
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hde575d5de1634137a073ecc5
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hc9dfccfe6c0b725b185645f9
 	gitea.nkit.top/xurx/Ordiweft/pkg/gptimage v0.0.0-platform.h952f5b2ce9a80072e6b0ec3e
 )
 

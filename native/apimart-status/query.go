@@ -3,6 +3,7 @@ package apimart140
 import (
 	"context"
 	"errors"
+	receipt "github.com/xurunxin/ordiweft-plugins/native/apimart-status/receipts"
 	"io"
 	"os/exec"
 	"time"
@@ -12,24 +13,13 @@ import (
 
 var errStatus = errors.New("original task status unavailable")
 
-func SupportsTaskStatus(provider, release, model string) bool {
-	if release != apimartRelease151 && release != apimartRelease150 && (model == "suno-tags" || model == "suno-lyrics") {
-		return false
-	}
-	return provider == "apimart" && (release == apimartRelease140 || release == apimartRelease142 || release == apimartRelease150 || release == apimartRelease151) && Capability(model) != ""
-}
-
-func OriginalTickets(model string, metadata []byte) []string {
-	return Tickets(model, metadata)
-}
-
 // The only executable operation is the pinned release's read-only status CLI.
 // Route and authentication are selected by that binary, never by a saved URL.
 func ReadTaskStatus(ctx context.Context, executable, dir, provider string, release, model, capability string, metadata []byte, options map[string]any, secrets map[string]string) (aigc.Result, string, error) {
-	if !SupportsTaskStatus(provider, release, model) || Capability(model) != capability || secrets["API_KEY"] == "" {
+	if !receipt.Recognizes(provider, release, model) || receipt.Capability(model) != capability || secrets["API_KEY"] == "" {
 		return aigc.Result{}, "", errStatus
 	}
-	return Resolve(model, metadata, options, func(ticket string) ([]byte, error) {
+	return receipt.Resolve(model, metadata, options, func(ticket string) ([]byte, error) {
 		ctx, cancel := context.WithTimeout(ctx, 25*time.Second)
 		defer cancel()
 		cmd := exec.CommandContext(ctx, executable, "status", model, ticket)

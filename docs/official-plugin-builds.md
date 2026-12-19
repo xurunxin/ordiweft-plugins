@@ -184,7 +184,7 @@ MiniMax 2.2.8 要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模�
 
 变更[公开计价适配器](../native/model-pricing/README.md)时，同步核对宿主 `pkg/pluginpricing` 与[旧回执规则](../native/receipt-rules/audit.go)。配对测试覆盖画布预览、Agent 预算、管理员只读查询、无价路由及冻结账单。预览假设和候选单价均不能直接授权扣费。
 
-[配套构建](../native/controllers.md)使用 14 个独立原生模块和一个公开平台 SDK。部署入口按[资源摘要清单](../native/deployment/README.md)复制运行时文件。宿主以 go.mod、go.sum 和 deploy/provider-modules.json 固定版本。每次改变 SDK、适配器或者内嵌数据后都要重新生成依赖锁并审查差异。未更改的历史插件包保持原字节。
+[配套构建](../native/controllers.md)使用 15 个独立原生模块和一个公开平台 SDK。部署入口按[资源摘要清单](../native/deployment/README.md)复制运行时文件。宿主以 go.mod、go.sum 和 deploy/provider-modules.json 固定版本。每次改变 SDK、适配器或者内嵌数据后都要重新生成依赖锁并审查差异。未更改的历史插件包保持原字节。
 
 在宿主目录用下列命令复核。首次重建需要已核验的第三方 Go 模块缓存，原生依赖可从两仓源码完全重建。Go 不读取开发工作区。下列示例是原始命令，在 Windows 插件工作树使用 PowerShell 7 无配置模式及 RTK 代理。
 
