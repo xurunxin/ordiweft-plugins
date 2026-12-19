@@ -8,7 +8,8 @@ import (
 )
 
 // ModelGenerationMode groups distinct execution models into one model picker
-// entry. Each mode keeps its own model ID, schema, pricing and admission rules.
+// entry and one managed model. Each mode keeps its own model ID, schema,
+// pricing and admission rules; Family is the shared management identity.
 type ModelGenerationMode struct {
 	Family         string     `json:"family"`
 	FamilyLabel    string     `json:"familyLabel"`

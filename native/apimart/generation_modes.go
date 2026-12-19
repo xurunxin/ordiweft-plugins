@@ -19,6 +19,9 @@ type modePresentation struct {
 	MediaImagesMin int    `json:"mediaImagesMin,omitempty"`
 }
 
+// applyGenerationModes assigns one family key to every execution mode of the
+// same upstream model. Hosts use Family as the management model identity and
+// collapse duplicate family entries in model lists; each mode keeps its own ID.
 func applyGenerationModes(catalog []modelSpec) {
 	type familyKey struct{ capability, upstream string }
 	groups := map[familyKey][]int{}
