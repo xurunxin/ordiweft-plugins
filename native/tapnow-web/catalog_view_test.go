@@ -28,4 +28,8 @@ func TestCatalogViewRendersLabelsFactsAndRefreshAction(t *testing.T) {
 	if !found {
 		t.Fatal("baseline catalog missing rendered text_to_image mode")
 	}
+	labels := catalogLabels()
+	if labels.Modes["text_to_image"] != "文生图" || labels.Fields["imageSize"] == "" {
+		t.Fatalf("catalog labels = %+v", labels)
+	}
 }

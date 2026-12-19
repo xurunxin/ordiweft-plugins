@@ -84,9 +84,9 @@ func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req p
 		switch route.Name {
 		case "status":
 			if !req.Actor.Admin {
-				return plugincontrol.Response{Status: 200, Body: map[string]any{"available": false, "catalog": Baseline()}}, nil
+				return plugincontrol.Response{Status: 200, Body: map[string]any{"available": false, "catalog": Baseline(), "labels": catalogLabels()}}, nil
 			}
-			return plugincontrol.Response{Status: 200, Body: Status{Reason: "TapNow Web not configured", Catalog: Baseline()}}, nil
+			return plugincontrol.Response{Status: 200, Body: Status{Reason: "TapNow Web not configured", Catalog: Baseline(), Labels: catalogLabels()}}, nil
 		case "account_view":
 			return plugincontrol.Response{Status: 200, Body: renderAccountView(AuthStatus{}, req.PublicOrigin)}, nil
 		case "catalog_view":
@@ -113,7 +113,7 @@ func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req p
 	case "status":
 		if !req.Actor.Admin {
 			status := c.Client.Status()
-			return plugincontrol.Response{Status: 200, Body: map[string]any{"available": status.Connected, "catalog": status.Catalog}}, nil
+			return plugincontrol.Response{Status: 200, Body: map[string]any{"available": status.Connected, "catalog": status.Catalog, "labels": status.Labels}}, nil
 		}
 		return plugincontrol.Response{Status: 200, Body: c.Client.Status()}, nil
 	case "probe":

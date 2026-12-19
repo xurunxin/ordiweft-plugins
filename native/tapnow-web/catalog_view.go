@@ -50,6 +50,25 @@ var webFieldNames = map[string]string{
 	"frame_duration_ms":     "每帧时长（毫秒）",
 }
 
+// CatalogLabels exposes the provider-owned display labels for dynamic catalog
+// fields and modes through the generic status payload.
+type CatalogLabels struct {
+	Modes  map[string]string `json:"modes"`
+	Fields map[string]string `json:"fields"`
+}
+
+func catalogLabels() CatalogLabels {
+	modes := make(map[string]string, len(webModeNames))
+	for key, value := range webModeNames {
+		modes[key] = value
+	}
+	fields := make(map[string]string, len(webFieldNames))
+	for key, value := range webFieldNames {
+		fields[key] = value
+	}
+	return CatalogLabels{Modes: modes, Fields: fields}
+}
+
 func webFieldName(key string) string {
 	if label := webFieldNames[key]; label != "" {
 		return label
