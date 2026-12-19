@@ -26,7 +26,7 @@ func (c *Controller) ResolveDraftSource(ctx context.Context, req plugincontrol.D
 	if c.Client == nil || len(req.Origin) == 0 {
 		return plugincontrol.DraftSourceResult{}, false, nil
 	}
-	var m store.TapNowDraftMedia
+	var m store.ProviderDraftMedia
 	if json.Unmarshal(req.Origin, &m) != nil {
 		return plugincontrol.DraftSourceResult{}, true, plugincontrol.Err(409, "draft_source_unavailable", "original draft source receipt is invalid")
 	}

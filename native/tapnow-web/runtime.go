@@ -63,9 +63,19 @@ type runtimeResult struct {
 	Images          []runtimeImageOut `json:"images"`
 }
 
+type draftTarget struct {
+	SourceModel string         `json:"sourceModel,omitempty"`
+	FinalModel  string         `json:"finalModel,omitempty"`
+	FinalMode   string         `json:"finalMode,omitempty"`
+	Parameter   string         `json:"parameter,omitempty"`
+	ReleaseID   string         `json:"releaseId,omitempty"`
+	Defaults    map[string]any `json:"defaults,omitempty"`
+}
+
 type privateWebReceipt struct {
 	runtimeResult
-	DraftFiles []string `json:"draftFiles,omitempty"`
+	DraftFiles  []string     `json:"draftFiles,omitempty"`
+	DraftTarget *draftTarget `json:"draftTarget,omitempty"`
 }
 
 func (c *Controller) Manifest() (json.RawMessage, error) {
@@ -327,7 +337,7 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 			out.PromptBlocks = receipt.PromptBlocks
 		}
 	}
-	draftOutput := p.Model == canvas.TapNowDraftModel
+	draftOutput := p.Model == DraftModel
 	for _, m := range media {
 		limit := manager.MaxBytes
 		if m.Kind == "video" {
@@ -402,14 +412,18 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 			host.Broadcast(cid, "canvas", map[string]any{"rev": res.Canvas.Rev, "by": "provider-result", "at": res.Canvas.UpdatedAt.UnixMilli(), "merged": false})
 		}
 	}
-	if err := persistResult(ctx, st, job.ID, owner, out, draftFiles); err != nil {
+	var target *draftTarget
+	if draftOutput {
+		target = &draftTarget{SourceModel: p.Model, FinalModel: FinalModel, FinalMode: FinalMode, Parameter: "sourceJob", ReleaseID: DraftRelease, Defaults: map[string]any{"resolution": "1080p"}}
+	}
+	if err := persistResult(ctx, st, job.ID, owner, out, draftFiles, target); err != nil {
 		return out, err
 	}
 	return out, nil
 }
 
-func persistResult(ctx context.Context, st *store.Store, id, owner string, out runtimeResult, draftFiles []string) error {
-	raw, err := json.Marshal(privateWebReceipt{runtimeResult: out, DraftFiles: draftFiles})
+func persistResult(ctx context.Context, st *store.Store, id, owner string, out runtimeResult, draftFiles []string, target *draftTarget) error {
+	raw, err := json.Marshal(privateWebReceipt{runtimeResult: out, DraftFiles: draftFiles, DraftTarget: target})
 	if err != nil {
 		return err
 	}

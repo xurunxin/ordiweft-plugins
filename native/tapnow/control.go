@@ -19,6 +19,10 @@ func NewController(client *Client) *Controller {
 	return &Controller{Client: client}
 }
 
+// WaitsForUpstream declares that the provider polls a durable remote task
+// rather than relying on the host's synchronous execution timeout.
+func (c *Controller) WaitsForUpstream() bool { return true }
+
 func (c *Controller) Routes() []plugincontrol.Route {
 	return []plugincontrol.Route{
 		{Name: "status", Method: http.MethodGet, Prefix: "providers", Path: ""},

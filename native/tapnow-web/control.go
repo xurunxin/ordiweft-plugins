@@ -323,7 +323,7 @@ type requestPayload struct {
 }
 
 func (p requestPayload) draftFinal() bool {
-	return p.Provider == "tapnow-web" && p.Model == canvas.TapNowFinalModel
+	return p.Provider == "tapnow-web" && p.Model == FinalModel
 }
 
 func (p requestPayload) webRequest() Request {
@@ -733,7 +733,7 @@ func bindDraft(ctx context.Context, st *store.Store, provider *Client, c store.C
 			continue
 		}
 		if n.Draft.Provider != "tapnow-web" || n.Draft.FinalModel != p.Model || n.Draft.JobID != job ||
-			n.Draft.VersionID == "" || n.Draft.ReleaseID != canvas.TapNowDraftRelease || n.Draft.CommandID == "" {
+			n.Draft.VersionID == "" || n.Draft.ReleaseID != DraftRelease || n.Draft.CommandID == "" {
 			break
 		}
 		cmd, err := st.GetPluginNodeUpdateCommand(ctx, c.ID, n.Draft.CommandID, who)
@@ -758,12 +758,12 @@ func bindDraft(ctx context.Context, st *store.Store, provider *Client, c store.C
 }
 
 func resolveDraft(ctx context.Context, provider *Client, canvasID string, who store.Identity, source store.VideoDraftOrigin) (*DraftContinuation, error) {
-	if provider == nil || source.TapNow == nil {
+	if provider == nil || source.ProviderData == nil {
 		return nil, store.ErrNotFound
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
-	m := source.TapNow
+	m := source.ProviderData
 	var ticket Ticket
 	if json.Unmarshal(m.Ticket, &ticket) != nil {
 		return nil, store.ErrNotFound
