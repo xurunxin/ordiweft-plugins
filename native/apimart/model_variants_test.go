@@ -31,6 +31,29 @@ func TestGenerationModesShareOneManagementFamily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Check the whole public catalog, including future additions without a fixture.
+	type familyKey struct{ capability, upstream string }
+	groups := map[familyKey][]string{}
+	for id, spec := range p.models {
+		if spec.Model.Hidden || spec.Model.TaskContinuation != nil {
+			continue
+		}
+		key := familyKey{spec.Model.Capability, spec.Upstream}
+		groups[key] = append(groups[key], id)
+	}
+	for key, ids := range groups {
+		if len(ids) < 2 {
+			continue
+		}
+		label := ""
+		for _, id := range ids {
+			mode := p.models[id].Model.GenerationMode
+			if mode == nil || mode.Family != key.upstream || mode.FamilyLabel == "" || label != "" && mode.FamilyLabel != label {
+				t.Fatalf("inconsistent family for %s: %+v", id, mode)
+			}
+			label = mode.FamilyLabel
+		}
+	}
 	for _, ids := range [][]string{
 		{"magi-2", "magi-2-frames", "magi-2-reference"},
 		{"seedance-2.5", "seedance-2.5-frames", "seedance-2.5-edit", "seedance-2.5-extend", "seedance-2.5-draft", "seedance-2.5-draft-frames"},
