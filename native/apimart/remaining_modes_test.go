@@ -15,6 +15,7 @@ import (
 
 func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 	image := aigc.Input{Kind: "image", URL: "https://example.com/actor.png"}
+	firstFrame := aigc.Input{Kind: "image", Role: "first_frame", URL: image.URL}
 	lastFrame := aigc.Input{Kind: "image", Role: "last_frame", URL: "https://example.com/last.png"}
 	video := aigc.Input{Kind: "video", URL: "https://example.com/motion.mp4"}
 	audio := aigc.Input{Kind: "audio", URL: "https://example.com/beat.wav"}
@@ -67,6 +68,12 @@ func TestDocumentedWireFieldsForRemainingModes(t *testing.T) {
 			rejection: "PixVerse V6 transition requires both first and last frames"},
 		{name: "PixVerse bound task accepts new prompt", model: "pixverse-v6-extend", prompt: "The paper boat approaches the shore", ticket: true,
 			want: map[string]any{"extend_from_task_id": "task_original", "prompt": "The paper boat approaches the shore"}, skip: []string{"video_urls", "image_urls"}},
+		{name: "Omni single frame", model: "gemini-omni-1.2-flash-frames", inputs: []aigc.Input{firstFrame}, params: map[string]any{"duration": 15}, want: map[string]any{"first_frame_image": image.URL, "duration": float64(15)}, skip: []string{"image_urls", "last_frame_image"}},
+		{name: "Ext single frame", model: "gemini-omni-1.2-flash-ext-frames", inputs: []aigc.Input{firstFrame}, params: map[string]any{"duration": 15}, want: map[string]any{"first_frame_image": image.URL, "duration": float64(15)}, skip: []string{"image_urls", "last_frame_image"}},
+		{name: "Ext single reference", model: "gemini-omni-1.2-flash-ext", inputs: []aigc.Input{image}, want: map[string]any{"image_urls": []any{image.URL}}, skip: []string{"first_frame_image", "omni_reference_task_type"}},
+		{name: "Ext two frames", model: "gemini-omni-1.2-flash-ext-frames", inputs: []aigc.Input{firstFrame, lastFrame}, params: map[string]any{"duration": 10}, want: map[string]any{"first_frame_image": image.URL, "last_frame_image": lastFrame.URL}},
+		{name: "Ext two frames too long", model: "gemini-omni-1.2-flash-ext-frames", inputs: []aigc.Input{firstFrame, lastFrame}, params: map[string]any{"duration": 11}, rejection: "Gemini Omni 1.2 first and last frames support at most 10 seconds"},
+		{name: "Omni two frames too long", model: "gemini-omni-1.2-flash-frames", inputs: []aigc.Input{firstFrame, lastFrame}, params: map[string]any{"duration": 15}, rejection: "Gemini Omni 1.2 first and last frames support at most 10 seconds"},
 		{name: "Gemini 1.1 uses the metadata task", model: "gemini-omni-1.1-flash-task-extend", prompt: "Add snowfall", ticket: true,
 			want: map[string]any{"metadata": map[string]any{"task": "extend"}, "extend_from_task_id": "task_original"},
 			skip: []string{"omni_reference_task_type", "duration"}},

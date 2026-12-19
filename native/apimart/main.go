@@ -20,7 +20,7 @@ import (
 
 const (
 	provider = "apimart"
-	version  = "1.5.0"
+	version  = "1.5.1"
 	secret   = "API_KEY"
 	api      = "https://api.apimart.ai"
 )
@@ -256,6 +256,12 @@ func (p *plugin) prepare(request aigc.Request) (modelSpec, map[string]any, []att
 			body["omni_reference_task_type"] = "reference"
 		case "wan3.0-video", "wan3.0-video-prime", "Omni-Flash-Ext":
 			body["generation_type"] = "reference"
+		}
+	}
+	switch spec.Model.ID {
+	case "gemini-omni-1.2-flash-frames", "gemini-omni-1.2-flash-ext-frames":
+		if duration, ok := body["duration"].(float64); ok && len(files) == 2 && duration > 10 {
+			return spec, nil, nil, errors.New("Gemini Omni 1.2 first and last frames support at most 10 seconds")
 		}
 	}
 	if spec.Model.ID == "kling-v4-reference" && len(files) > 15 {
