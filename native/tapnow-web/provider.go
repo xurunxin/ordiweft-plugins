@@ -101,7 +101,7 @@ func (c *Controller) DynamicAccountingModels() []plugincontrol.DynamicAccounting
 		}
 		out = append(out, plugincontrol.DynamicAccountingModel{
 			ID: m.ID, Name: m.Name, Hidden: m.Hidden, Available: status.Connected,
-			Kind: "tapnow", Acquisition: "quote_and_invoice",
+			Kind: "credits", Acquisition: "quote_and_invoice",
 		})
 	}
 	return out

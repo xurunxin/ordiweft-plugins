@@ -80,3 +80,16 @@ func TestUsageViewRendersCardsGroupsTableAndPagination(t *testing.T) {
 		t.Fatalf("empty usage view = %+v", empty)
 	}
 }
+
+func TestDynamicAccountingModelsUseGenericKind(t *testing.T) {
+	controller := NewController(New("", "", "", t.TempDir(), ""))
+	models := controller.DynamicAccountingModels()
+	if len(models) == 0 {
+		t.Fatal("missing baseline accounting models")
+	}
+	for _, model := range models {
+		if model.Kind != "credits" || model.Acquisition != "quote_and_invoice" {
+			t.Fatalf("accounting model = %+v", model)
+		}
+	}
+}
