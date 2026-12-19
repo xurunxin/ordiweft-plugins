@@ -1,2 +1,10 @@
 Ordiweft offline canvas migration utility
 Copyright 2026 Ordiweft contributors
+
+Model brand assets were transferred unchanged from the Ordiweft web application.
+Lobe Icons are distributed under the MIT license in model-brands/LICENSE.
+See model-brands/README.md for source revisions and the exceptions fetched
+from official websites. The inline OpenAI mark in modelIcons.ts is from
+Simple Icons. All brands and trademarks belong to their respective owners.
+The existing model-catalog-icons.json and legacy credit mark are retained
+for use with previously configured catalogs.

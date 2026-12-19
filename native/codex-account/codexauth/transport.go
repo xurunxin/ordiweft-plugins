@@ -24,6 +24,7 @@ func Policy() contract.ManagedAccountPolicy {
 			},
 		},
 		DirectoryProvider: "openai", Consumer: "codex-images",
+		ProfileModes: []string{"dedicated", "existing"}, Broker: imageBroker{},
 		SetupHint: "服务器操作者可通过 -codex-managed-login 启用官方登录。复用已有登录还需设置 -codex-allow-reuse-login 和 -codex-home，Windows 需配置 -codex-binary。",
 	}
 }

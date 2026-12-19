@@ -1,6 +1,6 @@
 # 媒体费率与渠道报价
 
-[media-tariffs.json](media-tariffs.json) 是升级用的已知费率快照。来源和最后核查日随每项费率保存，文件中的日期不代表本轮重新核价。
+[media-tariffs.json](../native/receipt-rules/media-tariffs.json) 是升级用的已知费率快照。来源和最后核查日随每项费率保存，文件中的日期不代表本轮重新核价。
 
 ## 部署与回滚
 

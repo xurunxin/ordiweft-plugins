@@ -1,0 +1,113 @@
+{
+  "searchConnectors": [
+    {
+      "id": "deepseek-search",
+      "kind": "deepseek",
+      "provider": "DeepSeek",
+      "keyEnv": "DEEPSEEK_API_KEY"
+    }
+  ],
+  "legacyLocalImageRecovery": ["gpt-image"],
+  "creditKinds": [
+    "tapnow"
+  ],
+  "creditUnits": {
+    "TAPNOW_POINT": "TapNow 积分",
+    "tapies": "Tapies",
+    "MINIMAX_CREDIT": "MiniMax 积分",
+    "JIMENG_CREDIT": "即梦积分"
+  },
+  "legacyQuoteUnits": {
+    "tapies": "TapNow 积分",
+    "JIMENG_CREDIT": "历史即梦积分",
+    "MINIMAX_CREDIT": "历史 MiniMax 积分"
+  },
+  "subscriptions": [
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT",
+      "usageURL": "https://chatgpt.com/settings/usage"
+    },
+    {
+      "id": "opencode-go",
+      "name": "OpenCode Go"
+    },
+    {
+      "id": "minimax-cn",
+      "name": "MiniMax"
+    },
+    {
+      "id": "minimax",
+      "name": "MiniMax"
+    }
+  ],
+  "directory": {
+    "compatible": "openai-compatible",
+    "legacyLoginQuery": "openai",
+    "refresh": [
+      "openai"
+    ],
+    "planRefresh": [
+      "opencode-go",
+      "minimax-cn",
+      "openai"
+    ],
+    "hints": [
+      {
+        "id": "opencode-go",
+        "note": "使用已订阅 Go 的 OpenCode 工作区 API Key（例如环境变量 OPENCODE_API_KEY）。获取供应商模型只查询公开目录，无法验证订阅或剩余额度。若在 OpenCode 开启超额付费，超限后可能扣除余额。"
+      }
+    ],
+    "videoBlock": {
+      "providers": [
+        "minimax",
+        "minimax-cn"
+      ],
+      "models": [
+        "MiniMax-M3",
+        "MiniMax-M3.1-Flash",
+        "MiniMax-M4",
+        "MiniMax-M4-Highspeed"
+      ],
+      "protocol": "anthropic-messages",
+      "label": "使用 MiniMax 视频输入",
+      "note": "小梭可发送所选时段的无声 MP4。MiniMax 按每秒 2 帧采样。关闭后使用带时间戳的截图。"
+    },
+    "videoRead": {
+      "providers": [
+        "openai"
+      ],
+      "models": [
+        "gpt-6.3-astra"
+      ],
+      "protocol": "openai-responses",
+      "label": "使用 Astra 视频理解工具",
+      "note": "需 OpenAI 项目支持 video_read。视频原件保留在本地，Astra 可回看时间戳画面与原声。每次读取及回放均可能产生输入费用。关闭后使用抽帧与音频片段。"
+    },
+    "oauthOrigins": [
+      "https://auth.openai.com"
+    ]
+  },
+  "channelLimits": [
+    {
+      "id": "volcengine",
+      "capability": "image.generate",
+      "requiredValues": [
+        "api",
+        "cli"
+      ]
+    }
+  ],
+  "originalRecovery": [
+    {
+      "provider": "volcengine",
+      "channel": "video.generate",
+      "readonly": "image.generate"
+    }
+  ],
+  "workflowImport": {
+    "id": "comfyui",
+    "label": "ComfyUI",
+    "credentialHint": "COMFYUI_…"
+  }
+}

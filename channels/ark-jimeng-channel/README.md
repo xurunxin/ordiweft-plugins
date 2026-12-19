@@ -98,4 +98,4 @@ Seedance 2.5 实际收费使用官方generate-video --model Seedance_2.5_draft -
 
 ### 管理端账号显示
 
-新版本可按[渠道账号展示声明](../../docs/official-plugin-builds.md#渠道账号展示声明)将[本渠道样例](../../deploy/channel-accounts.json)中的 `volcengine` 对象写入 `release.json` 顶层 `channelAccounts`。只填写用途和显示文字，凭据继续保存在渠道侧。
+新版本可按[渠道账号展示声明](../../docs/official-plugin-builds.md#渠道账号展示声明)将[本渠道样例](../../native/receipt-rules/channel-accounts.json)中的 `volcengine` 对象写入 `release.json` 顶层 `channelAccounts`。只填写用途和显示文字，凭据继续保存在渠道侧。

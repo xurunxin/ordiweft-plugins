@@ -2,7 +2,7 @@
 
 ## 选择已审模型指南
 
-[agent-media-guides.json](agent-media-guides.json) 提供一份可审查的完整清单，按渠道和模型执行 ID 精确匹配。管理员核对目标宿主已经安装的产品技能目录，选取部署需要的条目，写入部署配置并调整 revision。保留既有 routes 与 disabled 配置。示例如下。
+[agent-media-guides.json](../native/receipt-rules/agent-media-guides.json) 提供一份可审查的完整清单，按渠道和模型执行 ID 精确匹配。管理员核对目标宿主已经安装的产品技能目录，选取部署需要的条目，写入部署配置并调整 revision。保留既有 routes 与 disabled 配置。示例如下。
 
 ```yaml
 plugin_platform:

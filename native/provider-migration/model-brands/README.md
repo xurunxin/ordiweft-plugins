@@ -1,0 +1,41 @@
+# 模型品牌标识
+
+静态 SVG 来自 [Lobe Icons](https://github.com/lobehub/lobe-icons)，固定提交 ea434b96e75813517b377825e01c0df61dee8836，遵循随附 MIT 许可。品牌商标归各自所有者。图标随应用本地打包，不产生运行时第三方请求。
+
+- openai.svg: a595df6b423920c67a7f8f73c063e4bfb72d415948097b6cac063a2366bb5186
+- claude.svg: 365a70a7eb3956d9b9a96086058ebe04e1dbd8e291a756ad964e8a283fbd6d38
+- gemini.svg: 87d5b3c4be75a66f54c1936482a263df68185545b741129badd1b7c2449c18d3
+- deepseek.svg: 8f9443e351b6dacce71871790201b799d92e8bf96a45ef79aeb5e9bf4db423e2
+- kimi.svg: ed08131b46acf70e6e2144eceb775e74098b58ea65fa21eaee04be7b05cfe63b
+- qwen.svg: b2c16efc3bd32b88a941842d41222e1e1e0e40441222218b725afc0aef6d9a36
+- minimax.svg: bb96e2005081494716de6af5fd030701ae551ee68393ad61b325c07325607848
+- zhipu.svg: d4c3fe5ff92820b2ae5e3ddaaa30e6fc622cb746b75baad97f4bb2428fa25c5d
+- doubao.svg: cbda61929dbe7263a969d34ca8a022226d45d20fddfe333c1608abcb52de7b52
+- grok.svg: 9175fc90c22655160231976c849f25a03b888d7cc0e04c5f1b987b659bb07c95
+- mistral.svg: a06cfa54e7deff7f7544175b006b7f8a03fbc5624c44f7d553a44d07ea96e629
+- meta.svg: 805ef9a35305393eb5a89be46b0708c9b119b3308ca44aaedd1457ff04857060
+- alibabacloud.svg: 7a62c43622e764c416b9069a8ce505d2560f4b4bcf71ed46bbc32d7259416c56
+- bfl.svg: c08f545c77c40f2447fb91d75f78db81dc2aeebb7291bb51ad2a982276219dc7
+- elevenlabs.svg: 152a4a89fd5228924b6ccc91a72675966df35e3b69d1cf93a67b6866cf846584
+- fishaudio.svg: d391cb9bce59f44f99a56347f092922061d4df5ebfc53cec5bd20fc7859521f0
+- kling.svg: 9af7c7182a2b784259618f0d5243c433e52cbc6b4de10a8f7c5a9126dc1f24d0
+- midjourney.svg: e09640ccbf6f643b4624e540f198cd704a6bf3d75dc43b0938628caf4e98c30b
+- pixverse.svg: 902cc1aedba65ac6719653ea9d698bbde817e41bf5de6adb30b2d36c47abd428
+- recraft.svg: ccb97a588aebf55a78bbc6ef6416cb0d9c5862a180dfada2713e0b6fc3245d08
+- reve.svg: 5ba4a5b7e1c0e0d5abee8857f36b37ec9a2241309aa68face6b3279bd34bfa75
+- tencent.svg: 24f53f9f8195a04d0183e5ffa6b3e05e783e043d56b11ed65d066eb9211e5dc8
+- vidu.svg: 6c606e2db0815149187fec8f20dc8525f90cc0fc31c9fca4071b4cfc436f7559
+- bilibili.svg: eab353e8cc1f0828c2d558fb174f65e7b87cbba35b7f6cb8b8d5e98e4fea3400
+
+- hunyuan.svg: 7306a65eb71c4de61e21a637e5c4fef94afde823678e225c46f891cc783f6531
+- xiaomimimo.svg: b04ad7dad52af2212c4567daf0ee6856f2c4625c92c680a27f9880295d558b71
+- longcat.svg: 4f1ff7194ad6752ea48773b73c48b5de4de9d8d6ee265b7d31df8053e519182d
+- stepfun.svg: 90138fab370e3c0ce3105d38a496d6796ce73d44f9829d8e1045013dc064bcd2
+- reflection.svg: 4413f13599f431f05ed00c465ea0fcf03c7555dab6a6a3530b254e12cb012557
+- opencode.svg: 7cfa6e9d6726f7c9fa26c7d9aef0dfec52d20a137380454340f30f12ccbfd302
+
+## 官方站点标识
+
+- [happywan.svg](https://www.happywan.cn/icon.svg?icon.3owuqr659wit-.svg) 来自 HappyWan 官网 favicon，保留官方配色。SHA-256 为 `cec819b14b90618340cbf57ed1563595921738d14880b9ff0e79e9469a9c1ac9`。
+
+- [subq.svg](https://subq.ai/favicon.svg) 来自 Subquadratic 官网，保留官方配色。SHA-256 为 `3441b4b4550d9c70853ad56e3f485e2c170512e4654b25ec6816a1e6faaf0f23`。

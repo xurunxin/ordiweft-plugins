@@ -52,3 +52,7 @@ func (o Options) Open(dir string) (pluginhost.AccountStore, pluginhost.AccountCo
 	}
 	return NewManagedStore(profiles.ProfileHome(), profiles.Refresh), profiles, nil
 }
+
+// AccountPolicy and Open are bound through the same reviewed deployment
+// options, so the server does not select an independently configured issuer.
+func (Options) AccountPolicy() pluginhost.ManagedAccountPolicy { return Policy() }

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "files": [
+    {
+      "module": "gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb",
+      "path": "scripts/tapnow-catalog.mjs",
+      "sha256": "4f3733ddab48fac32b70c85a513946e5b44cb13400afc70b12b481a7832a90ff"
+    },
+    {
+      "module": "gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb",
+      "path": "scripts/tapnow-transform-fingerprint.mjs",
+      "sha256": "8f957e23df46d314fba09c88b4e54e3c3217d8ba2d980f7f611876d2ad6d6731"
+    },
+    {
+      "module": "gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb",
+      "path": "scripts/tapnow-public-entry.mjs",
+      "sha256": "9a6ef4aa181ba96683181035c6e4ba40ea5406a392844d0219b63bd8203e2450"
+    }
+  ]
+}

@@ -130,9 +130,9 @@ func (c *Catalog) LookupCached(providerID, modelID string) Quote {
 	return q
 }
 
-// OpenAITextPrices freezes exact OpenAI model tariffs for an Images response
+// AuthorPrices freezes exact OpenAI model tariffs for an Images response
 // whose provider-selected SVG author is only identified in the usage receipt.
-func (c *Catalog) OpenAITextPrices() map[string]Quote {
+func (c *Catalog) AuthorPrices() map[string]Quote {
 	now := time.Now()
 	quotes := openAIReleaseQuotes(now)
 	if quotes == nil {

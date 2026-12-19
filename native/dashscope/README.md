@@ -51,10 +51,25 @@ Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自�
 
 ### 隔离执行器的语音请求
 
-配套宿主使用 `ordiweft_sdk` 构建标签和已审核的本模块源码。沙箱内的执行器通过既有 `dashscope-exec-v1` 协议请求音频上传、音色登记、状态查询和语音合成。宿主侧受信适配器依据原任务、工作空间、地域、已绑定的音色和上传对象核对请求。沙箱无法指定真实凭据、其他用户的缓存或任意目标地址。部署时保留原缓存目录和任务回执，恢复观察使用原请求摘要，禁止重发未确认的创建操作。
+配套宿主直接使用已审核并固定版本的本模块，所有构建共用这套执行策略。沙箱内的执行器通过既有 `dashscope-exec-v1` 协议请求音频上传、音色登记、状态查询和语音合成。宿主侧受信适配器依据原任务、工作空间、地域、已绑定的音色和上传对象核对请求。沙箱无法指定真实凭据、其他用户的缓存或任意目标地址。部署时保留原缓存目录和任务回执，恢复观察使用原请求摘要，禁止重发未确认的创建操作。
 
 在已配对的宿主 Go 工作区执行以下离线验证。测试使用合成音频和模拟传输。
 
 ```powershell
-go test -tags ordiweft_sdk gitea.nkit.top/xurx/Ordiweft/internal/dashscope ./internal/httpapi ./internal/plugins -run 'ManagedSpeechProcess|BailianSpeech|BailianExecutorUsesHost' -count=1
+go test gitea.nkit.top/xurx/Ordiweft/internal/dashscope ./internal/httpapi ./internal/plugins -run 'ManagedExecutorObservation|ManagedSpeechProcess|BailianSpeech|BailianExecutorUsesHost' -count=1
+```
+
+### 原生执行策略和回执
+
+`managed_executor.go` 按原发布协议校验请求、绑定输出地址、处理语音缓存及回执。受信的 `pluginhost.ManagedHost` 只向原生适配器提供当前任务的权限检查、领取、回执、媒体暂存和传输接口。进程插件不能直接访问这些接口。HappyWan 和 Kling 的参考素材及计费输入在请求发送前核对，恢复时先读原回执，避免重新上传或提交。
+
+`managed_profile.go` 负责旧版本目录和地域定价投影，`managed_probe.go` 使用离线合成内容测试进程协议。`asrlegacy` 只保留未指定发布摘要的旧绑定，指定语音发布后不允许降级到旧凭据。
+
+### 历史版本的离线校验
+
+原生适配器提供 `bailian-manifest` 子命令。离线 SDK 使用 [冻结的协议表](../receipt-rules/controllers/profiles.go) 验证旧包标识、服务权限和运行时，不需要链接本模块。以下示例在配套宿主目录执行，只检查本地内容，不运行包内适配器，也不授予发布信任。
+
+```powershell
+go run ./cmd/ordiweft-plugin bailian-manifest -version 1.1.0
+go run ./cmd/ordiweft-plugin verify -root ../ordiweft-plugins/plugins/ordiweft-migrations/dashscope/1.1.0/source
 ```

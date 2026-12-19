@@ -5,7 +5,6 @@ package main
 import (
 	"bytes"
 	"crypto/sha256"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -14,11 +13,9 @@ import (
 	"os"
 	"unicode/utf8"
 
-	"gitea.nkit.top/xurx/Ordiweft/pkg/pluginmigration"
+	"github.com/xurunxin/ordiweft-plugins/native/provider-migration/projection"
 )
 
-//go:embed rules.json
-var mapping []byte
 var invalid = errors.New("invalid or ambiguous offline canvas export")
 
 // Map decoding would silently drop duplicate keys. Reject ambiguity before
@@ -74,12 +71,9 @@ func project(body, styles []byte) ([]byte, int, error) {
 		}
 		lookup[item.ID] = item.Text
 	}
-	rules, err := pluginmigration.Parse(mapping)
-	if err != nil {
-		return nil, 0, err
-	}
 	before := append([]json.RawMessage(nil), nodes...)
-	rules.Project(nodes, lookup)
+	projection.Project(nodes, lookup)
+	var err error
 	n := 0
 	for i, raw := range nodes {
 		if !bytes.Equal(raw, before[i]) {

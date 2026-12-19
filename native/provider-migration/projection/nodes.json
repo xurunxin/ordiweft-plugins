@@ -1,0 +1,298 @@
+[
+  {
+    "type": "tapnow-image",
+    "label": "图片生成（积分）",
+    "renderer": "gen",
+    "version": 1,
+    "createCommand": "node.create",
+    "defaults": {
+      "w": 320,
+      "h": 240,
+      "title": "图片生成（积分）",
+      "styleId": "none",
+      "settings": {
+        "provider": "tapnow-web"
+      },
+      "promptBlocks": [],
+      "generationEntry": "unified"
+    },
+    "fieldsSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -10000000,
+          "maximum": 10000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -10000000,
+          "maximum": 10000000
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "styleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "settings": {
+          "type": "object"
+        },
+        "promptBlocks": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "text"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "const": "image"
+                  },
+                  "assetId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "assetId"
+                ]
+              }
+            ]
+          }
+        },
+        "generationEntry": {
+          "type": "string",
+          "const": "unified"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ports": [
+      {
+        "id": "image-in",
+        "direction": "input",
+        "dataType": "image"
+      },
+      {
+        "id": "text-in",
+        "direction": "input",
+        "dataType": "text"
+      },
+      {
+        "id": "image-out",
+        "direction": "output",
+        "dataType": "image"
+      }
+    ],
+    "actions": [],
+    "localOnly": {
+      "view": "草稿输入、视口与选择状态在浏览器本地处理，不写共享业务状态",
+      "upload": "素材上传、账号及音色管理使用既有专用入口，不由字段补丁执行"
+    },
+    "execution": "image.generate",
+    "legacyProvider": "tapnow-web"
+  },
+  {
+    "type": "tapnow-video",
+    "label": "视频生成（积分）",
+    "renderer": "gen",
+    "version": 1,
+    "createCommand": "node.create",
+    "defaults": {
+      "w": 320,
+      "h": 240,
+      "title": "视频生成（积分）",
+      "styleId": "none",
+      "settings": {
+        "provider": "tapnow-web"
+      },
+      "promptBlocks": [],
+      "generationEntry": "unified"
+    },
+    "fieldsSchema": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -10000000,
+          "maximum": 10000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -10000000,
+          "maximum": 10000000
+        },
+        "w": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "h": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "styleId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "settings": {
+          "type": "object"
+        },
+        "promptBlocks": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "const": "text"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "text"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "type": {
+                    "const": "image"
+                  },
+                  "assetId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "w": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "h": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "assetId"
+                ]
+              }
+            ]
+          }
+        },
+        "generationEntry": {
+          "type": "string",
+          "const": "unified"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ports": [
+      {
+        "id": "image-in",
+        "direction": "input",
+        "dataType": "image"
+      },
+      {
+        "id": "text-in",
+        "direction": "input",
+        "dataType": "text"
+      },
+      {
+        "id": "video-in",
+        "direction": "input",
+        "dataType": "video"
+      },
+      {
+        "id": "audio-in",
+        "direction": "input",
+        "dataType": "audio"
+      },
+      {
+        "id": "video-out",
+        "direction": "output",
+        "dataType": "video"
+      }
+    ],
+    "actions": [],
+    "localOnly": {
+      "view": "草稿输入、视口与选择状态在浏览器本地处理，不写共享业务状态",
+      "upload": "素材上传、账号及音色管理使用既有专用入口，不由字段补丁执行"
+    },
+    "execution": "video.generate",
+    "legacyProvider": "tapnow-web"
+  }
+]

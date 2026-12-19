@@ -182,6 +182,7 @@
       }
     },
     "confirmedFailureModel": "happywan",
+    "confirmedFailureCode": "cli_original_failed",
     "confirmedFailureSummary": "HappyWan 原任务已受理，随后返回失败，未返回视频",
     "transportAction": "请按原任务和时间核对方舟日志与账单，避免重复提交",
     "format": "task-v1",
@@ -316,7 +317,9 @@
         "summary": "MiniMax 账号未开通音乐 API"
       }
     },
+    "subscriptionRejectionCode": "subscription_provider_rejected",
     "subscriptionRejection": "MiniMax 订阅渠道拒绝了生成请求",
+    "subscriptionFilterCode": "subscription_provider_http_451",
     "subscriptionFilter": "MiniMax 提示词触发上游内容过滤（HTTP 451），未返回生成任务号",
     "subscriptionUnknown": "MiniMax 订阅渠道没有返回可核对的任务号，是否生成或扣费尚未确认",
     "referenceDeniedCode": "2013",
