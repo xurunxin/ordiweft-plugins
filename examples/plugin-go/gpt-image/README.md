@@ -4,7 +4,7 @@
 
 [模型契约](../../../contracts/agent/1.0.0/models.json) 给出两个 GPT Image 2.6 模型的预设输入。`custom_resolution` 使用布尔值。自定义尺寸时省略 `aspect_ratio` 与 `resolution_tier`。预设交付须按原作业的档位和比例核对实际像素，严格尺寸要求不可用相邻预设替代。
 
-Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API Key、业务数据库或Morpheus依赖。稳定provider为`gpt-image`，包为`ordiweft-examples/gpt-image`；1.1.6 保留 SVG 编写回执的计费字段和 11 个模型定义，覆盖GPT Image 1与2系列的同步/SSE、PNG/JPEG/WebP及2.6 SVG/GIF/标注分支。它仍是待验收候选，未自动安装或替换现有部署；高容量组合与真实账号不能由小素材用例推定。
+Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API Key、业务数据库或Morpheus依赖。稳定provider为`gpt-image`，包为`ordiweft-examples/gpt-image`；1.1.7 保留 SVG 编写回执的计费字段和 11 个模型定义，覆盖GPT Image 1与2系列的同步/SSE、PNG/JPEG/WebP及2.6 SVG/GIF/标注分支。它仍是待验收候选，未自动安装或替换现有部署；高容量组合与真实账号不能由小素材用例推定。
 
 候选把无参考图请求编码为JSON生成，有参考图时使用原用途选择的multipart编辑；两种请求各有同步和SSE分支。JPEG背景沿原规则固定opaque，SSE固定单张；原模型字段、参考图用途与遮罩规则保持。GPT Image 2预设使用受审56项尺寸表，360构图追加原固定提示；自定义尺寸保留原值，隐藏预设不会覆盖。GIF帧时长按原10毫秒规则取整；SVG固定单张且无流。单底图标注使用image字段，多底图使用image[]，两者与mask保持独立。13份受审JSON映射固定原模型、提示词、参数、数量和输入分支；全部操作共用原generate效果槽，切换operation或callId不能重复提交。安全标识由原用户参数优先，否则由宿主原身份匿名哈希生成，原身份和凭据不进入插件。
 
