@@ -50,9 +50,11 @@ async function repository(){
   const hostExample=recipe.source.repository===config.hostSource.repository&&typeof recipe.source.path==='string'&&recipe.source.path.startsWith('examples/')&&recipe.source.path.split('/').every(part=>part&&part!=='.'&&part!=='..'&&!part.includes('\\'))
   const maintainedInRepository=recipe.source.repository==='https://github.com/xurunxin/ordiweft-plugins'
   const bailianSource=maintainedInRepository&&recipe.packageId==='ordiweft-migrations/dashscope'&&['native/dashscope','executors/dashscope'].includes(recipe.source.path)
+  const gptImageAdapter=recipe.packageId==='ordiweft-examples/gpt-image'&&version==='1.1.6'
   const goAdapterSource=maintainedInRepository&&
-   (publisher==='ordiweft-migrations'&&['doubao-speech','fish-audio'].includes(name)||recipe.packageId==='ordiweft-examples/indextts')&&
+   (publisher==='ordiweft-migrations'&&['doubao-speech','fish-audio'].includes(name)||recipe.packageId==='ordiweft-examples/indextts'||gptImageAdapter)&&
    recipe.source.path===`examples/plugin-go/${name}`
+  if(gptImageAdapter)requireValue(goAdapterSource,'GPT Image adapter source differs')
   const channelProfile = maintainedInRepository && publisher === 'ordiweft-migrations' &&
    (['tapnow','tapnow-web'].includes(name) && recipe.source.path === 'native/'+name ||
     ['breeze-tts-api','breeze-tts-local'].includes(name) && recipe.source.path === 'native/breeze-tts' ||

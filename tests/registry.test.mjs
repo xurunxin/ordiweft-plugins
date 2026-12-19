@@ -64,6 +64,33 @@ test('Go adapter recipe refuses a source commit that differs from its frozen bui
  assert.match(result.stderr,/Go adapter build provenance differs/)
 })
 
+test('GPT Image 1.1.6 binds the clean adapter to its exact repository, source and revision',async t=>{
+ const {repo}=await fixture(t)
+ const key='ordiweft-examples/gpt-image/1.1.6'
+ const configPath=path.join(repo,'repository.json'),config=JSON.parse(await fs.readFile(configPath))
+ assert.ok(config.packages.includes(key))
+ config.packages=[key]
+ await fs.writeFile(configPath,JSON.stringify(config))
+ const recipePath=path.join(repo,'plugins',key,'recipe.json'),recipe=JSON.parse(await fs.readFile(recipePath))
+ const proofPath=path.join(repo,'plugins',key,'source/build-proof.json'),proof=JSON.parse(await fs.readFile(proofPath))
+ assert.equal(run(repo,['check']).status,0)
+ for(const [change,reason] of [
+  [{repository:config.hostSource.repository},/GPT Image adapter source differs/],
+  [{path:'examples/plugin-go/codex-image'},/GPT Image adapter source differs/],
+  [{commit:'0'.repeat(40)},/Go adapter build provenance differs/],
+ ]){
+  await fs.writeFile(recipePath,JSON.stringify({...recipe,source:{...recipe.source,...change}}))
+  const result=run(repo,['check'])
+  assert.notEqual(result.status,0)
+  assert.match(result.stderr,reason)
+ }
+ await fs.writeFile(recipePath,JSON.stringify(recipe))
+ await fs.writeFile(proofPath,JSON.stringify({...proof,sourceDirty:true}))
+ const dirty=run(repo,['check'])
+ assert.notEqual(dirty.status,0)
+ assert.match(dirty.stderr,/Go adapter build provenance differs/)
+})
+
 test('real host packing and catalog proposals preserve immutable original bytes', {skip:!tool||!toolSHA?'explicit trusted host CLI and SHA-256 required':false}, async t=>{
  const {repo,dir}=await fixture(t)
  const first=path.join(dir,'build-one'),second=path.join(dir,'build-two')
