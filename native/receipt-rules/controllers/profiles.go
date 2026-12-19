@@ -91,3 +91,10 @@ func LegacySpeechRoute(mode, origin, method, path, effect, contentType string) b
 	return (mode == "speech" || mode == "zero-shot") && origin == "https://api.fish.audio" &&
 		method == "POST" && path == "/v1/tts" && effect == "submit" && contentType == "application/json"
 }
+
+// These prefixes are frozen parts of the migration receipt and probe identity.
+const (
+	MigrationCommandPrefix  = "dashscope-profile-"
+	ExecutionProofPrefix    = "bailian-executable-v1:"
+	ExecutionProbeDirectory = "bailian-probes"
+)

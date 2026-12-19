@@ -1,8 +1,8 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h3aad4c6b9e408a4f161b0f0b h1:lqEQ9+GM0/HSwZ4CZRiQBqkCxSOZK4WW7Qz22SJa3QQ=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h3aad4c6b9e408a4f161b0f0b/go.mod h1:G3jJoR9RafhUy+ElEbYWX/T//GNNh3ipfWxeoEfGwZ4=
-gitea.nkit.top/xurx/Ordiweft/pkg/gptimage v0.0.0-platform.h4948003d721f7844dd707979 h1:o6hG0UaCP9P8sH9RQ+entJKnbAryqv+RBkSAtfRCypg=
-gitea.nkit.top/xurx/Ordiweft/pkg/gptimage v0.0.0-platform.h4948003d721f7844dd707979/go.mod h1:s6h91rVWRug/mQdtbSHY3TtthRUw4ml6nV59+3PJGX8=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h4f0e25e225862576885418b7 h1:hF9jV1g8T8NaMaAmIroucxMf6MdS9FctKUEJ5g6G+Qo=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h4f0e25e225862576885418b7/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hde575d5de1634137a073ecc5 h1:zAoF09Tn41RhJsgYUSeJR+5xiT5LstSYQWUMJWjcOXI=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hde575d5de1634137a073ecc5/go.mod h1:YzterXzb8vouCQRCYKPATXjfc0vJva5ViK27KMegslY=
+gitea.nkit.top/xurx/Ordiweft/pkg/gptimage v0.0.0-platform.h952f5b2ce9a80072e6b0ec3e h1:5Kgo3WVsXG42pQ1RjGBSIfLylNffVyRGK3Tave0zdh8=
+gitea.nkit.top/xurx/Ordiweft/pkg/gptimage v0.0.0-platform.h952f5b2ce9a80072e6b0ec3e/go.mod h1:TnWXqm/1bMPS2KBOsi4CDdtVWC+m+r7qfHsNnwbl1ow=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h72d0239da5e4461463708c88 h1:SPXbMapwoAtscpSny7O0avT+LY580bZFDw2J8NWgidk=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h72d0239da5e4461463708c88/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553/go.mod h1:yLgylt9V3tC2zQU62ZvyQaPQM2EAEi0xAQlOOKunMgI=
