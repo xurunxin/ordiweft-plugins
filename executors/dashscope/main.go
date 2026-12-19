@@ -10,9 +10,9 @@ import (
 	"os"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/dashscope"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/pluginhost"
+	"github.com/xurunxin/ordiweft-plugins/native/dashscope"
 )
 
 var adapterVersion = "dev"

@@ -1,7 +1,11 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hc9dfccfe6c0b725b185645f9 h1:mkjM63DDXmXK0OdU7cgZok2w5YOdMsntEhv3yGztQIM=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hc9dfccfe6c0b725b185645f9/go.mod h1:YzterXzb8vouCQRCYKPATXjfc0vJva5ViK27KMegslY=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.he38ae510c4bbc7a7ff21fe7c h1:ZiIjRfUMmvar96vCFDHD3+u9lB+J8ICWCI3oqY4uyX0=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.he38ae510c4bbc7a7ff21fe7c/go.mod h1:9GW59v1bvm52X0A9Qp+R0AuHI/oBPlTqAYrwbG+lqiY=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h2ea2443984dbfcd898c30bf1 h1:vD2HHDHwhR14hFFa9Nm6hDiZzld3ATzLKvLTyzNqwSo=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h2ea2443984dbfcd898c30bf1/go.mod h1:YzterXzb8vouCQRCYKPATXjfc0vJva5ViK27KMegslY=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hd3e664adf1f711554abd9e0a h1:9Nk56covSLYqLoRD+7hgPewyzKAjuH5WnsuxoAgBavc=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hd3e664adf1f711554abd9e0a/go.mod h1:zc+1TNSZnWPH3LCwKtc5Jt0pQytiHHI4XmCPrNuBdUg=
+github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
+github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
+github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=
+github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
 github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h72d0239da5e4461463708c88 h1:SPXbMapwoAtscpSny7O0avT+LY580bZFDw2J8NWgidk=
 github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h72d0239da5e4461463708c88/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=

@@ -32,6 +32,10 @@ rtk proxy go build -o ../ordiweft-sdk.exe ./cmd/ordiweft
 
 ## 安装与恢复
 
+受管执行器由 `deployment/managed.go` 按审核过的标识选择，宿主只校验发行、任务、授权和结果。百炼的地域清单、音色角色、输入标识、缓存位置、探测与任务协议均由原生模块提供。APIMart、Higgsfield 和百炼进程项目各自锁定 SDK 版本，独立于宿主二进制。使用前先核对三个项目的 go.mod 和 go.sum。构建机如需完全离线工作，应在文件代理可用时分别执行 `rtk proxy go mod download` 和 `rtk proxy go mod verify`。旧发布的打包脚本仍校验独立导出 SDK 的来源及文件摘要。
+
+语音使用独立的 [数据插件](../channels/dashscope-asr/release.json)。安装和激活后固定发行摘要，并在部署端绑定原账号。旧协议和环境变量只用于读取历史信息和切换检查。新任务不从原有生图或语音环境中自动取得权限。
+
 回到插件仓根目录。使用已经独立验证过 SHA-256 的宿主 CLI 和空输出目录。以下命令只验证、打包，不执行包内容。
 
 ```powershell

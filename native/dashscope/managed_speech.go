@@ -63,10 +63,10 @@ func ApplyManagedVoiceProfile(version string, model aigc.Model, expected, region
 		// Published 1.0/1.1 packages already implement audio enrollment. Keep
 		// their immutable descriptors usable while exposing that capability.
 		if version == "1.0.0" || version == "1.1.0" {
+			if model.VoiceCloneInput == "" {
+				expected.VoiceCloneInput = ""
+			}
 			regional.VoiceCloneInput = "speaker"
-		} else {
-			expected.VoiceCloneInput = model.VoiceCloneInput
-			regional.VoiceCloneInput = model.VoiceCloneInput
 		}
 	}
 }
