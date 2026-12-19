@@ -47,6 +47,7 @@ func actorIdentity(actor plugincontrol.Actor) store.Identity {
 func (c *Controller) Routes() []plugincontrol.Route {
 	return []plugincontrol.Route{
 		{Name: "status", Method: http.MethodGet, Prefix: "providers", Path: ""},
+		{Name: "catalog_view", Method: http.MethodGet, Prefix: "admin", Path: "/catalog-view", Admin: true, RequirePlugin: true},
 		{Name: "probe", Method: http.MethodPost, Prefix: "admin", Path: "/probe", Admin: true, RequirePlugin: true},
 		{Name: "refresh", Method: http.MethodPost, Prefix: "admin", Path: "/refresh", Admin: true, RequirePlugin: true, AuditAction: "provider.catalog_refresh"},
 		{Name: "auth", Method: http.MethodGet, Prefix: "admin", Path: "/auth", Admin: true},
@@ -82,6 +83,11 @@ func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req p
 		return plugincontrol.Response{}, plugincontrol.Err(503, "provider_missing", "Web channel not configured")
 	}
 	switch route.Name {
+	case "catalog_view":
+		if c.Client == nil {
+			return plugincontrol.Response{Status: 200, Body: renderCatalogView(Status{Catalog: Baseline()})}, nil
+		}
+		return plugincontrol.Response{Status: 200, Body: renderCatalogView(c.Client.Status())}, nil
 	case "status":
 		if !req.Actor.Admin {
 			status := c.Client.Status()
