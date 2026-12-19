@@ -12,7 +12,8 @@ import (
 // Controller owns the generic HTTP control-plane routes for this linked
 // provider. The host only dispatches declared routes and supplies services.
 type Controller struct {
-	Client *Client
+	Client            *Client
+	CharacterDownload func(context.Context, string, int64) ([]byte, error)
 }
 
 func NewController(client *Client) *Controller {
@@ -25,14 +26,15 @@ func (c *Controller) WaitsForUpstream() bool { return true }
 
 func (c *Controller) Profile() plugincontrol.ProviderProfile {
 	return plugincontrol.ProviderProfile{
-		IndependentCredits:      true,
-		CreditUnit:              "tapies",
-		CreditCurrencies:        []string{"POINT", "TAPNOW_POINT", "tapies"},
-		CreditOriginalCurrency:  "TAPNOW_POINT",
-		CreditReason:            "TapNow 渠道积分",
-		CreditReferenceCurrency: "USD",
-		CreditUnitsPerReference: "100",
-		NoAPIAuditRoute:         true,
+		IndependentCredits:        true,
+		CreditUnit:                "tapies",
+		CreditCurrencies:          []string{"POINT", "TAPNOW_POINT", "tapies"},
+		CreditOriginalCurrency:    "TAPNOW_POINT",
+		CreditReason:              "TapNow 渠道积分",
+		CreditReferenceCurrency:   "USD",
+		CreditUnitsPerReference:   "100",
+		NoAPIAuditRoute:           true,
+		PreserveExternalReference: true,
 	}
 }
 
@@ -43,11 +45,17 @@ func (c *Controller) Routes() []plugincontrol.Route {
 		{Name: "connect", Method: http.MethodPost, Prefix: "admin", Path: "/connect", Admin: true, AuditAction: "provider.login_start"},
 		{Name: "callback", Method: http.MethodGet, Prefix: "admin", Path: "/callback", Admin: true, Lock: plugincontrol.LockBusy, AuditAction: "provider.login"},
 		{Name: "disconnect", Method: http.MethodPost, Prefix: "admin", Path: "/disconnect", Admin: true, Lock: plugincontrol.LockBusy, AuditAction: "provider.disconnect"},
+		{Name: "characters", Method: http.MethodGet, Prefix: "providers", Path: "/characters"},
+		{Name: "character_import", Method: http.MethodPost, Prefix: "providers", Path: "/characters/{id}/import", MaxBodyBytes: 4096},
 	}
 }
 
-func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req plugincontrol.Request, _ plugincontrol.Host) (plugincontrol.Response, *plugincontrol.Error) {
+func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req plugincontrol.Request, host plugincontrol.Host) (plugincontrol.Response, *plugincontrol.Error) {
 	switch route.Name {
+	case "characters":
+		return c.characters(ctx, req, host)
+	case "character_import":
+		return c.importCharacter(ctx, req, host)
 	case "status":
 		if !req.Actor.Admin {
 			if c.Client == nil {
