@@ -1,7 +1,7 @@
 {
   "formatVersion": 1,
   "packageId": "ordiweft-migrations/codex",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "license": "Apache-2.0",
   "runtime": "process",
   "hostProtocol": 1,
@@ -66,7 +66,7 @@
         "version": 1
       },
       {
-        "id": "connections.codex-profile",
+        "id": "connections.credential-provider",
         "version": 1
       }
     ],
@@ -87,7 +87,7 @@
     "apiVersion": 2,
     "id": "codex",
     "name": "Codex 订阅",
-    "version": "2.0.0",
+    "version": "2.0.1",
     "runtime": "process",
     "auth": "codex-profile",
     "secrets": [],
@@ -163,6 +163,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2"
         }
       },
       {
@@ -223,6 +227,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2.5-flare"
         }
       },
       {
@@ -283,6 +291,10 @@
           "label": "图片描述",
           "required": true,
           "maxLength": 20000
+        },
+        "pricing": {
+          "provider": "gpt-image",
+          "model": "gpt-image-2.5-sunburst"
         }
       }
     ]

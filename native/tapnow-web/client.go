@@ -50,9 +50,10 @@ type Client struct {
 	MaxReferenceBytes                      int64
 }
 type Status struct {
-	Connected bool    `json:"connected"`
-	Reason    string  `json:"reason,omitempty"`
-	Catalog   Catalog `json:"catalog"`
+	Connected bool          `json:"connected"`
+	Reason    string        `json:"reason,omitempty"`
+	Catalog   Catalog       `json:"catalog"`
+	Labels    CatalogLabels `json:"labels"`
 }
 
 // DefaultPreparationTimeout bounds preflight/submission, not polling a saved
@@ -92,7 +93,7 @@ func (c *Client) Status() Status {
 	} else if !c.verified {
 		reason = "凭据已配置，尚未通过 Web 身份验证；请管理员验证连接"
 	}
-	return Status{c.verified, reason, c.catalog.withDraftFinal()}
+	return Status{Connected: c.verified, Reason: reason, Catalog: c.catalog.withDraftFinal(), Labels: catalogLabels()}
 }
 func (c *Client) Prepare(r Request) (map[string]any, Mode, error) {
 	c.mu.Lock()

@@ -9,7 +9,6 @@ import (
 	"reflect"
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
 )
 
@@ -23,11 +22,11 @@ func TestSeedanceDraftFinalUsesOriginalFileAndConfirmedQuote(t *testing.T) {
 	if sourceID != "a9226ed1-d0cd-4317-b600-96328d73f582" || DraftFileID("https://elsewhere.example/?src="+sourceURL) != "" {
 		t.Fatal("file identity extraction mismatch")
 	}
-	_, mode, err := c.catalog.Find(canvas.TapNowDraftModel, "video", "video_edit")
+	_, mode, err := c.catalog.Find(DraftModel, "video", "video_edit")
 	if err != nil {
 		t.Fatal(err)
 	}
-	draft := Request{Kind: "video", Model: canvas.TapNowDraftModel, Mode: mode.ID, Parameters: defaults(mode), Prompt: "approved draft",
+	draft := Request{Kind: "video", Model: DraftModel, Mode: mode.ID, Parameters: defaults(mode), Prompt: "approved draft",
 		References:   []tapnow.Reference{{Kind: "video", Role: "video", URL: "/files/original-video"}},
 		VideoConsent: true, UploadConsent: true, MaxCost: 3}
 	resolve := func(context.Context, string) (Material, error) {
@@ -104,7 +103,7 @@ func TestSeedanceDraftFinalUsesOriginalFileAndConfirmedQuote(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	final := Request{Kind: "video", Model: canvas.TapNowFinalModel, Mode: canvas.TapNowFinalMode, VideoConsent: true,
+	final := Request{Kind: "video", Model: FinalModel, Mode: FinalMode, VideoConsent: true,
 		Draft: bound, MaxCost: 2.49, Parameters: map[string]any{"sourceJob": draftJob, "resolution": "4k"}}
 	quote, err := c.PreviewQuote(ctx, final, nil, false)
 	if err != nil || quote.EstimatedCost != 2.5 || len(estimates) != 1 || paid.Load() != 1 {
