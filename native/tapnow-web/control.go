@@ -47,7 +47,9 @@ func actorIdentity(actor plugincontrol.Actor) store.Identity {
 func (c *Controller) Routes() []plugincontrol.Route {
 	return []plugincontrol.Route{
 		{Name: "status", Method: http.MethodGet, Prefix: "providers", Path: ""},
+		{Name: "login_sync", Method: http.MethodGet, Prefix: "providers", Path: "/login-sync"},
 		{Name: "catalog_view", Method: http.MethodGet, Prefix: "admin", Path: "/catalog-view", Admin: true, RequirePlugin: true},
+		{Name: "account_view", Method: http.MethodGet, Prefix: "admin", Path: "/account-view", Admin: true, RequirePlugin: true},
 		{Name: "probe", Method: http.MethodPost, Prefix: "admin", Path: "/probe", Admin: true, RequirePlugin: true},
 		{Name: "refresh", Method: http.MethodPost, Prefix: "admin", Path: "/refresh", Admin: true, RequirePlugin: true, AuditAction: "provider.catalog_refresh"},
 		{Name: "auth", Method: http.MethodGet, Prefix: "admin", Path: "/auth", Admin: true},
@@ -58,6 +60,8 @@ func (c *Controller) Routes() []plugincontrol.Route {
 		{Name: "auth_forget", Method: http.MethodDelete, Prefix: "admin", Path: "/auth/credentials", Admin: true, Lock: plugincontrol.LockBusy, AuditAction: "provider.credentials_forget"},
 		{Name: "usage", Method: http.MethodGet, Prefix: "admin", Path: "/usage", Admin: true, RequirePlugin: true},
 		{Name: "usage_sync", Method: http.MethodPost, Prefix: "admin", Path: "/usage/sync", Admin: true, RequirePlugin: true, Lock: plugincontrol.LockAdmission},
+		{Name: "usage_view", Method: http.MethodGet, Prefix: "admin", Path: "/usage-view", Admin: true, RequirePlugin: true},
+		{Name: "usage_sync_view", Method: http.MethodPost, Prefix: "admin", Path: "/usage-sync-view", Admin: true, RequirePlugin: true, Lock: plugincontrol.LockAdmission},
 		{Name: "wallet", Method: http.MethodGet, Prefix: "providers", Path: "/wallet", Admin: true, RequirePlugin: true},
 		{Name: "camera", Method: http.MethodGet, Prefix: "providers", Path: "/camera", RequirePlugin: true},
 		{Name: "subjects", Method: http.MethodGet, Prefix: "providers", Path: "/subjects", Admin: true, RequirePlugin: true, AccountRead: true},
@@ -73,16 +77,34 @@ func (c *Controller) Routes() []plugincontrol.Route {
 }
 
 func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req plugincontrol.Request, host plugincontrol.Host) (plugincontrol.Response, *plugincontrol.Error) {
+	if route.Name == "login_sync" {
+		return plugincontrol.Response{Status: 200, Body: loginSyncView()}, nil
+	}
 	if c.Client == nil {
-		if route.Name == "status" {
+		switch route.Name {
+		case "status":
 			if !req.Actor.Admin {
 				return plugincontrol.Response{Status: 200, Body: map[string]any{"available": false, "catalog": Baseline()}}, nil
 			}
 			return plugincontrol.Response{Status: 200, Body: Status{Reason: "TapNow Web not configured", Catalog: Baseline()}}, nil
+		case "account_view":
+			return plugincontrol.Response{Status: 200, Body: renderAccountView(AuthStatus{}, req.PublicOrigin)}, nil
+		case "catalog_view":
+			return plugincontrol.Response{Status: 200, Body: renderCatalogView(Status{Catalog: Baseline()})}, nil
+		case "usage_view":
+			if req.Query.Get("load") == "" {
+				return plugincontrol.Response{Status: 200, Body: renderUsageView(nil, false, 1, 50, UsageFilter{}, false)}, nil
+			}
 		}
 		return plugincontrol.Response{}, plugincontrol.Err(503, "provider_missing", "Web channel not configured")
 	}
 	switch route.Name {
+	case "account_view":
+		status := AuthStatus{}
+		if c.Client != nil {
+			status = c.Client.AuthStatus()
+		}
+		return plugincontrol.Response{Status: 200, Body: renderAccountView(status, req.PublicOrigin)}, nil
 	case "catalog_view":
 		if c.Client == nil {
 			return plugincontrol.Response{Status: 200, Body: renderCatalogView(Status{Catalog: Baseline()})}, nil
@@ -140,6 +162,10 @@ func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req p
 		return c.usage(ctx, req, host, false)
 	case "usage_sync":
 		return c.usage(ctx, req, host, true)
+	case "usage_view":
+		return c.usageView(ctx, req)
+	case "usage_sync_view":
+		return c.usageSyncView(ctx, req, host)
 	case "wallet":
 		v, err := c.Client.Wallet(ctx)
 		if err != nil {
@@ -248,47 +274,8 @@ func (c *Controller) usage(ctx context.Context, req plugincontrol.Request, host 
 	if sync {
 		p, err = c.Client.SyncUsage(ctx)
 		if err == nil {
-			entries, stamp, complete, e := c.Client.CachedBillingSnapshot(ctx)
-			if e != nil {
-				return plugincontrol.Response{}, plugincontrol.Err(500, "billing_import_failed", "billing snapshot import failed")
-			}
-			billing := make([]plugincontrol.BillingEntry, 0, len(entries))
-			for _, v := range entries {
-				if math.IsNaN(v.Amount) || math.IsInf(v.Amount, 0) || math.Abs(v.Amount) > 1e9 {
-					return plugincontrol.Response{}, plugincontrol.Err(502, "billing_invalid", "invalid billing amount")
-				}
-				bucket := "main"
-				if strings.Contains(v.Type, "QUOTA") {
-					bucket = "quota"
-				}
-				kind := "other"
-				if strings.Contains(v.Type, "CONSUME") {
-					kind = "consume"
-				} else if strings.Contains(v.Type, "DEPOSIT") {
-					kind = "deposit"
-				}
-				status := "pending"
-				if v.Status == "COMPLETED" || v.Status == "TAPIES_TRANSACTION_STATUS_COMPLETED" {
-					status = "completed"
-				}
-				if strings.Contains(v.Type, "REFUND") {
-					kind = "refund"
-				}
-				exact := v.AmountDecimal
-				if exact == "" {
-					exact = strconv.FormatFloat(v.Amount, 'f', 6, 64)
-				}
-				amount, e := store.AccountingMicros(exact)
-				if e != nil {
-					return plugincontrol.Response{}, plugincontrol.Err(502, "billing_invalid", "invalid billing amount")
-				}
-				if amount < 0 {
-					amount = -amount
-				}
-				billing = append(billing, plugincontrol.BillingEntry{TaskID: v.TaskID, TransactionID: v.ID, At: v.At, Model: v.Model, Kind: v.Kind, Bucket: bucket, Type: kind, Status: status, AmountMicros: amount})
-			}
-			if e = host.ImportProviderBilling(ctx, req.Actor, req.PluginID, billing, stamp, complete); e != nil {
-				return plugincontrol.Response{}, plugincontrol.Err(500, "internal", "billing import failed")
+			if failure := c.importBilling(ctx, req, host); failure != nil {
+				return plugincontrol.Response{}, failure
 			}
 		}
 	} else {
@@ -309,6 +296,52 @@ func (c *Controller) usage(ctx context.Context, req plugincontrol.Request, host 
 		return plugincontrol.Response{}, plugincontrol.Err(502, "provider_error", err.Error())
 	}
 	return plugincontrol.Response{Status: 200, Body: p}, nil
+}
+
+func (c *Controller) importBilling(ctx context.Context, req plugincontrol.Request, host plugincontrol.Host) *plugincontrol.Error {
+	entries, stamp, complete, e := c.Client.CachedBillingSnapshot(ctx)
+	if e != nil {
+		return plugincontrol.Err(500, "billing_import_failed", "billing snapshot import failed")
+	}
+	billing := make([]plugincontrol.BillingEntry, 0, len(entries))
+	for _, v := range entries {
+		if math.IsNaN(v.Amount) || math.IsInf(v.Amount, 0) || math.Abs(v.Amount) > 1e9 {
+			return plugincontrol.Err(502, "billing_invalid", "invalid billing amount")
+		}
+		bucket := "main"
+		if strings.Contains(v.Type, "QUOTA") {
+			bucket = "quota"
+		}
+		kind := "other"
+		if strings.Contains(v.Type, "CONSUME") {
+			kind = "consume"
+		} else if strings.Contains(v.Type, "DEPOSIT") {
+			kind = "deposit"
+		}
+		status := "pending"
+		if v.Status == "COMPLETED" || v.Status == "TAPIES_TRANSACTION_STATUS_COMPLETED" {
+			status = "completed"
+		}
+		if strings.Contains(v.Type, "REFUND") {
+			kind = "refund"
+		}
+		exact := v.AmountDecimal
+		if exact == "" {
+			exact = strconv.FormatFloat(v.Amount, 'f', 6, 64)
+		}
+		amount, e := store.AccountingMicros(exact)
+		if e != nil {
+			return plugincontrol.Err(502, "billing_invalid", "invalid billing amount")
+		}
+		if amount < 0 {
+			amount = -amount
+		}
+		billing = append(billing, plugincontrol.BillingEntry{TaskID: v.TaskID, TransactionID: v.ID, At: v.At, Model: v.Model, Kind: v.Kind, Bucket: bucket, Type: kind, Status: status, AmountMicros: amount})
+	}
+	if e := host.ImportProviderBilling(ctx, req.Actor, req.PluginID, billing, stamp, complete); e != nil {
+		return plugincontrol.Err(500, "internal", "billing import failed")
+	}
+	return nil
 }
 
 type requestPayload struct {

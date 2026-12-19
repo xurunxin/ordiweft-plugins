@@ -175,6 +175,7 @@ func renderCatalogView(status Status) plugincontrol.CatalogView {
 		Description:       "同步官网模型、支持参数和输入范围，保存并显示可用状态。",
 		Facts:             facts,
 		Action:            plugincontrol.ConnectionAction{ID: "refresh-catalog", Label: "获取模型列表并刷新", Method: http.MethodPost, Prefix: "admin", Path: "/refresh", Variant: "ghost", Icon: "refresh"},
+		BusyLabel:         "正在获取模型…",
 		ActionHint:        "仅查询公开目录，不提交生成",
 		SuccessMessage:    "模型目录已更新，节点参数将同步刷新",
 		SearchLabel:       "搜索 TapNow Web 模型",

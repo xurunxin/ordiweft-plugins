@@ -6,7 +6,7 @@ import (
 
 func TestCatalogViewRendersLabelsFactsAndRefreshAction(t *testing.T) {
 	view := renderCatalogView(Status{Catalog: Baseline()})
-	if view.Title == "" || len(view.Models) == 0 || len(view.Facts) != 2 || view.Action.Path != "/refresh" || view.Action.Prefix != "admin" {
+	if view.Title == "" || view.BusyLabel == "" || len(view.Models) == 0 || len(view.Facts) != 2 || view.Action.Path != "/refresh" || view.Action.Prefix != "admin" {
 		t.Fatalf("view = %+v", view)
 	}
 	found := false
