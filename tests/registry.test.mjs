@@ -64,9 +64,9 @@ test('Go adapter recipe refuses a source commit that differs from its frozen bui
  assert.match(result.stderr,/Go adapter build provenance differs/)
 })
 
-test('GPT Image 1.1.6 binds the clean adapter to its exact repository, source and revision',async t=>{
+test('GPT Image 1.1.7 binds the clean adapter to its exact repository, source and revision',async t=>{
  const {repo}=await fixture(t)
- const key='ordiweft-examples/gpt-image/1.1.6'
+ const key='ordiweft-examples/gpt-image/1.1.7'
  const configPath=path.join(repo,'repository.json'),config=JSON.parse(await fs.readFile(configPath))
  assert.ok(config.packages.includes(key))
  config.packages=[key]

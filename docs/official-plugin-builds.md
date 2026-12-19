@@ -102,7 +102,7 @@ node scripts/build-plugin-go-example.mjs --example codex-image --sdk <公开SDK�
 node scripts/build-plugin-go-example.mjs --example gpt-image --sdk <GPT-Image-SDK绝对路径> --sdk-commit bd8bf8b417786cc8fe8bae3bd8fea79898be6cc8 --out <另一个新仓外目录>
 ```
 
-[GPT Image 1.1.6](../plugins/ordiweft-examples/gpt-image/1.1.6/recipe.json) 从本仓干净提交 `5ce0343c4dea7e24827f5f6236747a6b3f11915a` 构建。使用 Go 1.27.0 和 [固定 SDK 快照](../plugins/ordiweft-examples/gpt-image/1.1.4/source/sdk)，核对 [构建记录](../plugins/ordiweft-examples/gpt-image/1.1.6/source/build-proof.json) 中的文件和工具链摘要。分别核对原图 `usage` 和作者 `svg_usage`。作者模型或 token 明细不完整时仍可保存原图，保留待核实费用。验收时运行 `TestGPT26MediaPersistenceAndDownload` 和 `TestGPT26UsageSettlesOnlyTheCompleteReferenceAndSVGAuthorReceipt`，检查完整凭证与缺失凭证两种情况。旧包 1.1.4 及已受理任务保留原始绑定。
+[GPT Image 1.1.7](../plugins/ordiweft-examples/gpt-image/1.1.7/recipe.json) 从本仓干净提交 `02d7393789928608414823bb85d4d0805385c5c7` 构建。使用 Go 1.27.0 和 [固定 SDK 快照](../plugins/ordiweft-examples/gpt-image/1.1.4/source/sdk)，核对 [构建记录](../plugins/ordiweft-examples/gpt-image/1.1.7/source/build-proof.json) 中的文件和工具链摘要。分别核对原图 `usage` 和作者 `svg_usage`。作者模型或 token 明细不完整时仍可保存原图，保留待核实费用。验收时运行 `TestGPT26MediaPersistenceAndDownload` 和 `TestGPT26UsageSettlesOnlyTheCompleteReferenceAndSVGAuthorReceipt`，检查完整凭证与缺失凭证两种情况。旧包 1.1.4 及已受理任务保留原始绑定。
 
 在各自的 `bundle` 目录可运行 `go test ./...`，然后用可信 `ordiweft-plugin pack -root <bundle> -out <新ZIP>` 生成候选包。正式晋级须从干净提交构建，并比较已有同版本制品摘要。制品内容变化须提升版本。
 

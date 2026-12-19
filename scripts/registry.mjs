@@ -50,7 +50,7 @@ async function repository(){
   const hostExample=recipe.source.repository===config.hostSource.repository&&typeof recipe.source.path==='string'&&recipe.source.path.startsWith('examples/')&&recipe.source.path.split('/').every(part=>part&&part!=='.'&&part!=='..'&&!part.includes('\\'))
   const maintainedInRepository=recipe.source.repository==='https://github.com/xurunxin/ordiweft-plugins'
   const bailianSource=maintainedInRepository&&recipe.packageId==='ordiweft-migrations/dashscope'&&['native/dashscope','executors/dashscope'].includes(recipe.source.path)
-  const gptImageAdapter=recipe.packageId==='ordiweft-examples/gpt-image'&&version==='1.1.6'
+  const gptImageAdapter=recipe.packageId==='ordiweft-examples/gpt-image'&&version==='1.1.7'
   const goAdapterSource=maintainedInRepository&&
    (publisher==='ordiweft-migrations'&&['doubao-speech','fish-audio'].includes(name)||recipe.packageId==='ordiweft-examples/indextts'||gptImageAdapter)&&
    recipe.source.path===`examples/plugin-go/${name}`

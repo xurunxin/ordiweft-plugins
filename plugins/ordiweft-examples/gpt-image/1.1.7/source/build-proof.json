@@ -1,7 +1,7 @@
 {
   "version": 1,
   "example": "gpt-image",
-  "sourceCommit": "5ce0343c4dea7e24827f5f6236747a6b3f11915a",
+  "sourceCommit": "02d7393789928608414823bb85d4d0805385c5c7",
   "sourceDirty": false,
   "builderSha256": "1d2b06d63c1f78be2b7294f78e0762e78a980675365904cbc28b0d74e2470e60",
   "sdkCommit": "bd8bf8b417786cc8fe8bae3bd8fea79898be6cc8",
@@ -30,12 +30,12 @@
     {
       "path": "README.md",
       "bytes": 7064,
-      "sha256": "9bb6162d8c38e8f09c93452cb0b38542c0507aa3e2af69101a001a29c3adeff1"
+      "sha256": "643f0850bff3cd818c2ad0bd79842d5e8a7176f714a810b12174acade9f9d328"
     },
     {
       "path": "adapter",
       "bytes": 7954353,
-      "sha256": "372845b343e840b736e2d98fb97569921fa2d17842de083666ecb402738a59aa"
+      "sha256": "f30f2f78a616c8b46b2835fcacc5b1e0e92346b1a8c2572c01516a4ea258bb0a"
     },
     {
       "path": "connection.profile.json",
@@ -160,7 +160,7 @@
     {
       "path": "release.template.json",
       "bytes": 123106,
-      "sha256": "d65b67e0d18ec97c35eea5a3e4da76741023b29822e39f38e7e012fe981a5245"
+      "sha256": "97703fd24afa13750458206735045dc7a108d0c0934cf6af70fc39b973a154d3"
     },
     {
       "path": "response.go",
