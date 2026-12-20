@@ -80,6 +80,10 @@ func validateLogin(a Login) (int64, error) {
 func (c *Client) AuthStatus() AuthStatus {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.authStatusLocked()
+}
+
+func (c *Client) authStatusLocked() AuthStatus {
 	reason := c.authError
 	if reason == "" && c.token == "" {
 		reason = "尚未导入 Web 登录"
@@ -87,7 +91,7 @@ func (c *Client) AuthStatus() AuthStatus {
 	if reason == "" && c.expiresAt > 0 && c.expiresAt <= time.Now().UnixMilli() {
 		reason = "令牌已到期，下一次请求会尝试刷新"
 	}
-	return AuthStatus{Configured: c.token != "", Connected: c.verified && (c.expiresAt == 0 || c.expiresAt > time.Now().UnixMilli()), Refreshable: c.refreshToken != "" || c.passwordLogin != nil, ExpiresAt: c.expiresAt, LastRefreshAt: c.lastRefreshAt, Storage: credentialStorage, Reason: reason, CredentialsSaved: c.passwordLogin != nil, RetryAt: c.retryAt}
+	return AuthStatus{Configured: c.token != "", Connected: c.token != "" && c.verified && (c.expiresAt == 0 || c.expiresAt > time.Now().UnixMilli()), Refreshable: c.refreshToken != "" || c.passwordLogin != nil, ExpiresAt: c.expiresAt, LastRefreshAt: c.lastRefreshAt, Storage: credentialStorage, Reason: reason, CredentialsSaved: c.passwordLogin != nil, RetryAt: c.retryAt}
 }
 func (c *Client) loadAccount() {
 	if c.dir == "" {

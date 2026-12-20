@@ -87,13 +87,14 @@ func New(origin, token, org, dir, script string) *Client {
 func (c *Client) Status() Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	reason := ""
+	auth := c.authStatusLocked()
+	reason := auth.Reason
 	if c.token == "" {
 		reason = "Web 通道需管理员配置独立的 TapNow Web access token；MCP OAuth 不能复用"
 	} else if !c.verified {
 		reason = "凭据已配置，尚未通过 Web 身份验证；请管理员验证连接"
 	}
-	return Status{Connected: c.verified, Reason: reason, Catalog: c.catalog.withDraftFinal(), Labels: catalogLabels()}
+	return Status{Connected: auth.Connected, Reason: reason, Catalog: c.catalog.withDraftFinal(), Labels: catalogLabels()}
 }
 func (c *Client) Prepare(r Request) (map[string]any, Mode, error) {
 	c.mu.Lock()

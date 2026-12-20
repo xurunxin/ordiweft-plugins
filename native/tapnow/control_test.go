@@ -28,6 +28,9 @@ func TestCreationCatalogNeverRenewsExpiredAccount(t *testing.T) {
 	if s := c.catalogStatus(); s.Connected || len(s.Services) != 0 || s.Reason == "" || c.account != before {
 		t.Fatal("expired catalog or changed credentials")
 	}
+	if NewController(c).CreationAuthorization().Ready {
+		t.Fatal("expired SDK status")
+	}
 	if !c.Status().Connected {
 		t.Fatal("lost account management")
 	}

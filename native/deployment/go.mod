@@ -3,15 +3,15 @@ module github.com/xurunxin/ordiweft-plugins/native/deployment
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount v0.0.0-platform.hb45ea4d634f71995cd3b0cb5
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h62c1d6b505d1e1ed5fdd1244
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h884b0b3acb7ef4235746af57
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.he97a9ce2b10be28282a0954c
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount v0.0.0-platform.hf7e4751a420294ee8177f080
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.haa023704ad3041f15619650f
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.ha3aef6eef916304d2ba7025e
 	gitea.nkit.top/xurx/Ordiweft/pkg/comfyui v0.0.0-platform.hbe8999e5a6daf63d1f944c65
 	gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe
-	github.com/xurunxin/ordiweft-plugins/native/apimart-status v0.0.0-platform.hff3ed833e7ab3ba5c7dcb5fd
-	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h9f988b8472c476b2cd69e476
-	github.com/xurunxin/ordiweft-plugins/native/fishaudio v0.0.0-platform.h1b9641cdeb7dd015dfc45134
+	github.com/xurunxin/ordiweft-plugins/native/apimart-status v0.0.0-platform.hbb6ffcb871500db135423545
+	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hdef92c5c8abcfb873d21cc21
+	github.com/xurunxin/ordiweft-plugins/native/fishaudio v0.0.0-platform.h492629586836108ad04cd6d0
 	github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h610940147f04ee5579f1b608
 )
 
