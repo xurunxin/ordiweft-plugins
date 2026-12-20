@@ -111,7 +111,7 @@ func (c *Client) status(catalog bool) Status {
 		if !s.Connected {
 			return s
 		}
-		if c.account.Expires <= time.Now().Unix() {
+		if !c.authorizationLocked().Ready {
 			s.Connected = false
 			s.Reason = "授权已过期，请管理员检查连接"
 			return s

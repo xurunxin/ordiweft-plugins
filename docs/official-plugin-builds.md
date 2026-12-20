@@ -260,3 +260,9 @@ native/deployment 提供受信任的只读查询、登录策略、音色、文�
 在本仓库根目录运行 `rtk proxy node scripts/registry.mjs check`。从 `native/provider-migration` 使用 `rtk proxy npm pack --offline --ignore-scripts --pack-destination <宿主目录>/web/vendor` 打包新版本。在宿主执行 `node scripts/verify-provider-pair.mjs <插件仓库>`，并在 web 运行 `npx --no-install vitest run src/stores/plugins.test.ts src/stores/generationCatalog.test.ts src/domain/generationLifecycle.test.ts`。这些命令不发布插件。
 
 TapNow MCP 向创作目录和 MCP 工具目录提供服务时检查现有访问令牌的本地有效期。过期或未连接时不返回缓存服务。目录读取不调用发现、换取或刷新令牌。管理面板和旧任务的原始工作流快照仍独立保留。离线复核请在插件仓运行 `rtk proxy go test -C native/tapnow -mod=readonly -count=1 ./...`，并对 `native/tapnow-web`、`native/deployment` 重复执行。宿主使用配对的本地模块代理和独立数据库运行 `ORDIWEFT_TEST_COMFY_FRONTEND=1` 下的 `TestComfyFrontendBatch`，无需配置真实推理服务。
+
+### 授权到期与创作入口
+
+本地账号与控制器通过宿主 SDK 的 `pluginhost.CreationAuthorizationSource` 返回只读状态。该接口只读取现有登录，不执行上游请求或刷新。Codex 使用本地登录的到期声明，无法确认期限时不展示。TapNow MCP 与 Web 复用各自的连接判断，Web 的账号页和模型目录使用相同的到期规则。管理信息、历史工作流、原始身份和任务回执与创作可用性独立。
+
+离线复核时使用与宿主配对的文件代理并设置 `GOWORK=off`。在插件仓执行 `rtk proxy go test -C native/codex-account -mod=readonly -count=1 ./...`，再对 `native/tapnow`、`native/tapnow-web` 和 `native/deployment` 重复执行。在宿主运行 `python scripts/provider-modules.py <插件仓库> <独立代理目录>` 核对 SDK、模块锁与发行归档，运行 `node scripts/verify-provider-pair.mjs <插件仓库>` 检查配对。不覆盖已发布的插件制品。

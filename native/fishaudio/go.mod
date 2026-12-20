@@ -3,7 +3,7 @@ module github.com/xurunxin/ordiweft-plugins/native/fishaudio
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.he97a9ce2b10be28282a0954c
 	gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe
 	github.com/tinylib/msgp v1.6.4
 )
