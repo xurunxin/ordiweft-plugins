@@ -1,0 +1,30 @@
+{
+  "minimax": {
+    "subscription": "MiniMax Design",
+    "recoveryHint": "使用文件凭据时，请渠道管理员更新 subscriptionTokenFile 指向的令牌文件，核对 subscriptionUserID 和 subscriptionGroupID，待在途任务结束后重启渠道服务。仅登录客户端不会更新令牌文件。",
+    "slots": [
+      {
+        "purpose": "minimax-image-audio",
+        "label": "MiniMax 图像与音频 API",
+        "scope": "图像、语音合成、音色设计和音乐",
+        "env": "MINIMAX_IMAGE_AUDIO_API_KEY"
+      },
+      {
+        "purpose": "minimax-video",
+        "label": "MiniMax H3 视频 API",
+        "scope": "H3 视频生成和再生",
+        "env": "MINIMAX_VIDEO_API_KEY"
+      }
+    ]
+  },
+  "volcengine": {
+    "subscription": "即梦",
+    "slots": [
+      {
+        "purpose": "ark-api",
+        "label": "火山方舟 API",
+        "scope": "火山方舟 API 模型"
+      }
+    ]
+  }
+}

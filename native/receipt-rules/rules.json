@@ -1,0 +1,334 @@
+{
+  "volcengine": {
+    "capability": "channel.original-command",
+    "resultPath": "/v1/tasks",
+    "probeSummary": "火山方舟 / 即梦渠道暂未响应，未提交生成",
+    "channel": "即梦",
+    "apiChannel": "火山方舟",
+    "reasons": {
+      "cli_command_timeout": {
+        "summary": "即梦命令执行超时",
+        "action": "请管理员检查即梦 CLI 连接和执行耗时"
+      },
+      "cli_response_unknown": {
+        "summary": "即梦未能识别本次请求的响应",
+        "action": "请管理员检查即梦 CLI 输出格式、版本和执行耗时"
+      },
+      "cli_capabilities_unknown": {
+        "summary": "即梦返回的模型能力信息不完整"
+      },
+      "cli_prompt_reference_unbound": {
+        "summary": "即梦提示词里的参考素材未绑定",
+        "stage": "input",
+        "action": "核对提示词里的参考编号并绑定素材，再重新提交"
+      },
+      "cli_model_description_unavailable": {
+        "summary": "即梦无法查询当前账号的模型能力"
+      },
+      "cli_model_description_mismatch": {
+        "summary": "即梦返回的模型或团队与原请求不一致"
+      },
+      "cli_model_duration_limits_invalid": {
+        "summary": "即梦返回的时长限制不完整或无效"
+      },
+      "cli_model_ratio_limits_invalid": {
+        "summary": "即梦返回的画幅限制不完整或无效"
+      },
+      "cli_model_reference_limits_invalid": {
+        "summary": "即梦返回的参考图数量限制不完整或无效"
+      },
+      "cli_model_resolution_limits_invalid": {
+        "summary": "即梦返回的分辨率限制不完整或无效"
+      },
+      "cli_count_unsupported": {
+        "summary": "即梦渠道单次只支持生成一个结果"
+      },
+      "api_capacity": {
+        "summary": "火山方舟 API 渠道并发已满"
+      },
+      "cli_capacity": {
+        "summary": "即梦渠道并发已满",
+        "action": "等待即梦在途任务结束后再提交，或请管理员核对并发占用"
+      },
+      "cli_credits": {
+        "summary": "即梦订阅积分不足"
+      },
+      "cli_credits_or_quote_unknown": {
+        "summary": "即梦订阅积分不足或报价不可用"
+      },
+      "cli_quote_unknown": {
+        "summary": "即梦未返回有效报价或可用积分"
+      },
+      "cli_not_configured": {
+        "summary": "即梦订阅渠道未配置"
+      },
+      "cli_requested_mode_unsupported": {
+        "summary": "即梦渠道不支持当前输入模式或参数"
+      },
+      "cli_watermark_unsupported": {
+        "summary": "即梦渠道不支持所选水印设置"
+      },
+      "cli_account_unavailable": {
+        "summary": "即梦登录状态无法核实"
+      },
+      "api_channel_unavailable": {
+        "summary": "当前请求无法使用火山方舟 API 渠道，请核对模型是否启用及视频参考链接"
+      },
+      "api_credentials_unconfigured": {
+        "summary": "火山方舟渠道缺少 API 凭据"
+      },
+      "api_model_unconfigured": {
+        "summary": "火山方舟 API 渠道未启用此模型"
+      },
+      "api_video_url_unavailable": {
+        "summary": "火山方舟需要可访问的 HTTPS 原始视频链接"
+      },
+      "cli_model_unavailable": {
+        "summary": "即梦渠道未接入此模型"
+      },
+      "cli_video_mode_unsupported": {
+        "summary": "即梦渠道不支持所选视频模式或参考素材类型"
+      },
+      "cli_video_duration_unsupported": {
+        "summary": "即梦模型不支持所选视频时长"
+      },
+      "cli_video_image_limit_exceeded": {
+        "summary": "参考图数量超过即梦模型上限"
+      },
+      "cli_video_ratio_unsupported": {
+        "summary": "即梦模型不支持所选画幅"
+      },
+      "cli_video_resolution_unsupported": {
+        "summary": "即梦模型不支持所选分辨率"
+      },
+      "cli_video_quote_changed": {
+        "summary": "即梦视频报价已变化"
+      },
+      "cli_subscription_balance_low": {
+        "summary": "即梦订阅积分不足"
+      },
+      "cli_account_changed": {
+        "summary": "当前即梦登录账号与渠道绑定账号不一致"
+      },
+      "ark_input_privacy_rejected": {
+        "summary": "火山方舟拒绝了参考图，隐私信息审核未通过",
+        "stage": "moderation",
+        "action": "更换不含敏感信息的参考图，再点击生成"
+      },
+      "ark_model_access_denied": {
+        "summary": "火山方舟账号未开通此模型或模型权限受限"
+      },
+      "ark_model_unavailable": {
+        "summary": "火山方舟无法访问指定模型或接入点"
+      },
+      "ark_invalid_parameters": {
+        "summary": "火山方舟拒绝了请求参数"
+      },
+      "ark_audio_duration_invalid": {
+        "summary": "参考音频时长不符合火山方舟模型要求",
+        "stage": "input",
+        "action": "核对当前模型的单段和总时长上限，再裁剪或更换参考音频"
+      },
+      "ark_authentication_failed": {
+        "summary": "火山方舟 API 凭据验证失败"
+      },
+      "ark_payment_required": {
+        "summary": "火山方舟账号已欠费"
+      }
+    },
+    "reference": {
+      "packageID": "ordiweft-migrations/volcengine",
+      "version": "2.2.1",
+      "capability": "video.generate",
+      "minSide": 300
+    },
+    "transport": {
+      "UND_ERR_HEADERS_TIMEOUT": "等待方舟 API 响应头超时，未确认上游是否受理",
+      "UND_ERR_BODY_TIMEOUT": "读取方舟 API 响应正文超时，未取得完整回执",
+      "TimeoutError": "方舟 API 请求超时或被中断，未取得完整回执",
+      "AbortError": "方舟 API 请求超时或被中断，未取得完整回执",
+      "UND_ERR_CONNECT_TIMEOUT": "连接方舟 API 超时，未取得完整回执",
+      "ETIMEDOUT": "连接方舟 API 超时，未取得完整回执",
+      "ECONNRESET": "方舟 API 连接中断，未取得完整回执"
+    },
+    "apiErrors": {
+      "OutputImageSensitiveContentDetected.PolicyViolation": {
+        "status": 400,
+        "code": "content_review",
+        "stage": "moderation",
+        "summary": "火山方舟返回的生成图片未通过输出内容审核",
+        "action": "先核对原任务和计费回执，再调整提示词或参考素材"
+      },
+      "InputImageSensitiveContentDetected.PrivacyInformation": {
+        "status": 400,
+        "code": "content_review",
+        "stage": "moderation",
+        "summary": "火山方舟拒绝了参考图，隐私信息审核未通过",
+        "action": "先核对原任务状态，确认可以再次提交后，更换不含敏感信息的参考图"
+      },
+      "ModelNotOpen": {
+        "status": 404,
+        "code": "model_access",
+        "stage": "authorization",
+        "summary": "火山方舟账号未开通此模型",
+        "action": "先核对原任务状态，确认可以再次提交后，切换有权限的模型或请管理员开通"
+      },
+      "InternalServiceError": {
+        "status": 500,
+        "code": "provider_service",
+        "stage": "execution",
+        "summary": "火山方舟服务内部错误（HTTP 500），原任务结果未确认",
+        "action": "先核对原任务状态，确认可以再次提交后再重试"
+      }
+    },
+    "confirmedFailureModel": "happywan",
+    "confirmedFailureCode": "cli_original_failed",
+    "confirmedFailureSummary": "HappyWan 原任务已受理，随后返回失败，未返回视频",
+    "transportAction": "请按原任务和时间核对方舟日志与账单，避免重复提交",
+    "format": "task-v1",
+    "cliLabel": "即梦",
+    "apiLabel": "方舟 API"
+  },
+  "minimax": {
+    "capability": "channel.minimax-subscription",
+    "resultPath": "/v1/status",
+    "probeSummary": "MiniMax 渠道暂未响应，未提交生成",
+    "channel": "MiniMax ",
+    "apiChannel": "MiniMax ",
+    "reasons": {
+      "subscription_catalog_unavailable": {
+        "summary": "MiniMax 暂时无法读取订阅模型目录"
+      },
+      "subscription_catalog_invalid": {
+        "summary": "MiniMax 返回的订阅模型目录格式异常"
+      },
+      "subscription_catalog_options_invalid": {
+        "summary": "MiniMax 返回的模型参数选项格式异常"
+      },
+      "subscription_model_unavailable": {
+        "summary": "当前 MiniMax 订阅目录没有此模型",
+        "action": "切换到支持此模型的 API 渠道，或选择订阅目录里的模型"
+      },
+      "subscription_unconfigured": {
+        "summary": "MiniMax 订阅渠道未配置"
+      },
+      "subscription_resolution_unsupported": {
+        "summary": "MiniMax 订阅模型不支持所选分辨率"
+      },
+      "subscription_duration_unsupported": {
+        "summary": "MiniMax 订阅模型不支持所选时长"
+      },
+      "subscription_aspect_ratio_unsupported": {
+        "summary": "MiniMax 订阅模型不支持所选画幅"
+      },
+      "subscription_reference_mode_not_adapted": {
+        "summary": "MiniMax 订阅渠道不支持该参考视频或音频配置"
+      },
+      "subscription_speech_options_unsupported": {
+        "summary": "MiniMax 订阅渠道不支持所选语音输出或发音选项"
+      },
+      "subscription_music_options_unsupported": {
+        "summary": "MiniMax 订阅渠道不支持所选音乐采样率或比特率"
+      },
+      "subscription_voice_id_unsupported": {
+        "summary": "MiniMax 订阅渠道不支持自定义音色 ID"
+      },
+      "subscription_image_options_unsupported": {
+        "summary": "MiniMax 订阅渠道不支持所选图片数量、尺寸或输出选项"
+      },
+      "subscription_watermark_unsupported": {
+        "summary": "MiniMax 订阅渠道不支持开启水印"
+      },
+      "subscription_voice_unavailable": {
+        "summary": "所选音色在当前 MiniMax 订阅账号中不可用"
+      },
+      "voice_scope_incompatible": {
+        "summary": "所选音色与当前 MiniMax 渠道或账号不匹配"
+      },
+      "subscription_quote_unknown": {
+        "summary": "MiniMax 未返回有效的订阅积分或报价"
+      },
+      "subscription_capacity_unknown": {
+        "summary": "MiniMax 未返回有效的订阅并发限额或用量",
+        "action": "请管理员核对订阅模型的并发限额与当前用量"
+      },
+      "subscription_credits": {
+        "summary": "MiniMax 订阅积分不足",
+        "action": "请核对 MiniMax 订阅剩余积分和本次报价，API 余额单独计算"
+      },
+      "api_capacity": {
+        "summary": "MiniMax API 渠道并发已满",
+        "action": "等待在途任务结束后再提交"
+      },
+      "api_rate_capacity": {
+        "summary": "MiniMax API 渠道请求频率窗口已满",
+        "action": "稍候再提交，管理员可在渠道回执中核对上游限流"
+      },
+      "subscription_capacity": {
+        "summary": "MiniMax 订阅并发已满"
+      },
+      "insufficient_balance": {
+        "summary": "MiniMax 订阅积分不足"
+      },
+      "concurrency_limit": {
+        "summary": "MiniMax 订阅并发已满"
+      },
+      "official_channel_unavailable": {
+        "summary": "当前请求无法使用 MiniMax 官方 API 渠道"
+      },
+      "official_voice_unavailable": {
+        "summary": "所选音色在 MiniMax API 账号中不可用"
+      },
+      "official_authentication_failed": {
+        "summary": "MiniMax API 凭据验证失败"
+      },
+      "official_insufficient_balance": {
+        "summary": "MiniMax API 余额不足",
+        "action": "请管理员核对当前 MiniMax API 账号的可用余额和计费方式"
+      },
+      "official_payment_required": {
+        "summary": "MiniMax API 拒绝请求，账号需付款",
+        "action": "请管理员核对当前 MiniMax API 账号的可用余额和计费方式"
+      },
+      "official_rate_limited": {
+        "summary": "MiniMax API 请求频率超限",
+        "action": "稍候再提交，管理员可在渠道回执中核对上游限流"
+      },
+      "official_plan_usage_limit": {
+        "summary": "MiniMax M Plan 当前时段资源额度已用尽",
+        "action": "等待套餐额度恢复，或请管理员核对 H3 凭据对应的套餐与计费方式"
+      },
+      "official_concurrency_limited": {
+        "summary": "MiniMax API 并发任务数超限",
+        "action": "等待在途任务结束后再提交"
+      },
+      "official_invalid_parameters": {
+        "summary": "MiniMax API 拒绝了请求参数",
+        "action": "请检查提示词长度、参考素材数量及所选模式。若仍失败，请管理员核对原渠道回执",
+        "stage": "input"
+      },
+      "official_feature_unavailable": {
+        "summary": "当前 MiniMax 订阅不支持所选能力"
+      },
+      "official_access_denied": {
+        "summary": "MiniMax API 拒绝了当前账号的访问"
+      },
+      "official_music_access_denied": {
+        "summary": "MiniMax 账号未开通音乐 API"
+      }
+    },
+    "subscriptionRejectionCode": "subscription_provider_rejected",
+    "subscriptionRejection": "MiniMax 订阅渠道拒绝了生成请求",
+    "subscriptionFilterCode": "subscription_provider_http_451",
+    "subscriptionFilter": "MiniMax 提示词触发上游内容过滤（HTTP 451），未返回生成任务号",
+    "subscriptionUnknown": "MiniMax 订阅渠道没有返回可核对的任务号，是否生成或扣费尚未确认",
+    "referenceDeniedCode": "2013",
+    "format": "task-v1",
+    "cliLabel": "渠道",
+    "apiLabel": "渠道 API"
+  },
+  "gpt-image": {
+    "quotaSummary": "GPT Image 渠道积分余额已耗尽，未提交生成",
+    "format": "image-submit-v1"
+  }
+}

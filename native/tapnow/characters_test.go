@@ -3,12 +3,23 @@ package tapnow
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"testing"
+
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/contentpack"
 )
 
 func TestActualSnapshotViewsMetadataAndWholeCatalogSearch(t *testing.T) {
+	if dir := os.Getenv("ORDIWEFT_TEST_CHARACTER_CATALOG"); dir != "" {
+		contentpack.BindBaseline(func(collection string) string {
+			if collection == "characters" {
+				return dir
+			}
+			return ""
+		})
+	}
 	p, e := characterQuery(0, 60, "", "", nil)
-	if errors.Is(e, fs.ErrNotExist) {
+	if errors.Is(e, fs.ErrNotExist) && os.Getenv("ORDIWEFT_TEST_CHARACTER_CATALOG") == "" {
 		t.Skip("installed content baseline is unavailable")
 	}
 	if e != nil || p.Total != 8979 || len(p.Items) != 60 || p.NextOffset == nil {

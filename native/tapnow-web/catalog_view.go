@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 var webModeNames = map[string]string{

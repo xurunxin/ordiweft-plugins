@@ -2,6 +2,7 @@ package tapnowweb
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,14 +14,11 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets"
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets/assetstore"
-	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
-	"gitea.nkit.top/xurx/Ordiweft/internal/queue"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/assets"
+	canvas "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/graph"
+	queue "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/job"
 )
 
 var _ plugincontrol.Provider = (*Controller)(nil)
@@ -105,7 +103,7 @@ func (c *Controller) Prepare(ctx context.Context, payload json.RawMessage, _ plu
 	hasVoice := len(raw.VoiceSources) > 0 || len(raw.VoiceSource) > 0 && string(raw.VoiceSource) != "null"
 	if p.UseEstimatedCost && p.MaxCost != 0 || p.AutoUpload && (!p.UseEstimatedCost || !p.UploadConsent) || hasVoice ||
 		p.Capability != "image.generate" && p.Capability != "video.generate" || len(p.References) > 80 ||
-		utf8.RuneCountInString(p.Prompt) > store.MaxGenerationPromptChars || len(raw.Images) > 0 ||
+		utf8.RuneCountInString(p.Prompt) > plugincontrol.MaxGenerationPromptChars || len(raw.Images) > 0 ||
 		raw.Background != "" || raw.Quality != "" || raw.Size != "" || p.N != 0 {
 		return plugincontrol.Err(400, "bad_request", "invalid TapNow Web generation payload: use typed references and parameters only")
 	}
@@ -135,27 +133,27 @@ func (c *Controller) Admission(ctx context.Context, req plugincontrol.AdmissionR
 		if err := validateConfiguration(doc, req.NodeID, p); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", err.Error())
 		}
-		if err := validateExecution(doc, req.NodeID, p); err != nil {
+		if err := validateExecution(doc, req.NodeID, p, host.Services().ExecutionCapability); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(403, "policy_denied", err.Error())
 		}
 		if !uploadAllowed(doc, p) {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(403, "policy_denied", "canvas policy forbids uploading reference media")
 		}
-		if err := validateReferences(doc, req.NodeID, p); err != nil {
+		if err := validateReferences(host.Services(), doc, req.NodeID, p); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", err.Error())
 		}
-		st := hostStore(host)
-		who := actorIdentity(req.Actor)
+		st := host.Services()
+		who := req.Actor
 		for _, ref := range p.References {
 			if !strings.HasPrefix(ref.URL, "/files/") {
 				continue
 			}
 			id := strings.TrimPrefix(ref.URL, "/files/")
-			if st.CanReadAsset(ctx, who, id) != nil {
+			asset, err := st.ReadAsset(ctx, who, id)
+			if err != nil {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(404, "not_found", "original reference asset not found")
 			}
-			asset, err := st.GetAsset(ctx, id)
-			if err != nil || !strings.HasPrefix(asset.Mime, ref.Kind+"/") {
+			if !strings.HasPrefix(asset.Mime, ref.Kind+"/") {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", "reference asset type does not match its port")
 			}
 		}
@@ -172,8 +170,8 @@ func (c *Controller) Admission(ctx context.Context, req plugincontrol.AdmissionR
 			if p.UseEstimatedCost && !req.QuoteOnly {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", "final draft video requires a confirmed Tapies budget")
 			}
-			who := actorIdentity(req.Actor)
-			draft, err := bindDraft(ctx, hostStore(host), c.Client, store.Canvas{ID: req.CanvasID, Doc: saved}, req.NodeID, who, p)
+			who := req.Actor
+			draft, err := bindDraft(ctx, host.Services(), c.Client, plugincontrol.Canvas{ID: req.CanvasID, Doc: saved}, req.NodeID, who, p)
 			if err != nil {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(409, "draft_source_unavailable", "original draft source is unavailable at this node")
 			}
@@ -204,10 +202,10 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 		return nil, err
 	}
 	owner := metaString(job.Meta, "by")
-	who := store.Identity{Label: owner, Team: metaString(job.Meta, "team"), Role: metaString(job.Meta, "role")}
+	who := plugincontrol.Actor{Label: owner, Team: metaString(job.Meta, "team"), Role: metaString(job.Meta, "role")}
 	started := time.Now()
-	manager := hostAssets(host)
-	st := hostStore(host)
+
+	st := host.Services()
 	request := p.webRequest()
 	if draft, ok := job.State.(*DraftContinuation); ok && draft != nil {
 		request.Draft = draft
@@ -223,7 +221,7 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 		if err == nil {
 			savedDoc = saved.Doc
 		}
-		if err != nil || request.UseEstimatedCost || validateConfiguration(savedDoc, nodeID, p) != nil || validateExecution(savedDoc, nodeID, p) != nil {
+		if err != nil || request.UseEstimatedCost || validateConfiguration(savedDoc, nodeID, p) != nil || validateExecution(savedDoc, nodeID, p, host.Services().ExecutionCapability) != nil {
 			return nil, &queue.UnconfirmedError{Message: "original draft source is unavailable"}
 		}
 		if request.Draft == nil {
@@ -234,7 +232,7 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 		}
 	}
 	request.PromptBlocks = job.PromptBlocks
-	base := webGenerationResolver(manager, st, who)
+	base := materialResolver(st, who, true)
 	resolver := func(ctx context.Context, u string) (Material, error) {
 		m, err := base(ctx, u)
 		if err != nil {
@@ -280,7 +278,7 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 		}
 		return nil, err
 	}
-	out, err := c.saveResult(ctx, host, manager, st, job, p, owner, who, media, ticket, started)
+	out, err := c.saveResult(ctx, host, st, job, p, owner, who, media, ticket, started)
 	if err != nil && job.Checkpoint != nil {
 		out.Recoverable = true
 		checkpointResult(job.Checkpoint, out)
@@ -323,7 +321,7 @@ func metaString(meta map[string]any, key string) string {
 	return value
 }
 
-func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, manager *assetstore.Manager, st *store.Store, job plugincontrol.RuntimeJob, p requestPayload, owner string, who store.Identity, media []tapnow.Media, ticket Ticket, started time.Time) (runtimeResult, error) {
+func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, st plugincontrol.Services, job plugincontrol.RuntimeJob, p requestPayload, owner string, who plugincontrol.Actor, media []tapnow.Media, ticket Ticket, started time.Time) (runtimeResult, error) {
 	out := runtimeResult{Provider: "tapnow-web", WebTicket: &ticket, Endpoint: "tapnow-web", ElapsedMs: time.Since(started).Milliseconds(), Images: []runtimeImageOut{}}
 	var draftFiles []string
 	out.RequestPrompt, out.PromptBlocks = p.Prompt, job.PromptBlocks
@@ -339,9 +337,9 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 	}
 	draftOutput := p.Model == DraftModel
 	for _, m := range media {
-		limit := manager.MaxBytes
+		limit := host.MaxAssetBytes()
 		if m.Kind == "video" {
-			limit = assetstore.GeneratedVideoMaxBytes
+			limit = st.GeneratedVideoMaxBytes()
 		}
 		var b []byte
 		var e error
@@ -362,12 +360,7 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 			checkpointResult(job.Checkpoint, runtimeResult{Provider: "tapnow-web", WebTicket: &ticket, Recoverable: true, Images: []runtimeImageOut{}})
 			return out, e
 		}
-		var a store.Asset
-		if m.Kind == "video" {
-			a, e = manager.SaveGeneratedVideo(ctx, b, owner)
-		} else {
-			a, e = manager.Save(ctx, b, owner)
-		}
+		a, e := host.SaveMedia(ctx, owner, m.Kind, b, m.Kind == "video")
 		if e != nil {
 			return out, fmt.Errorf("save TapNow Web output: %w", e)
 		}
@@ -403,13 +396,13 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 			raw, _ := json.Marshal(map[string]any{"id": fmt.Sprintf("%s-%d", job.ID, i), "jobId": job.ID, "src": img.Src, "w": img.W, "h": img.H, "kind": img.Kind, "mime": img.Mime, "durationMs": img.DurationMs, "providerNodeId": img.ProviderNodeID, "webTicket": ticket, "promptBlocks": out.PromptBlocks, "requestPrompt": out.RequestPrompt, "endpoint": "tapnow-web", "elapsedMs": out.ElapsedMs, "createdAt": time.Now().UnixMilli()})
 			versions = append(versions, raw)
 		}
-		res, err := st.AppendGenerationVersions(store.WithCollaborationJob(ctx, job.ID), cid, nid, versions, who)
+		res, err := st.AppendGenerationVersions(ctx, job.ID, cid, nid, versions, who)
 		if err != nil {
 			out.CanvasWriteBack = "failed"
 			out.WriteBackError = "result generated but the original node could not be updated; inspect and retry write-back without regenerating"
 		} else {
 			out.CanvasWriteBack = "saved"
-			host.Broadcast(cid, "canvas", map[string]any{"rev": res.Canvas.Rev, "by": "provider-result", "at": res.Canvas.UpdatedAt.UnixMilli(), "merged": false})
+			host.Broadcast(cid, "canvas", map[string]any{"rev": res.Rev, "by": "provider-result", "at": res.UpdatedAt.UnixMilli(), "merged": false})
 		}
 	}
 	var target *draftTarget
@@ -422,12 +415,12 @@ func (c *Controller) saveResult(ctx context.Context, host plugincontrol.Host, ma
 	return out, nil
 }
 
-func persistResult(ctx context.Context, st *store.Store, id, owner string, out runtimeResult, draftFiles []string, target *draftTarget) error {
+func persistResult(ctx context.Context, st plugincontrol.Services, id, owner string, out runtimeResult, draftFiles []string, target *draftTarget) error {
 	raw, err := json.Marshal(privateWebReceipt{runtimeResult: out, DraftFiles: draftFiles, DraftTarget: target})
 	if err != nil {
 		return err
 	}
-	return st.SavePluginReceipt(ctx, store.PluginReceipt{JobID: id, Provider: "tapnow-web", Owner: owner, Phase: "done", Result: raw})
+	return st.SavePluginReceipt(ctx, plugincontrol.PluginReceipt{JobID: id, Provider: "tapnow-web", Owner: owner, Phase: "done", Result: raw})
 }
 
 func taskFailure(err error) runtimeFailure {
@@ -462,7 +455,7 @@ func canonicalPreviewSource(source string) string {
 }
 
 func (c *Controller) PreviewURL(ctx context.Context, request plugincontrol.MediaPreviewRequest, host plugincontrol.Host) string {
-	source, mime, ok := hostAssets(host).PreviewSource(ctx, request.AssetID)
+	source, mime, ok := host.Services().PreviewSource(ctx, request.AssetID)
 	if !ok || source == "" {
 		return ""
 	}
@@ -473,7 +466,7 @@ func (c *Controller) PreviewURL(ctx context.Context, request plugincontrol.Media
 		}
 		return source
 	case "thumbnail":
-		if !strings.HasPrefix(mime, "image/") || !assetstore.ThumbnailSize(request.Size) {
+		if !strings.HasPrefix(mime, "image/") || !host.Services().ThumbnailSize(request.Size) {
 			return ""
 		}
 		switch {
@@ -521,7 +514,7 @@ func (c *Controller) ReadFailure(ctx context.Context, actor plugincontrol.Actor,
 	if !ok || receipt.Phase != "failed" || receipt.Failure == nil || !actor.Admin && receipt.Owner != actor.Label {
 		return plugincontrol.Response{}, false
 	}
-	st := hostStore(host)
+	st := host.Services()
 	usage, err := st.UsageJob(ctx, id)
 	if err != nil || usage.Owner != receipt.Owner || usage.Provider != "tapnow-web" || usage.State != "error" || usage.Uncertain {
 		return plugincontrol.Response{}, false
@@ -562,7 +555,7 @@ func (c *Controller) ReviewImage(ctx context.Context, req plugincontrol.ImageRev
 	return plugincontrol.ImageReviewResult{Status: result.Status, Message: result.Message, Label: "TapNow 素材审核"}, nil
 }
 
-func (c *Controller) PrepareCandidate(ctx context.Context, req plugincontrol.CandidateRequest, _ plugincontrol.Host) (plugincontrol.CandidateResult, *plugincontrol.Error) {
+func (c *Controller) PrepareCandidate(ctx context.Context, req plugincontrol.CandidateRequest, host plugincontrol.Host) (plugincontrol.CandidateResult, *plugincontrol.Error) {
 	if c.Client == nil {
 		return plugincontrol.CandidateResult{}, plugincontrol.Err(400, "bad_request", "catalog unavailable")
 	}
@@ -578,14 +571,13 @@ func (c *Controller) PrepareCandidate(ctx context.Context, req plugincontrol.Can
 			return plugincontrol.CandidateResult{}, plugincontrol.Err(400, "bad_request", "invalid references")
 		}
 	}
-	return prepareCandidate(ctx, c.Client, model, req, refs)
+	return prepareCandidate(ctx, c.Client, model, req, refs, host.Services())
 }
 
 func prepareCandidate(ctx context.Context, client *Client, model Model, req plugincontrol.CandidateRequest, refs []struct {
 	Kind string `json:"kind"`
-}) (plugincontrol.CandidateResult, *plugincontrol.Error) {
+}, services plugincontrol.Services) (plugincontrol.CandidateResult, *plugincontrol.Error) {
 	_ = ctx
-	current := store.ToolModel{Provider: req.Provider, Model: aigc.Model{ID: model.ID}, NativeSchema: req.NativeSchema}
 	lastReason := "current model modes do not support the requested input, aspect ratio or duration"
 	for _, mode := range model.Modes {
 		if req.Mode != "" && req.Mode != mode.ID {
@@ -608,7 +600,7 @@ func prepareCandidate(ctx context.Context, client *Client, model Model, req plug
 		for k, v := range req.Parameters {
 			params[k] = v
 		}
-		if _, err := store.NormalizeDraftMode(current, mode.ID, params, true); err != nil {
+		if err := services.NormalizeDraftMode(req.Provider, model.ID, req.NativeSchema, mode.ID, params); err != nil {
 			lastReason = err.Error()
 			continue
 		}
@@ -656,7 +648,7 @@ func prepareCandidate(ctx context.Context, client *Client, model Model, req plug
 			continue
 		}
 		digestBody, _ := json.Marshal([]any{request, json.RawMessage(req.References)})
-		return plugincontrol.CandidateResult{Mode: mode.ID, Parameters: params, PayloadDigest: store.OAuthDigest(string(digestBody)), Reasons: []string{"verified reference count, aspect ratio or duration and generation mode"}}, nil
+		return plugincontrol.CandidateResult{Mode: mode.ID, Parameters: params, PayloadDigest: fmt.Sprintf("%x", sha256.Sum256(digestBody)), Reasons: []string{"verified reference count, aspect ratio or duration and generation mode"}}, nil
 	}
 	return plugincontrol.CandidateResult{Reason: lastReason}, nil
 }

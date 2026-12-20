@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "packageId": "ordiweft-migrations/morpheus-models",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "runtime": "data",
+  "hostProtocol": 1,
+  "contributions": [
+    {
+      "id": "model-directory",
+      "kind": "content"
+    }
+  ],
+  "requirements": [],
+  "files": [
+    {
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 236,
+      "sha256": "79375a5c7f1d2d6d04f144df4be543ead78d46d3c02932609302071ffaad17e2"
+    },
+    {
+      "path": "model-directory.json",
+      "bytes": 3176,
+      "sha256": "cdbe77d343af7dc4f25aeb4d9749ef548edd2580156c386af895b6458050ac59"
+    }
+  ]
+}

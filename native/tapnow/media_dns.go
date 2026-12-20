@@ -2,8 +2,9 @@ package tapnow
 
 import (
 	"context"
-	"gitea.nkit.top/xurx/Ordiweft/internal/mediafetch"
 	"net"
+
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/mediafetch"
 )
 
 func lookupMediaIPs(ctx context.Context, host string) ([]net.IPAddr, error) {

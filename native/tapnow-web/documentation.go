@@ -4,7 +4,7 @@ import (
 	"embed"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 //go:embed mcpdocs/*.md

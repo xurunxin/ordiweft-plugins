@@ -1,0 +1,17 @@
+[
+ {"model":"drama-3","text":"<|speaker:0|>[温柔地]别担心，<whisper>我在<emphasis>这里</emphasis>。</whisper>","speakers":1,"valid":true},
+ {"model":"s2.1-pro","text":"<|speaker:0|>[soft tone]你好。[break]<|speaker:1|>[happy]再见。","speakers":2,"valid":true},
+ {"model":"s2.1-pro-free","text":"[whispering]A quiet line.","speakers":0,"valid":true},
+ {"model":"s2.1-pro","text":"<whisper>你好</whisper>","speakers":1,"valid":false},
+ {"model":"drama-3","text":"<whisper>你好","speakers":0,"valid":false},
+ {"model":"drama-3","text":"<whisper><soft>你好</whisper></soft>","speakers":0,"valid":false},
+ {"model":"drama-3","text":"<|speaker:2|>你好","speakers":2,"valid":false},
+ {"model":"drama-3","text":"<|speaker:15|>你好","speakers":0,"valid":true},
+ {"model":"drama-3","text":"<|speaker:-1|>你好","speakers":0,"valid":false},
+ {"model":"drama-3","text":"<|speaker:+1|>你好","speakers":2,"valid":false},
+ {"model":"drama-3","text":"[未完成","speakers":0,"valid":false},
+ {"model":"drama-3","text":"<speak>你好</speak>","speakers":0,"valid":false},
+ {"model":"drama-3","text":"你好 <french>Bonjour</french>！","speakers":1,"valid":true},
+ {"model":"s2.1-pro","text":"<|phoneme_start|>ni3 hao3<|phoneme_end|>","speakers":1,"valid":true},
+ {"model":"drama-3","text":"价格是 2.50 元。🙂\nI am here.","speakers":1,"valid":true}
+]

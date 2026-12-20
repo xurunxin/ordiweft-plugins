@@ -1,0 +1,101 @@
+[
+  {
+    "source": "ordiweft-migrations/volcengine 2.2.7 preflight.mts",
+    "provider": "volcengine",
+    "model": "doubao-seed-audio-1-5-261128",
+    "audioOrVoice": {
+      "parameter": "speaker_references",
+      "modes": {
+        "audiovisual_reference": "音视频联合参考需要参考音频或音色 ID。只有视频时，请改选视频参考。",
+        "audio_reference": "音频参考需要参考音频或音色 ID。"
+      }
+    },
+    "rules": [
+      {
+        "when": {},
+        "limits": {
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 180000,
+            "maxBytes": 15000000
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "minDurationMs": 4000,
+            "maxDurationMs": 360000,
+            "maxBytes": 200000000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5,
+            "minPixels": 172800,
+            "maxPixels": 2086876
+          },
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif",
+              "image/bmp",
+              "image/tiff",
+              "image/heic",
+              "image/heif"
+            ],
+            "maxBytes": 10000000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          }
+        }
+      },
+      {
+        "when": {
+          "input_mode": "separate"
+        },
+        "limits": {
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "minDurationMs": 2000,
+            "maxDurationMs": 360000,
+            "maxBytes": 90000000
+          }
+        }
+      },
+      {
+        "when": {
+          "channel": "cli"
+        },
+        "limits": {
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "minDurationMs": 4000,
+            "maxDurationMs": 360000,
+            "maxBytes": 200000000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5,
+            "minPixels": 407696,
+            "maxPixels": 2086876
+          }
+        }
+      }
+    ]
+  }
+]

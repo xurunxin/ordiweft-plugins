@@ -1,0 +1,5 @@
+Ordiweft managed model directory adapter
+Copyright 2026 Ordiweft contributors
+
+This data package contains only protocol mappings and localized messages.
+No Morpheus implementation, credentials, models or network endpoints are included.

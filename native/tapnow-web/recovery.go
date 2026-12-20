@@ -6,9 +6,8 @@ import (
 	"errors"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
-	"gitea.nkit.top/xurx/Ordiweft/internal/queue"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	queue "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/job"
 )
 
 var _ plugincontrol.JobRecovery = (*Controller)(nil)
@@ -18,15 +17,15 @@ func decodeOut(host plugincontrol.Host, out runtimeResult) any {
 	return host.DecodeJobResult(raw)
 }
 
-func usageFailure(d runtimeFailure) store.UsageFailure {
-	return store.UsageFailure{Code: d.Code, Stage: d.Stage, Summary: d.Summary, Action: d.Action, UpstreamCode: d.UpstreamCode}
+func usageFailure(d runtimeFailure) plugincontrol.UsageFailure {
+	return plugincontrol.UsageFailure{Code: d.Code, Stage: d.Stage, Summary: d.Summary, Action: d.Action, UpstreamCode: d.UpstreamCode}
 }
 
 func (c *Controller) ResolveDraftSource(ctx context.Context, req plugincontrol.DraftSourceRequest, _ plugincontrol.Host) (plugincontrol.DraftSourceResult, bool, *plugincontrol.Error) {
 	if c.Client == nil || len(req.Origin) == 0 {
 		return plugincontrol.DraftSourceResult{}, false, nil
 	}
-	var m store.ProviderDraftMedia
+	var m plugincontrol.ProviderDraftMedia
 	if json.Unmarshal(req.Origin, &m) != nil {
 		return plugincontrol.DraftSourceResult{}, true, plugincontrol.Err(409, "draft_source_unavailable", "original draft source receipt is invalid")
 	}
@@ -57,16 +56,16 @@ func (c *Controller) Recover(ctx context.Context, actor plugincontrol.Actor, id 
 	}
 	c.recoverMu.Lock()
 	defer c.recoverMu.Unlock()
-	st := hostStore(host)
-	q := host.Queue().(*queue.Queue)
-	manager := hostAssets(host)
+	st := host.Services()
+	q := st
+
 	usage, err := st.UsageJob(ctx, id)
 	if err != nil || usage.Provider != "tapnow-web" || usage.Owner != receipt.Owner {
 		return plugincontrol.Response{}, true, plugincontrol.Err(404, "not_found", "job recovery is unavailable")
 	}
 	v := q.Get(id)
-	if st.SharedLabExecution() && v.JobID == "" {
-		held, err := st.LabExecutionHeld(ctx, id)
+	if v.JobID == "" {
+		held, err := st.ExecutionHeld(ctx, id)
 		if err != nil {
 			return plugincontrol.Response{}, true, plugincontrol.Err(503, "storage_unavailable", "cannot verify whether the original execution slot was released")
 		}
@@ -84,14 +83,14 @@ func (c *Controller) Recover(ctx context.Context, actor plugincontrol.Actor, id 
 	if old, ok := v.Meta.(map[string]any); ok {
 		meta = old
 	}
-	if plan, e := st.MCPPlan(ctx, id, true); e == nil {
-		meta["mcpPlanId"] = plan.ID
-	} else if !errors.Is(e, store.ErrNotFound) {
+	if plan, e := st.MCPPlanID(ctx, id); e == nil {
+		meta["mcpPlanId"] = plan
+	} else if !errors.Is(e, plugincontrol.ErrNotFound) {
 		return plugincontrol.Response{}, true, plugincontrol.Err(503, "storage_unavailable", "cannot verify original job write-back authority")
 	}
 	if runID, e := st.ExternalJobRunID(ctx, id); e == nil {
 		meta["executionRunId"] = runID
-	} else if !errors.Is(e, store.ErrNotFound) {
+	} else if !errors.Is(e, plugincontrol.ErrNotFound) {
 		return plugincontrol.Response{}, true, plugincontrol.Err(503, "storage_unavailable", "cannot verify original job write-back authority")
 	}
 	finish := func(raw runtimeResult) (plugincontrol.Response, *plugincontrol.Error) {
@@ -134,7 +133,7 @@ func (c *Controller) Recover(ctx context.Context, actor plugincontrol.Actor, id 
 			if !q.RecoverFailure(id, value, failed) {
 				return plugincontrol.Response{}, true, plugincontrol.Err(409, "conflict", "job is still executing; verify again later")
 			}
-			if err := st.ConfirmUsageFailure(pollCtx, id, "tapnow-web", receipt.Owner, usageFailure(diagnostic), actorIdentity(actor)); err != nil {
+			if err := st.ConfirmUsageFailure(pollCtx, id, "tapnow-web", receipt.Owner, usageFailure(diagnostic), actor); err != nil {
 				return plugincontrol.Response{}, true, plugincontrol.Err(503, "storage_unavailable", "failure confirmation is not persisted; verify again")
 			}
 			if err := c.Client.ConfirmFailed(id, failed); err != nil {
@@ -148,11 +147,11 @@ func (c *Controller) Recover(ctx context.Context, actor plugincontrol.Actor, id 
 	}
 	if runID, err := st.AgentGenerationRunID(pollCtx, id); err == nil {
 		meta["agentRunId"] = runID
-	} else if !errors.Is(err, store.ErrNotFound) {
+	} else if !errors.Is(err, plugincontrol.ErrNotFound) {
 		return plugincontrol.Response{}, true, plugincontrol.Err(503, "storage_unavailable", "cannot verify original job write-back authority")
 	}
 	job := plugincontrol.RuntimeJob{ID: id, Meta: meta}
-	out, err := c.saveResult(pollCtx, host, manager, st, job, requestPayload{Model: usage.Model}, usage.Owner, store.Identity{Label: usage.Owner, Team: usage.Team, Role: "member"}, media, receipt.Ticket, time.Now())
+	out, err := c.saveResult(pollCtx, host, st, job, requestPayload{Model: usage.Model}, usage.Owner, plugincontrol.Actor{Label: usage.Owner, Team: usage.Team, Role: "member"}, media, receipt.Ticket, time.Now())
 	if err != nil {
 		return plugincontrol.Response{}, true, plugincontrol.Err(502, "upstream_unconfirmed", "remote generated outputs finished but local result persistence is unconfirmed; download and verify again")
 	}

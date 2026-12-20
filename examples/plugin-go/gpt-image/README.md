@@ -4,7 +4,7 @@
 
 [模型契约](../../../contracts/agent/1.0.0/models.json) 给出两个 GPT Image 2.6 模型的预设输入。`custom_resolution` 使用布尔值。自定义尺寸时省略 `aspect_ratio` 与 `resolution_tier`。预设交付须按原作业的档位和比例核对实际像素，严格尺寸要求不可用相邻预设替代。
 
-Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API Key、业务数据库或Morpheus依赖。稳定provider为`gpt-image`，包为`ordiweft-examples/gpt-image`；1.1.5 保留 SVG 编写回执的计费字段，并保留 11 个模型定义，覆盖GPT Image 1与2系列的同步/SSE、PNG/JPEG/WebP及2.6 SVG/GIF/标注分支。它仍是待验收候选，未自动安装或替换现有部署；高容量组合与真实账号不能由小素材用例推定。
+Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API Key、业务数据库或Morpheus依赖。稳定provider为`gpt-image`，包为`ordiweft-examples/gpt-image`；1.1.7 保留 SVG 编写回执的计费字段和 11 个模型定义，覆盖GPT Image 1与2系列的同步/SSE、PNG/JPEG/WebP及2.6 SVG/GIF/标注分支。它仍是待验收候选，未自动安装或替换现有部署；高容量组合与真实账号不能由小素材用例推定。
 
 候选把无参考图请求编码为JSON生成，有参考图时使用原用途选择的multipart编辑；两种请求各有同步和SSE分支。JPEG背景沿原规则固定opaque，SSE固定单张；原模型字段、参考图用途与遮罩规则保持。GPT Image 2预设使用受审56项尺寸表，360构图追加原固定提示；自定义尺寸保留原值，隐藏预设不会覆盖。GIF帧时长按原10毫秒规则取整；SVG固定单张且无流。单底图标注使用image字段，多底图使用image[]，两者与mask保持独立。13份受审JSON映射固定原模型、提示词、参数、数量和输入分支；全部操作共用原generate效果槽，切换operation或callId不能重复提交。安全标识由原用户参数优先，否则由宿主原身份匿名哈希生成，原身份和凭据不进入插件。
 
@@ -27,3 +27,9 @@ Apache-2.0。仅依赖固定公开Go SDK和标准库，没有HTTP客户端、API
 1.1.4对已选定b64_json字符串直接流式解码，不保留整份编码字符串；原始响应SHA/EOF仍由OpenAsset核验，周围JSON继续由标准jsontext验证。只转换当前图片字段，用量与其他元数据保留原值；非图片元数据/字符串最多64KiB。图片字符串要求ASCII base64，支持ASCII JSON转义和CR/LF；无效原始控制字符、非ASCII载荷或错误转义拒绝，即使该事件为partial。无效ASCII base64的partial仍只计进度。输入语法/来源错误不能被替换过程掩盖，损坏/重复/尾部错误不重提。
 
 GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encrypted_edit_state，不保存编辑密文，不改变图片数量、摘要、用量校验或其他字段上限。
+
+## SVG 用量核对
+
+1.1.6 在同一原始响应中分别读取 `usage` 和 `svg_usage`。前者保留参考图的输入明细，后者只在 SVG 输出时携带作者模型、输入、输出、推理和总 token 数。四项计数均须为 0 到 10¹² 的整数，总量等于输入加输出，推理量不能超过输出量。作者回执缺失或不一致时仍保留原图与原图用量，作者费用由宿主保持待核实。禁止用图片 token 推算作者费用或为补计费重发生成请求。
+
+构建本版本使用 Go 1.27.0 和公开 SDK 快照 `bd8bf8b417786cc8fe8bae3bd8fea79898be6cc8`。保留既有 1.1.4 包，历史任务并不自动切换版本。

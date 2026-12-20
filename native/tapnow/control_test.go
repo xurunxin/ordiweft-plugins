@@ -3,7 +3,7 @@ package tapnow
 import (
 	"testing"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 func TestConnectionViewOwnsMessagesAndAdminActions(t *testing.T) {

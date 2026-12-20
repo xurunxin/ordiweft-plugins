@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 var _ plugincontrol.WalletQuote = (*Controller)(nil)
@@ -38,7 +38,7 @@ func (c *Controller) Quote(ctx context.Context, req plugincontrol.QuoteRequest, 
 	if draft, ok := req.Draft.(*DraftContinuation); ok && draft != nil {
 		request.Draft = draft
 	}
-	resolve := materialResolver(hostAssets(host), hostStore(host), actorIdentity(req.Actor), true)
+	resolve := materialResolver(host.Services(), req.Actor, true)
 	wrapped := func(ctx context.Context, u string) (Material, error) {
 		if req.Materials != nil {
 			if m, ok := req.Materials[u]; ok {

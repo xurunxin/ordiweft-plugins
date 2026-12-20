@@ -1,7 +1,7 @@
 package tapnow
 
 import (
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 var _ plugincontrol.DynamicCatalog = (*Controller)(nil)

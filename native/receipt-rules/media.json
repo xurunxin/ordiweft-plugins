@@ -1,0 +1,46 @@
+{
+  "dashscope": {
+    "publicReferences": [
+      "kling/kling-v4-omni-reference-video-generation",
+      "kling/kling-v4-video-generation"
+    ]
+  },
+  "apimart": {
+    "videoDuration": {
+      "models": [
+        "kling-v2-6-motion-control",
+        "kling-v3-motion-control"
+      ],
+      "minMs": 3000,
+      "maxMs": 10000,
+      "parameter": "character_orientation",
+      "value": "video",
+      "alternateMaxMs": 30000,
+      "code": "apimart_motion_duration",
+      "message": "可灵动作控制的参考视频时长超出当前人物朝向的范围"
+    }
+  },
+  "minimax": {
+    "patchImages": [
+      "MiniMax-H3-Image",
+      "MiniMax-H3-Image-Highspeed",
+      "MiniMax-H3-Image-auto",
+      "MiniMax-H3-Image-Highspeed-auto"
+    ],
+    "audioDuration": "asr-1.0",
+    "singleVideoCredit": "MINIMAX_CREDIT",
+    "creditReason": "人民币秒价已配置，仍需核实本次 MiniMax Design 积分报价"
+  },
+  "volcengine": {
+    "imageTiers": true,
+    "frameTokens": true,
+    "videoDubbing": "doubao-seed-audio-1-5-261128"
+  },
+  "breeze-tts-api": {
+    "sampleUnits": "breeze-voice-clone"
+  },
+  "gpt-image": {
+    "imageTokens": true,
+    "svgAuthor": "gpt-6.2-sol"
+  }
+}

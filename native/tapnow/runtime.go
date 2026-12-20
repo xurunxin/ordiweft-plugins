@@ -12,10 +12,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
-	"gitea.nkit.top/xurx/Ordiweft/internal/queue"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	canvas "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/graph"
+	queue "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/job"
 )
 
 var _ plugincontrol.Provider = (*Controller)(nil)
@@ -78,16 +77,16 @@ func (c *Controller) Prepare(ctx context.Context, payload json.RawMessage, _ plu
 	}
 	var raw struct {
 		runtimePayload
-		UseEstimatedCost bool            `json:"useEstimatedCost,omitempty"`
-		AutoUpload       bool            `json:"autoUpload,omitempty"`
-		Background       string          `json:"background"`
-		Quality          string          `json:"quality"`
-		Size             string          `json:"size"`
-		N                int             `json:"n"`
+		UseEstimatedCost bool              `json:"useEstimatedCost,omitempty"`
+		AutoUpload       bool              `json:"autoUpload,omitempty"`
+		Background       string            `json:"background"`
+		Quality          string            `json:"quality"`
+		Size             string            `json:"size"`
+		N                int               `json:"n"`
 		Images           []json.RawMessage `json:"images"`
-		VoiceSource      json.RawMessage `json:"voiceSource,omitempty"`
+		VoiceSource      json.RawMessage   `json:"voiceSource,omitempty"`
 		VoiceSources     []json.RawMessage `json:"voiceSources,omitempty"`
-		CameraControl    json.RawMessage `json:"cameraControl,omitempty"`
+		CameraControl    json.RawMessage   `json:"cameraControl,omitempty"`
 	}
 	if err := json.Unmarshal(payload, &raw); err != nil {
 		return err
@@ -99,7 +98,7 @@ func (c *Controller) Prepare(ctx context.Context, payload json.RawMessage, _ plu
 	hasVoice := len(raw.VoiceSources) > 0 || len(raw.VoiceSource) > 0 && string(raw.VoiceSource) != "null"
 	hasCamera := len(raw.CameraControl) > 0 && string(raw.CameraControl) != "null"
 	if raw.UseEstimatedCost || raw.AutoUpload || hasVoice || p.Capability != "image.generate" && p.Capability != "video.generate" ||
-		len(p.References) > 20 || utf8.RuneCountInString(p.Prompt) > store.MaxGenerationPromptChars || len(raw.Images) > 0 ||
+		len(p.References) > 20 || utf8.RuneCountInString(p.Prompt) > plugincontrol.MaxGenerationPromptChars || len(raw.Images) > 0 ||
 		raw.Background != "" || raw.Quality != "" || raw.Size != "" || raw.N != 0 || p.UploadConsent || p.MaxCost != 0 || hasCamera {
 		return plugincontrol.Err(400, "bad_request", "invalid TapNow generation payload: use typed references and parameters only")
 	}
@@ -120,26 +119,26 @@ func (c *Controller) Admission(ctx context.Context, req plugincontrol.AdmissionR
 		if err := json.Unmarshal(req.Doc, &doc); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", "invalid generation document")
 		}
-		if err := canvas.ValidateExecution(doc, req.NodeID, p.Capability, len(p.References)); err != nil {
+		if err := canvas.ValidateExecution(doc, req.NodeID, p.Capability, len(p.References), host.Services().ExecutionCapability); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(403, "policy_denied", err.Error())
 		}
-		if err := validateReferences(doc, req.NodeID, p); err != nil {
+		if err := validateReferences(host.Services(), doc, req.NodeID, p); err != nil {
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", err.Error())
 		}
 	}
-	if host != nil && host.Store() != nil && len(p.References) > 0 {
-		st := host.Store().(*store.Store)
-		who := store.Identity{Label: req.Actor.Label, Team: req.Actor.Team, Role: req.Actor.Role}
+	if host != nil && host.Services() != nil && len(p.References) > 0 {
+		st := host.Services()
+		who := plugincontrol.Actor{Label: req.Actor.Label, Team: req.Actor.Team, Role: req.Actor.Role}
 		for _, ref := range p.References {
 			if ref.Native == nil {
 				continue
 			}
 			assetID := strings.TrimPrefix(ref.URL, "/files/")
-			if st.CanReadAsset(ctx, who, assetID) != nil {
+			asset, err := st.ReadAsset(ctx, who, assetID)
+			if err != nil {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(404, "not_found", "original reference asset not found")
 			}
-			asset, err := st.GetAsset(ctx, assetID)
-			if err != nil || !strings.HasPrefix(asset.Mime, ref.Kind+"/") {
+			if !strings.HasPrefix(asset.Mime, ref.Kind+"/") {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", "original reference must point to an asset of the matching media kind")
 			}
 		}
@@ -214,7 +213,7 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 	if out.CanvasWriteBack != "" {
 		persist, stop := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer stop()
-		if err := host.Store().(*store.Store).SavePluginReceipt(persist, store.PluginReceipt{JobID: job.ID, Provider: "tapnow", Owner: owner, Phase: "done", Result: raw}); err != nil {
+		if err := host.Services().SavePluginReceipt(persist, plugincontrol.PluginReceipt{JobID: job.ID, Provider: "tapnow", Owner: owner, Phase: "done", Result: raw}); err != nil {
 			return nil, errors.New("result generated but the original receipt could not be saved; regenerate is forbidden")
 		}
 	}
@@ -271,8 +270,8 @@ func metaString(meta map[string]any, key string) string {
 	return value
 }
 
-func validateReferences(doc canvas.Doc, nodeID string, p runtimePayload) error {
-	refs, editCount, err := savedReferenceEdges(doc, nodeID, p)
+func validateReferences(graph canvas.Projector, doc canvas.Doc, nodeID string, p runtimePayload) error {
+	refs, editCount, err := savedReferenceEdges(graph, doc, nodeID, p)
 	if err != nil {
 		return err
 	}
@@ -300,7 +299,7 @@ func validateReferences(doc canvas.Doc, nodeID string, p runtimePayload) error {
 	return nil
 }
 
-func savedReferenceEdges(doc canvas.Doc, nodeID string, p runtimePayload) ([]Reference, int, error) {
+func savedReferenceEdges(graph canvas.Projector, doc canvas.Doc, nodeID string, p runtimePayload) ([]Reference, int, error) {
 	nodes := map[string]map[string]any{}
 	for _, raw := range doc.Nodes {
 		var n map[string]any
@@ -308,13 +307,13 @@ func savedReferenceEdges(doc canvas.Doc, nodeID string, p runtimePayload) ([]Ref
 		id, _ := n["id"].(string)
 		nodes[id] = n
 	}
-	for _, edge := range canvas.InputEdges(doc, nodeID) {
+	for _, edge := range graph.InputEdges(doc, nodeID) {
 		if edge["fromPort"] != "mask-out" {
 			continue
 		}
 		return nil, 0, errors.New("current model does not support linked masks")
 	}
-	edit, err := canvas.ResolveVariantEdit(nodes, nodeID)
+	edit, err := graph.ResolveVariantEdit(nodes, nodeID)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -323,7 +322,7 @@ func savedReferenceEdges(doc canvas.Doc, nodeID string, p runtimePayload) ([]Ref
 	}
 	var refs []Reference
 	editCount := 0
-	for _, edge := range canvas.EffectiveInputEdges(doc, nodeID) {
+	for _, edge := range graph.EffectiveInputEdges(doc, nodeID) {
 		if edge["to"] != nodeID || edge["purpose"] != "generation-input" {
 			continue
 		}
@@ -347,7 +346,7 @@ func savedReferenceEdges(doc canvas.Doc, nodeID string, p runtimePayload) ([]Ref
 			src, _ = mask["src"].(string)
 		}
 		var native *NativeImage
-		if canvas.GenerationType(fmt.Sprint(n["type"])) || n["type"] == "voice-input" {
+		if graph.ExecutionCapability(fmt.Sprint(n["type"])) != "" || n["type"] == "voice-input" {
 			versions, _ := n["versions"].([]any)
 			active, _ := n["activeVersion"].(float64)
 			if int(active) >= 0 && int(active) < len(versions) {
@@ -367,5 +366,3 @@ func savedReferenceEdges(doc canvas.Doc, nodeID string, p runtimePayload) ([]Ref
 	}
 	return refs, editCount, nil
 }
-
-

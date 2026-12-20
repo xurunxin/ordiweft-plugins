@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
 )
 
 // Controller owns the generic HTTP control-plane routes for this linked

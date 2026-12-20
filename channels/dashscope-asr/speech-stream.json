@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "provider": "dashscope-asr",
+  "model": "paraformer-realtime-v2",
+  "label": "百炼 · 流式语音识别",
+  "endpoint": "wss://dashscope.aliyuncs.com/api-ws/v1/inference",
+  "accountHeader": "X-DashScope-WorkSpace",
+  "start": {
+    "header": {
+      "action": "run-task",
+      "task_id": "$task",
+      "streaming": "duplex"
+    },
+    "payload": {
+      "task_group": "audio",
+      "task": "asr",
+      "function": "recognition",
+      "model": "$model",
+      "parameters": {
+        "format": "pcm",
+        "sample_rate": 16000,
+        "semantic_punctuation_enabled": false,
+        "max_sentence_silence": 600,
+        "punctuation_prediction_enabled": true,
+        "heartbeat": "$file"
+      },
+      "input": {}
+    }
+  },
+  "finish": {
+    "header": {
+      "action": "finish-task",
+      "task_id": "$task",
+      "streaming": "duplex"
+    },
+    "payload": {
+      "input": {}
+    }
+  },
+  "events": {
+    "type": "header.event",
+    "task": "header.task_id",
+    "receipt": "header.request_id",
+    "sentence": "payload.output.sentence",
+    "started": "task-started",
+    "updated": "result-generated",
+    "completed": "task-finished",
+    "failed": "task-failed"
+  },
+  "fields": {
+    "begin": "begin_time",
+    "end": "end_time",
+    "text": "text",
+    "final": "sentence_end",
+    "heartbeat": "heartbeat",
+    "words": "words",
+    "punctuation": "punctuation"
+  }
+}

@@ -50,7 +50,7 @@ func run() (returned error) {
 	if g.Provider != "codex" || g.Capability != "image.generate" || len(task.Start.Inputs) > 5 {
 		return errors.New("invalid_original_request")
 	}
-	g.Prompt = applyPromptPolicy(g.Prompt, g.Parameters)
+	// The reviewed JSON policies format the original approved prompt at dispatch.
 	request := aigc.Request{}
 	request.Payload, _ = json.Marshal(g)
 	for i, input := range task.Start.Inputs {

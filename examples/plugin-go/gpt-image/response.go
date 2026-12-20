@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 
 	"gitea.nkit.top/xurx/Ordiweft/pkg/pluginhost"
@@ -123,6 +124,34 @@ func (r *responseJSON) skip() error { _, err := r.value(64 << 10); r.payloads.cl
 type imageUsage struct {
 	image json.RawMessage
 	svg   json.RawMessage
+}
+
+// An absent or ambiguous author receipt must not invalidate a delivered image.
+// Keep the raster usage and let the host leave the author fee unsettled.
+type svgAuthorUsage struct {
+	Model     string `json:"model"`
+	Input     *int64 `json:"input_tokens"`
+	Output    *int64 `json:"output_tokens"`
+	Reasoning *int64 `json:"reasoning_tokens"`
+	Total     *int64 `json:"total_tokens"`
+}
+
+var authorModel = regexp.MustCompile(`^gpt-[A-Za-z0-9_.:-]{1,156}$`)
+
+func validatedSVGUsage(raw json.RawMessage) *svgAuthorUsage {
+	var author svgAuthorUsage
+	if len(raw) == 0 || json.Unmarshal(raw, &author) != nil || !authorModel.MatchString(author.Model) {
+		return nil
+	}
+	for _, n := range []*int64{author.Input, author.Output, author.Reasoning, author.Total} {
+		if n == nil || *n < 0 || *n > 1_000_000_000_000 {
+			return nil
+		}
+	}
+	if *author.Total != *author.Input+*author.Output || *author.Reasoning > *author.Output {
+		return nil
+	}
+	return &author
 }
 
 func readImages(reader io.Reader, expected int, stage func(int, *decodedImage) error) (imageUsage, error) {

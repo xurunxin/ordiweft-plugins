@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "wallet": {
+    "id": "tapnow-web",
+    "nodes": {"tapnow-image":"gen","tapnow-video":"video"},
+    "error": "TapNow 节点必须使用 TapNow Web 积分通道",
+    "finalModel": "seedance-2.5-final",
+    "finalTool": "draft_to_final"
+  },
+  "service": {"id":"tapnow","type":"video"},
+  "image": {"id":"codex","type":"gen","prefix":"gpt-image","tool":"generate","archive":["stylePrompt","styleName"]},
+  "workflow": {"id":"comfyui","prefix":"comfy-","hexLength":20}
+}

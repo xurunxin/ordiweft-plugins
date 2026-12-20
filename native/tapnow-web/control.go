@@ -16,13 +16,10 @@ import (
 	"sync"
 	"time"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets"
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets/assetstore"
-	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
-	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/assets"
+	canvas "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/graph"
 )
 
 // Controller owns the generic HTTP control-plane routes for this linked
@@ -34,14 +31,6 @@ type Controller struct {
 
 func NewController(client *Client) *Controller {
 	return &Controller{Client: client}
-}
-
-func hostStore(host plugincontrol.Host) *store.Store { return host.Store().(*store.Store) }
-func hostAssets(host plugincontrol.Host) *assetstore.Manager {
-	return host.Assets().(*assetstore.Manager)
-}
-func actorIdentity(actor plugincontrol.Actor) store.Identity {
-	return store.Identity{Label: actor.Label, Team: actor.Team, Role: actor.Role}
 }
 
 func (c *Controller) Routes() []plugincontrol.Route {
@@ -329,7 +318,7 @@ func (c *Controller) importBilling(ctx context.Context, req plugincontrol.Reques
 		if exact == "" {
 			exact = strconv.FormatFloat(v.Amount, 'f', 6, 64)
 		}
-		amount, e := store.AccountingMicros(exact)
+		amount, e := plugincontrol.AccountingMicros(exact)
 		if e != nil {
 			return plugincontrol.Err(502, "billing_invalid", "invalid billing amount")
 		}
@@ -373,9 +362,9 @@ func (p requestPayload) webRequest() Request {
 	return Request{Model: p.Model, Mode: p.Tool, Kind: kind, Prompt: p.Prompt, Parameters: p.Parameters, References: p.References, VideoConsent: p.VideoConsent, UploadConsent: p.UploadConsent, MaxCost: p.MaxCost, UseEstimatedCost: p.UseEstimatedCost, CameraControl: p.CameraControl}
 }
 
-func (c *Controller) authorizeCanvas(ctx context.Context, host plugincontrol.Host, actor plugincontrol.Actor, canvasID, nodeID string, editNode bool) (store.Canvas, error) {
-	who := actorIdentity(actor)
-	item, err := hostStore(host).GetCanvas(ctx, canvasID, who)
+func (c *Controller) authorizeCanvas(ctx context.Context, host plugincontrol.Host, actor plugincontrol.Actor, canvasID, nodeID string, editNode bool) (plugincontrol.Canvas, error) {
+	who := actor
+	item, err := host.Services().GetCanvas(ctx, canvasID, who)
 	if err != nil {
 		return item, err
 	}
@@ -389,13 +378,13 @@ func (c *Controller) authorizeCanvas(ctx context.Context, host plugincontrol.Hos
 			var n map[string]any
 			_ = json.Unmarshal(raw, &n)
 			typ, _ := n["type"].(string)
-			if n["id"] == nodeID && n["deletedAt"] == nil && canvas.GenerationType(typ) {
+			if n["id"] == nodeID && n["deletedAt"] == nil && host.Services().ExecutionCapability(typ) != "" {
 				found = true
 				break
 			}
 		}
 		if !found {
-			return item, store.ErrNotFound
+			return item, plugincontrol.ErrNotFound
 		}
 	}
 	return item, nil
@@ -440,60 +429,22 @@ func validateConfiguration(doc canvas.Doc, nodeID string, p requestPayload) erro
 	return errors.New("node not found")
 }
 
-func validateExecution(doc canvas.Doc, nodeID string, p requestPayload) error {
-	outputs, err := store.GenerationOutputCount(p.Parameters, p.N)
+func validateExecution(doc canvas.Doc, nodeID string, p requestPayload, capability func(string) string) error {
+	outputs, err := plugincontrol.GenerationOutputCount(p.Parameters, p.N)
 	if err != nil {
 		return err
 	}
-	return canvas.ValidateModelExecution(doc, nodeID, p.Capability, len(p.References), outputs)
+	return canvas.ValidateModelExecution(doc, nodeID, p.Capability, len(p.References), outputs, capability)
 }
 
-func webAssetResolver(manager *assetstore.Manager, st *store.Store, who store.Identity) Resolve {
-	return materialResolver(manager, st, who, false)
-}
-
-func webGenerationResolver(manager *assetstore.Manager, st *store.Store, who store.Identity) Resolve {
-	return materialResolver(manager, st, who, true)
-}
-
-func materialResolver(manager *assetstore.Manager, st *store.Store, who store.Identity, scaleImages bool) Resolve {
+func materialResolver(media plugincontrol.Media, who plugincontrol.Actor, scale bool) Resolve {
 	return func(ctx context.Context, u string) (Material, error) {
-		if !strings.HasPrefix(u, "/files/") {
+		id, ok := strings.CutPrefix(u, "/files/")
+		if !ok {
 			return Material{}, errors.New("invalid material source")
 		}
-		id := strings.TrimPrefix(u, "/files/")
-		if st.CanReadAsset(ctx, who, id) != nil {
-			return Material{}, errors.New("reference asset unavailable")
-		}
-		if scaleImages {
-			a, err := st.GetAsset(ctx, id)
-			if err != nil {
-				return Material{}, err
-			}
-			if assetstore.LargeImage(a) {
-				b, err := manager.GenerationImage(ctx, a, aigc.ReferenceMediaLimits{})
-				if err != nil {
-					return Material{}, err
-				}
-				if b != nil {
-					format, ok := assets.Sniff(b)
-					if !ok || int64(len(b)) > manager.MaxBytes {
-						return Material{}, errors.New("resized image exceeds limit")
-					}
-					return Material{Bytes: b, Mime: format.Mime}, nil
-				}
-			}
-		}
-		f, a, e := manager.Open(ctx, id)
-		if e != nil {
-			return Material{}, e
-		}
-		defer f.Close()
-		b, e := io.ReadAll(io.LimitReader(f, manager.MaxBytes+1))
-		if e != nil || int64(len(b)) > manager.MaxBytes {
-			return Material{}, errors.New("material too large")
-		}
-		return Material{Bytes: b, Mime: a.Mime}, nil
+		m, err := media.Material(ctx, who, id, scale)
+		return Material{Bytes: m.Bytes, Mime: m.Mime}, err
 	}
 }
 
@@ -534,13 +485,13 @@ func (c *Controller) createSubject(ctx context.Context, req plugincontrol.Reques
 	}
 	if err == nil {
 		if err = validateConfiguration(doc, req.Query.Get("nodeId"), body.Payload); err == nil {
-			err = validateReferences(doc, req.Query.Get("nodeId"), body.Payload)
+			err = validateReferences(host.Services(), doc, req.Query.Get("nodeId"), body.Payload)
 		}
 	}
 	if err != nil || body.Payload.Provider != "tapnow-web" {
 		return plugincontrol.Response{}, plugincontrol.Err(400, "bad_request", "configuration does not match saved node")
 	}
-	v, err := c.Client.CreateSubject(ctx, body.Name, body.Description, body.Key, body.Payload.webRequest(), webAssetResolver(hostAssets(host), hostStore(host), actorIdentity(req.Actor)))
+	v, err := c.Client.CreateSubject(ctx, body.Name, body.Description, body.Key, body.Payload.webRequest(), materialResolver(host.Services(), req.Actor, false))
 	if err != nil {
 		return plugincontrol.Response{}, plugincontrol.Err(502, "provider_error", err.Error())
 	}
@@ -572,7 +523,7 @@ func (c *Controller) importSubject(ctx context.Context, req plugincontrol.Reques
 		result = append(result, imported{Kind: kind, Name: item.Name, Content: item.Content})
 		m := Material{}
 		if kind != "text" {
-			m.Bytes, err = c.Client.Download(ctx, item.URL, hostAssets(host).MaxBytes)
+			m.Bytes, err = c.Client.Download(ctx, item.URL, host.MaxAssetBytes())
 			if err == nil {
 				switch kind {
 				case "image":
@@ -592,20 +543,12 @@ func (c *Controller) importSubject(ctx context.Context, req plugincontrol.Reques
 		}
 		materials = append(materials, m)
 	}
-	who := actorIdentity(req.Actor)
+	who := req.Actor
 	for i, item := range result {
 		if item.Kind == "text" {
 			continue
 		}
-		var a store.Asset
-		switch item.Kind {
-		case "image":
-			a, err = hostAssets(host).Save(ctx, materials[i].Bytes, who.Label)
-		case "video":
-			a, err = hostAssets(host).SaveVideo(ctx, materials[i].Bytes, who.Label)
-		case "audio":
-			a, err = hostAssets(host).SaveAudio(ctx, materials[i].Bytes, who.Label)
-		}
+		a, err := host.SaveMedia(ctx, who.Label, item.Kind, materials[i].Bytes, false)
 		if err != nil {
 			return plugincontrol.Response{}, plugincontrol.Err(502, "asset_error", "material save failed")
 		}
@@ -650,9 +593,9 @@ func (c *Controller) estimateOrPrepare(ctx context.Context, req plugincontrol.Re
 	if json.Unmarshal(req.Body, &p) != nil || p.Provider != "tapnow-web" {
 		return plugincontrol.Response{}, plugincontrol.Err(400, "bad_request", "invalid estimate request")
 	}
-	who := actorIdentity(req.Actor)
+	who := req.Actor
 	canvasID, nodeID := req.Query.Get("canvasId"), req.Query.Get("nodeId")
-	item, err := hostStore(host).GetCanvas(ctx, canvasID, who)
+	item, err := host.Services().GetCanvas(ctx, canvasID, who)
 	if err != nil {
 		return plugincontrol.Response{}, plugincontrol.Err(404, "not_found", "canvas not found")
 	}
@@ -668,19 +611,19 @@ func (c *Controller) estimateOrPrepare(ctx context.Context, req plugincontrol.Re
 		return plugincontrol.Response{}, plugincontrol.Err(403, "policy_denied", "canvas policy forbids uploading references")
 	}
 	if err = validateConfiguration(doc, nodeID, p); err == nil {
-		err = validateReferences(doc, nodeID, p)
+		err = validateReferences(host.Services(), doc, nodeID, p)
 	}
 	if err != nil {
 		return plugincontrol.Response{}, plugincontrol.Err(400, "bad_request", err.Error())
 	}
 	request := p.webRequest()
 	if p.draftFinal() {
-		request.Draft, err = bindDraft(ctx, hostStore(host), c.Client, item, nodeID, who, p)
+		request.Draft, err = bindDraft(ctx, host.Services(), c.Client, item, nodeID, who, p)
 		if err != nil {
 			return plugincontrol.Response{}, plugincontrol.Err(409, "draft_source_unavailable", "original draft source is unavailable")
 		}
 	}
-	resolve := webGenerationResolver(hostAssets(host), hostStore(host), who)
+	resolve := materialResolver(host.Services(), who, true)
 	if prepare {
 		if err = c.Client.PrepareReferences(ctx, request, resolve); err != nil {
 			return plugincontrol.Response{}, plugincontrol.Err(502, "provider_error", err.Error())
@@ -695,10 +638,13 @@ func (c *Controller) estimateOrPrepare(ctx context.Context, req plugincontrol.Re
 }
 
 func (c *Controller) imageReview(ctx context.Context, req plugincontrol.Request, host plugincontrol.Host, submit bool) (plugincontrol.Response, *plugincontrol.Error) {
-	who := actorIdentity(req.Actor)
+	who := req.Actor
 	cid, nid, aid := req.Query.Get("canvasId"), req.Query.Get("nodeId"), req.Query.Get("assetId")
-	item, err := hostStore(host).GetCanvas(ctx, cid, who)
-	if err != nil || aid == "" || strings.ContainsAny(aid, "/\\") || hostStore(host).CanReadAsset(ctx, who, aid) != nil {
+	item, err := host.Services().GetCanvas(ctx, cid, who)
+	if err != nil || aid == "" || strings.ContainsAny(aid, "/\\") {
+		return plugincontrol.Response{}, plugincontrol.Err(404, "not_found", "review image unavailable")
+	}
+	if _, err := host.Services().ReadAsset(ctx, who, aid); err != nil {
 		return plugincontrol.Response{}, plugincontrol.Err(404, "not_found", "review image unavailable")
 	}
 	found := false
@@ -715,7 +661,7 @@ func (c *Controller) imageReview(ctx context.Context, req plugincontrol.Request,
 				Src string `json:"src"`
 			} `json:"resourceVersions"`
 		}
-		if json.Unmarshal(raw, &n) != nil || n.ID != nid || n.DeletedAt != nil || (n.Type != "image" && !canvas.GenerationType(n.Type)) {
+		if json.Unmarshal(raw, &n) != nil || n.ID != nid || n.DeletedAt != nil || (n.Type != "image" && host.Services().ExecutionCapability(n.Type) == "") {
 			continue
 		}
 		source := "/files/" + aid
@@ -747,7 +693,7 @@ func (c *Controller) imageReview(ctx context.Context, req plugincontrol.Request,
 	}
 	reviewCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
-	material, err := webAssetResolver(hostAssets(host), hostStore(host), who)(reviewCtx, "/files/"+aid)
+	material, err := materialResolver(host.Services(), who, false)(reviewCtx, "/files/"+aid)
 	if err != nil {
 		return plugincontrol.Response{}, plugincontrol.Err(404, "not_found", "review image unavailable")
 	}
@@ -760,13 +706,13 @@ func (c *Controller) imageReview(ctx context.Context, req plugincontrol.Request,
 
 func (p requestPayload) tapNowDraftFinal() bool { return p.draftFinal() }
 
-func bindDraft(ctx context.Context, st *store.Store, provider *Client, c store.Canvas, nodeID string, who store.Identity, p requestPayload) (*DraftContinuation, error) {
+func bindDraft(ctx context.Context, st plugincontrol.Services, provider *Client, c plugincontrol.Canvas, nodeID string, who plugincontrol.Actor, p requestPayload) (*DraftContinuation, error) {
 	job, _ := p.Parameters["sourceJob"].(string)
 	for _, raw := range c.Doc.Nodes {
 		var n struct {
-			ID        string                 `json:"id"`
-			Draft     store.VideoDraftOrigin `json:"draftSource"`
-			DeletedAt *int64                 `json:"deletedAt"`
+			ID        string                         `json:"id"`
+			Draft     plugincontrol.VideoDraftOrigin `json:"draftSource"`
+			DeletedAt *int64                         `json:"deletedAt"`
 		}
 		if json.Unmarshal(raw, &n) != nil || n.ID != nodeID || n.DeletedAt != nil {
 			continue
@@ -775,37 +721,25 @@ func bindDraft(ctx context.Context, st *store.Store, provider *Client, c store.C
 			n.Draft.VersionID == "" || n.Draft.ReleaseID != DraftRelease || n.Draft.CommandID == "" {
 			break
 		}
-		cmd, err := st.GetPluginNodeUpdateCommand(ctx, c.ID, n.Draft.CommandID, who)
+		source, err := st.DraftSource(ctx, c.ID, nodeID, n.Draft, who)
 		if err != nil {
 			return nil, err
-		}
-		if cmd.State != "applied" || cmd.ResultNodeID != nodeID || cmd.Request.Mode != "draft-copy" ||
-			cmd.Request.SourceJob != job || cmd.Request.SourceVersion != n.Draft.VersionID ||
-			cmd.Request.SourceDigest != n.Draft.SourceDigest || cmd.Request.ReleaseID != n.Draft.ReleaseID {
-			return nil, store.ErrConflict
-		}
-		source, err := st.VideoDraftVersion(ctx, c.ID, job, n.Draft.VersionID, who)
-		if err != nil {
-			return nil, err
-		}
-		if source.SourceDigest != n.Draft.SourceDigest {
-			return nil, store.ErrConflict
 		}
 		return resolveDraft(ctx, provider, c.ID, who, source)
 	}
-	return nil, store.ErrNotFound
+	return nil, plugincontrol.ErrNotFound
 }
 
-func resolveDraft(ctx context.Context, provider *Client, canvasID string, who store.Identity, source store.VideoDraftOrigin) (*DraftContinuation, error) {
+func resolveDraft(ctx context.Context, provider *Client, canvasID string, who plugincontrol.Actor, source plugincontrol.VideoDraftOrigin) (*DraftContinuation, error) {
 	if provider == nil || source.ProviderData == nil {
-		return nil, store.ErrNotFound
+		return nil, plugincontrol.ErrNotFound
 	}
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	m := source.ProviderData
 	var ticket Ticket
 	if json.Unmarshal(m.Ticket, &ticket) != nil {
-		return nil, store.ErrNotFound
+		return nil, plugincontrol.ErrNotFound
 	}
 	return provider.ResolveDraft(ctx, DraftSourceRecord{JobID: source.JobID, Owner: who.Label, CanvasID: canvasID,
 		TaskID: m.TaskID, FileID: m.FileID, TaskIndex: m.TaskIndex, TaskOutputs: m.TaskOutputs, Ticket: ticket})
@@ -814,7 +748,7 @@ func resolveDraft(ctx context.Context, provider *Client, canvasID string, who st
 // validateReferences checks saved graph edges against the ordered provider
 // references. It mirrors the host's generic reference ordering contract using
 // the provider package's declared request shape.
-func validateReferences(doc canvas.Doc, nodeID string, p requestPayload) error {
+func validateReferences(graph canvas.Projector, doc canvas.Doc, nodeID string, p requestPayload) error {
 	nodes := map[string]map[string]any{}
 	for _, raw := range doc.Nodes {
 		var n map[string]any
@@ -824,7 +758,7 @@ func validateReferences(doc canvas.Doc, nodeID string, p requestPayload) error {
 	}
 	refs := []tapnow.Reference{}
 	var editCount int
-	edit, err := canvas.ResolveVariantEdit(nodes, nodeID)
+	edit, err := graph.ResolveVariantEdit(nodes, nodeID)
 	if err != nil {
 		return err
 	}
@@ -835,7 +769,7 @@ func validateReferences(doc canvas.Doc, nodeID string, p requestPayload) error {
 		refs = append(refs, tapnow.Reference{Kind: edit.Kind, Role: edit.Kind, URL: edit.Source})
 		editCount = 1
 	}
-	for _, edge := range canvas.EffectiveInputEdges(doc, nodeID) {
+	for _, edge := range graph.EffectiveInputEdges(doc, nodeID) {
 		if edge["purpose"] != "generation-input" {
 			continue
 		}
@@ -855,7 +789,7 @@ func validateReferences(doc canvas.Doc, nodeID string, p requestPayload) error {
 			mask, _ := n["imageEditMask"].(map[string]any)
 			src, _ = mask["src"].(string)
 		}
-		if canvas.GenerationType(fmt.Sprint(n["type"])) || n["type"] == "voice-input" {
+		if graph.ExecutionCapability(fmt.Sprint(n["type"])) != "" || n["type"] == "voice-input" {
 			versions, _ := n["versions"].([]any)
 			active, _ := n["activeVersion"].(float64)
 			if int(active) >= 0 && int(active) < len(versions) {

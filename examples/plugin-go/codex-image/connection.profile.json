@@ -1,5 +1,22 @@
 {
   "version": 1,
+  "responseDiagnostics": [
+    {
+      "status": 400,
+      "code": "moderation_blocked",
+      "type": "image_generation_user_error",
+      "class": "content_review"
+    },
+    {
+      "status": 401,
+      "code": "hardened_oauth_rule_missing",
+      "class": "provider_authorization"
+    },
+    {
+      "status": 520,
+      "class": "provider_connection"
+    }
+  ],
   "credentialProvider": "codex-profile",
   "origin": "https://chatgpt.com",
   "headers": [],
@@ -21,7 +38,7 @@
       "maxResponseBytes": 268435456,
       "jsonPolicy": {
         "operation": "generate",
-        "digest": "8c191b3c13d2f83b32cc87a8917606c48840a529322b6f2de8f34a215b12e8c9"
+        "digest": "9fc53fd4d9f1b393751f19d160f2c7831eef254a93ef9b921b65be6b834abf33"
       }
     },
     "edit": {
@@ -35,7 +52,7 @@
       "maxResponseBytes": 268435456,
       "jsonPolicy": {
         "operation": "edit",
-        "digest": "fc4de75668ec56e20ac9852d5f11cbf20e6780429a084785bf6104bb3ff9e5a6"
+        "digest": "a85eb1c76261ed74db755e9709d50356533c01e96cd8bb1cd4211b4088ffcca0"
       }
     }
   }

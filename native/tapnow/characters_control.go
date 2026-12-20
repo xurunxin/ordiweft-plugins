@@ -11,22 +11,21 @@ import (
 	"strconv"
 	"sync"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets"
-	"gitea.nkit.top/xurx/Ordiweft/internal/plugincontrol"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/assets"
 )
 
 var characterImportMu sync.Mutex
 
 func characterStoreError(err error) *plugincontrol.Error {
 	switch {
-	case errors.Is(err, store.ErrBadRequest):
+	case errors.Is(err, plugincontrol.ErrBadRequest):
 		return plugincontrol.Err(400, "bad_request", "invalid request")
-	case errors.Is(err, store.ErrNotFound):
+	case errors.Is(err, plugincontrol.ErrNotFound):
 		return plugincontrol.Err(404, "not_found", "resource not found")
-	case errors.Is(err, store.ErrConflict):
+	case errors.Is(err, plugincontrol.ErrConflict):
 		return plugincontrol.Err(409, "conflict", "resource conflict")
-	case errors.Is(err, store.ErrForbidden):
+	case errors.Is(err, plugincontrol.ErrForbidden):
 		return plugincontrol.Err(403, "forbidden", "forbidden")
 	default:
 		return plugincontrol.Err(500, "internal", "character operation failed")
@@ -67,12 +66,12 @@ func (c *Controller) importCharacter(ctx context.Context, req plugincontrol.Requ
 	if decoder.Decode(&in) != nil || decoder.Decode(new(any)) != io.EOF {
 		return plugincontrol.Response{}, plugincontrol.Err(400, "bad_request", "invalid import body")
 	}
-	who := store.Identity{Label: req.Actor.Label, Team: req.Actor.Team, Role: req.Actor.Role}
+	who := plugincontrol.Actor{Label: req.Actor.Label, Team: req.Actor.Team, Role: req.Actor.Role}
 	if in.Scope != "personal" && in.Scope != "team" || in.Scope == "team" && who.Team == "" {
 		return plugincontrol.Response{}, plugincontrol.Err(400, "bad_request", "invalid import scope")
 	}
-	st, ok := host.Store().(*store.Store)
-	if !ok || st == nil {
+	st := host.Services()
+	if st == nil {
 		return plugincontrol.Response{}, plugincontrol.Err(503, "storage_unavailable", "storage unavailable")
 	}
 	row, found := openCharacterCatalogRow(req.Params["id"])
@@ -86,7 +85,7 @@ func (c *Controller) importCharacter(ctx context.Context, req plugincontrol.Requ
 	id := characterResourceID(who, in.Scope, row["id"])
 	if v, err := st.GetResource(ctx, who, id); err == nil {
 		return plugincontrol.Response{Status: 200, Body: v}, nil
-	} else if !errors.Is(err, store.ErrNotFound) {
+	} else if !errors.Is(err, plugincontrol.ErrNotFound) {
 		return plugincontrol.Response{}, characterStoreError(err)
 	}
 	if exists, err := st.ResourceIDExists(ctx, id); err != nil {
@@ -101,7 +100,7 @@ func (c *Controller) importCharacter(ctx context.Context, req plugincontrol.Requ
 	if in.FolderID != "" {
 		match := false
 		for _, folder := range folders {
-			if folder.ID == in.FolderID {
+			if folder == in.FolderID {
 				match = true
 			}
 		}
@@ -148,7 +147,7 @@ func (c *Controller) importCharacter(ctx context.Context, req plugincontrol.Requ
 		v.Bundle.Items[i].URL = ""
 		data[i] = nil
 	}
-	v, err = st.CreateResource(ctx, who, id, store.ResourceInput{Name: v.Name, Kind: "character", Scope: in.Scope, FolderID: in.FolderID, Content: v.Content, Bundle: v.Bundle})
+	v, err = st.CreateResource(ctx, who, id, plugincontrol.Resource{Name: v.Name, Kind: "character", Scope: in.Scope, FolderID: in.FolderID, Content: v.Content, Bundle: v.Bundle})
 	if err != nil {
 		return plugincontrol.Response{}, characterStoreError(err)
 	}
@@ -163,7 +162,7 @@ func openCharacterCatalogRow(id string) (characterRow, bool) {
 	return catalog.getCharacter(id)
 }
 
-func characterResourceID(who store.Identity, scope, id string) string {
+func characterResourceID(who plugincontrol.Actor, scope, id string) string {
 	owner := who.Label
 	if scope == "team" {
 		owner = who.Team

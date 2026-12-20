@@ -1,0 +1,23 @@
+{
+  "models": ["drama-3", "s2.1-pro", "s2.1-pro-free"],
+  "scopes": [
+    {"id":"whisper","label":"低语","s2":"whispering"},
+    {"id":"emphasis","label":"强调","s2":"emphasis"},
+    {"id":"soft","label":"轻柔","s2":"soft tone"},
+    {"id":"fast","label":"加快","s2":"in a hurry tone"},
+    {"id":"slow","label":"放慢","s2":"slow and measured"},
+    {"id":"stress","label":"重音","s2":"emphasis"},
+    {"id":"forceful","label":"有力","s2":"forceful and confident"}
+  ],
+  "languages": ["english","chinese","french","german","spanish","italian","portuguese","japanese","korean","russian","arabic","hindi"],
+  "cues": [
+    {"label":"温柔","value":"温柔地，像安慰老朋友","s2":"soft tone"},
+    {"label":"开心","value":"开心而自然","s2":"happy"},
+    {"label":"紧张","value":"紧张，努力保持镇定","s2":"nervous"},
+    {"label":"停顿","value":"pause","s2":"break"},
+    {"label":"长停顿","value":"a long pause","s2":"long-break"},
+    {"label":"叹气","value":"sigh","s2":"sighing"},
+    {"label":"轻笑","value":"chuckle","s2":"chuckling"},
+    {"label":"哭泣","value":"sob","s2":"sobbing"}
+  ]
+}

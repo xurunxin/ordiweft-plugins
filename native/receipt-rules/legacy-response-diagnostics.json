@@ -1,0 +1,32 @@
+{
+  "codex": [
+    {
+      "status": 400,
+      "code": "moderation_blocked",
+      "type": "image_generation_user_error",
+      "class": "content_review"
+    },
+    {
+      "status": 401,
+      "code": "hardened_oauth_rule_missing",
+      "class": "provider_authorization"
+    },
+    {
+      "status": 520,
+      "class": "provider_connection"
+    }
+  ],
+  "gpt-image": [
+    {
+      "serverError": true,
+      "type": "server_error",
+      "class": "provider_connection"
+    },
+    {
+      "status": 429,
+      "type": "insufficient_quota",
+      "code": "credit_balance_exhausted",
+      "class": "quota"
+    }
+  ]
+}

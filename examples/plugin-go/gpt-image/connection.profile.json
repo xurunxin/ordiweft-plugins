@@ -1,5 +1,18 @@
 {
   "version": 1,
+  "responseDiagnostics": [
+    {
+      "serverError": true,
+      "type": "server_error",
+      "class": "provider_connection"
+    },
+    {
+      "status": 429,
+      "type": "insufficient_quota",
+      "code": "credit_balance_exhausted",
+      "class": "quota"
+    }
+  ],
   "origin": "https://api.openai.com",
   "headers": [
     {

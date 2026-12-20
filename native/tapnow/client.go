@@ -11,7 +11,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"gitea.nkit.top/xurx/Ordiweft/internal/mediafetch"
 	"io"
 	"net/http"
 	"net/url"
@@ -20,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/mediafetch"
 )
 
 const Endpoint = "https://mcp.tapnow.media/api/agent-gateway/mcp/workbuddy/mcp"

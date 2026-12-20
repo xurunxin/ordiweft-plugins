@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/contentpack"
-	"gitea.nkit.top/xurx/Ordiweft/internal/store"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol"
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/contentpack"
 )
 
 const characterCapturedAt = "2026-10-17"
@@ -100,26 +100,26 @@ func characterImageURL(raw string) bool {
 	u, e := url.Parse(raw)
 	return e == nil && u.Scheme == "https" && u.Host == "app.tapnow.ai" && u.User == nil && u.RawQuery == "" && u.Fragment == "" && strings.HasPrefix(u.Path, "/api/conversation/storage/uploads/") && !strings.Contains(u.Path, "..")
 }
-func characterResource(r characterRow) store.Resource {
-	c := &store.CharacterSpec{Category: r["filter_worldview"], Attributes: map[string]string{}, Features: r["distinctive_features"], Outfit: r["outfit"], Description: r["appearance_background"], Source: &store.CharacterSource{Provider: "tapnow", ID: r["id"], CharacterID: r["character_id"], CapturedAt: characterCapturedAt}}
+func characterResource(r characterRow) plugincontrol.Resource {
+	c := &plugincontrol.CharacterSpec{Category: r["filter_worldview"], Attributes: map[string]string{}, Features: r["distinctive_features"], Outfit: r["outfit"], Description: r["appearance_background"], Source: &plugincontrol.CharacterSource{Provider: "tapnow", ID: r["id"], CharacterID: r["character_id"], CapturedAt: characterCapturedAt}}
 	for _, f := range characterFields {
 		c.Attributes[f[1]] = r[f[0]]
 	}
-	b := &store.ResourceBundle{SchemaVersion: 1, Character: c, Items: []store.BundleItem{}}
+	b := &plugincontrol.ResourceBundle{SchemaVersion: 1, Character: c, Items: []plugincontrol.BundleItem{}}
 	for _, slot := range characterSlots {
 		if characterImageURL(r[slot[0]]) {
-			b.Items = append(b.Items, store.BundleItem{Name: r["identity_hint"] + " · " + slot[2], Kind: "image", Slot: slot[1], URL: r[slot[0]]})
+			b.Items = append(b.Items, plugincontrol.BundleItem{Name: r["identity_hint"] + " · " + slot[2], Kind: "image", Slot: slot[1], URL: r[slot[0]]})
 		}
 	}
-	return store.Resource{ID: "tapnow:" + r["id"], Name: r["identity_hint"], Kind: "character", Scope: "personal", Owner: "TapNow 实际角色", Content: r["filter_theme"], Bundle: b, Rev: 1}
+	return plugincontrol.Resource{ID: "tapnow:" + r["id"], Name: r["identity_hint"], Kind: "character", Scope: "personal", Owner: "TapNow 实际角色", Content: r["filter_theme"], Bundle: b, Rev: 1}
 }
 
 type characterPage struct {
-	Items      []store.Resource    `json:"items"`
-	Total      int                 `json:"total"`
-	NextOffset *int                `json:"nextOffset"`
-	CapturedAt string              `json:"capturedAt"`
-	Facets     map[string][]string `json:"facets"`
+	Items      []plugincontrol.Resource `json:"items"`
+	Total      int                      `json:"total"`
+	NextOffset *int                     `json:"nextOffset"`
+	CapturedAt string                   `json:"capturedAt"`
+	Facets     map[string][]string      `json:"facets"`
 }
 
 func characterQuery(offset, limit int, category, q string, attributes map[string]string) (characterPage, error) {
@@ -130,9 +130,9 @@ func characterQuery(offset, limit int, category, q string, attributes map[string
 	return c.queryCharacters(offset, limit, category, q, attributes)
 }
 func (c *characterCatalog) queryCharacters(offset, limit int, category, q string, attributes map[string]string) (characterPage, error) {
-	out := characterPage{Items: []store.Resource{}, CapturedAt: characterCapturedAt, Facets: c.facets}
+	out := characterPage{Items: []plugincontrol.Resource{}, CapturedAt: characterCapturedAt, Facets: c.facets}
 	if offset < 0 || offset > 100000 || limit < 1 || limit > 100 || len([]rune(q)) > 100 || len(attributes) > 32 {
-		return out, store.ErrBadRequest
+		return out, plugincontrol.ErrBadRequest
 	}
 	q = strings.ToLower(strings.TrimSpace(q))
 	for _, r := range c.rows {

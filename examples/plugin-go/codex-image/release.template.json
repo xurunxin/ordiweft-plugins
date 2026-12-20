@@ -68,6 +68,10 @@
       {
         "id": "connections.credential-provider",
         "version": 1
+      },
+      {
+        "id": "connections.prompt-format",
+        "version": 1
       }
     ],
     "sdk": {
