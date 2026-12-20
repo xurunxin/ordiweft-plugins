@@ -39,7 +39,7 @@ func (c *Controller) MCPCatalogEntry() map[string]any {
 	if c.Client == nil {
 		return nil
 	}
-	return map[string]any{"services": c.Client.Status().Services}
+	return map[string]any{"services": c.Client.catalogStatus().Services}
 }
 
 func (c *Controller) ToolModels(string, string) []plugincontrol.DynamicToolModel { return nil }

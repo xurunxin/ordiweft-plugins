@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hef4fda5b8ff5c71f547ef41d
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h62c1d6b505d1e1ed5fdd1244
 	golang.org/x/sys v0.49.0
 )
 
