@@ -248,3 +248,5 @@ GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encryp
 
 
 [离线迁移工具](../native/provider-migration/README.md)独立构建，只对已获准的 JSON 副本预演。该工具不进入宿主进程。宿主目录执行 `node scripts/verify-provider-pair.mjs ../ordiweft-plugins` 对照旧映射、定价、账号、诊断和指南。部署方审核 `native/receipt-rules/legacy-targets.json` 中的历史包标识和凭据来源，环境变量名不得被上传包改写。凭据值不属于源文件。修改既有记录的解释需要保留旧制品并验证旧任务、权限和结算。
+
+native/deployment 提供受信任的只读查询、登录策略、音色、文档及命令注册。history 和 script 仅提供历史协议和提示规则。增加读取器时同时核对发行摘要、原账号与原回执，禁止把未知状态转换成重发。provider-migration 0.1.5 显式列出可启用分层图片编辑的旧模型。新增模型需在插件仓审核，不能仅凭同名字段自动继承。

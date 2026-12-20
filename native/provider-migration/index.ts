@@ -208,3 +208,13 @@ export function savedPreviewParameters(provider:string|undefined,parameters:Reco
  }
  return {size:parameters.size}
 }
+
+// Legacy releases predate explicit editing metadata. Grant capabilities only
+// to reviewed provider/model pairs, never by a coincidental field name.
+const layeredModels = new Set(['chatgpt-image-latest', 'gpt-image-1-mini', 'gpt-image-1.5', 'gpt-image-2', 'gpt-image-2-2026-04-21', 'gpt-image-2.5-flare', 'gpt-image-2.5-flare-2026-09-08', 'gpt-image-2.5-sunburst', 'gpt-image-2.5-sunburst-2026-09-08', 'gpt-image-2.6-flare', 'gpt-image-2.6-sunburst'])
+export function layeredImage(provider:string|undefined,model:string|undefined){
+ return provider==='gpt-image'&&!!model&&layeredModels.has(model)
+}
+export function dimensionError(size:string,format:unknown){
+ if(size==='auto')return '';const match=/^(\d+)x(\d+)$/.exec(size);if(!match)return '请填写有效的宽度和高度';const w=Number(match[1]),h=Number(match[2]);return w<=0||h<=0||w%16||h%16||w>3840||h>3840||(format!=='gif'&&w*h<655360)||w*h>8294400||w>3*h||h>3*w?'尺寸须为 16 的倍数、比例 1:3–3:1，且满足像素和边长限制':''
+}
