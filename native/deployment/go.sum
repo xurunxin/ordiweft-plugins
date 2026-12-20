@@ -2,10 +2,10 @@ gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0 h1:aD8//q
 gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0/go.mod h1:r1VhhBDqvPQzhEBLrioamZU4L0GO3Fr6VbiiV6OM0zo=
 gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount v0.0.0-platform.hb45ea4d634f71995cd3b0cb5 h1:vvNaOcwd8sBmN0lhh65DM7w4WhiZuZa+z4UoOp8ZdjA=
 gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount v0.0.0-platform.hb45ea4d634f71995cd3b0cb5/go.mod h1:/Zd/AFUdAhZiOAMMJVwK1pOYptPkzJmupbWYA2kKbl0=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hef4fda5b8ff5c71f547ef41d h1:uIxtwSyEhR7p7h0mjGJQKS/nWKFTOVkQufnAgIyu1Uc=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hef4fda5b8ff5c71f547ef41d/go.mod h1:1D++IFiw9FpCuwxdcG7fUScnsIkOANsp13Op6oGy+ZA=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h1b0879d57584ca90b6a91e94 h1:tD9yYSVlxzS3DtGWvv4QFrLW/nB4SCAnxkrxkDqTH6s=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h1b0879d57584ca90b6a91e94/go.mod h1:6eJ6BLWveqNyWKJk6Su6rEuuHOpmqLBP+dBoN7pxJOY=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h62c1d6b505d1e1ed5fdd1244 h1:p3DxBeQbWvkXJpdIowk1+UlV//BxXSgxZqHxzoeCHP0=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h62c1d6b505d1e1ed5fdd1244/go.mod h1:1D++IFiw9FpCuwxdcG7fUScnsIkOANsp13Op6oGy+ZA=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h884b0b3acb7ef4235746af57 h1:YboV8QTqjV29sMSeTVXg3Wliege9iavuYHoA1ObV+T8=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h884b0b3acb7ef4235746af57/go.mod h1:lD8DIu1xuv1Kk5EqWhTeJXwni49En14ZgMvi9gjJeWY=
 gitea.nkit.top/xurx/Ordiweft/pkg/comfyui v0.0.0-platform.hbe8999e5a6daf63d1f944c65 h1:iAZqv/I9rezYozOhl2s8asNXp8z7Ajfp37xAvqLgVrU=
 gitea.nkit.top/xurx/Ordiweft/pkg/comfyui v0.0.0-platform.hbe8999e5a6daf63d1f944c65/go.mod h1:Osy+5EHIBTR93KyiX/VPiWhqHw6ahtq9MxV+gO6sMWI=
 gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe h1:tZh68xFTJcTNUM+ZNXUuxwYpnYWEi7Xjh6HPs46REUo=

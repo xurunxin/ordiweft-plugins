@@ -96,11 +96,27 @@ func (c *Client) saveAccount() error {
 	}
 	return os.Rename(p+".tmp", p)
 }
-func (c *Client) Status() Status {
+func (c *Client) Status() Status { return c.status(false) }
+
+// Discovery and recovery may renew an existing session. A read of the
+// creation catalog must never do so or use cached services as proof of login.
+func (c *Client) catalogStatus() Status { return c.status(true) }
+
+func (c *Client) status(catalog bool) Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	s := Status{Connected: c.account.Access != "" || c.fixture(), Services: []Service{}, VideoInputReason: "当前发现的 MCP schema 未提供视频输入角色；视频引用会保留但禁止提交"}
 	s.Fixture = c.fixture()
+	if catalog && !s.Fixture {
+		if !s.Connected {
+			return s
+		}
+		if c.account.Expires <= time.Now().Unix() {
+			s.Connected = false
+			s.Reason = "授权已过期，请管理员检查连接"
+			return s
+		}
+	}
 	if !s.Connected {
 		s.Reason = "由服务器管理员连接 TapNow 账号"
 	}

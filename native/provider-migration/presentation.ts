@@ -78,3 +78,8 @@ export function imageOutputNotice(parameters:Record<string,unknown>){
  }
  return ''
 }
+
+/** Older camera profiles omit the required boolean field from the catalog. */
+export function cameraBooleanField(provider:string,model:string){
+ return provider==='tapnow-web'&&model==='tamar-google-gemini-pro'?'enableGoogleSearch':undefined
+}

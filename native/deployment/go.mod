@@ -5,8 +5,8 @@ go 1.27.0
 require (
 	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0
 	gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount v0.0.0-platform.hb45ea4d634f71995cd3b0cb5
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.hef4fda5b8ff5c71f547ef41d
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h1b0879d57584ca90b6a91e94
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h62c1d6b505d1e1ed5fdd1244
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h884b0b3acb7ef4235746af57
 	gitea.nkit.top/xurx/Ordiweft/pkg/comfyui v0.0.0-platform.hbe8999e5a6daf63d1f944c65
 	gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe
 	github.com/xurunxin/ordiweft-plugins/native/apimart-status v0.0.0-platform.hff3ed833e7ab3ba5c7dcb5fd

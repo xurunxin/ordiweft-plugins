@@ -65,13 +65,13 @@ func (c *Controller) Serve(ctx context.Context, route plugincontrol.Route, req p
 			if c.Client == nil {
 				return plugincontrol.Response{Status: 200, Body: map[string]any{"available": false, "services": []any{}}}, nil
 			}
-			status := c.Client.Status()
+			status := c.Client.catalogStatus()
 			return plugincontrol.Response{Status: 200, Body: map[string]any{"available": status.Connected, "services": status.Services}}, nil
 		}
 		if c.Client == nil {
 			return plugincontrol.Response{Status: 200, Body: Status{Reason: "TapNow not configured", Services: []Service{}}}, nil
 		}
-		return plugincontrol.Response{Status: 200, Body: c.Client.Status()}, nil
+		return plugincontrol.Response{Status: 200, Body: c.Client.catalogStatus()}, nil
 	case "discover":
 		if c.Client == nil {
 			return plugincontrol.Response{}, plugincontrol.Err(503, "provider_missing", "TapNow not configured")

@@ -250,3 +250,13 @@ GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encryp
 [离线迁移工具](../native/provider-migration/README.md)独立构建，只对已获准的 JSON 副本预演。该工具不进入宿主进程。宿主目录执行 `node scripts/verify-provider-pair.mjs ../ordiweft-plugins` 对照旧映射、定价、账号、诊断和指南。部署方审核 `native/receipt-rules/legacy-targets.json` 中的历史包标识和凭据来源，环境变量名不得被上传包改写。凭据值不属于源文件。修改既有记录的解释需要保留旧制品并验证旧任务、权限和结算。
 
 native/deployment 提供受信任的只读查询、登录策略、音色、文档及命令注册。history 和 script 仅提供历史协议和提示规则。增加读取器时同时核对发行摘要、原账号与原回执，禁止把未知状态转换成重发。provider-migration 0.1.5 显式列出可启用分层图片编辑的旧模型。新增模型需在插件仓审核，不能仅凭同名字段自动继承。
+
+### 创作界面与旧发行适配
+
+宿主只从确认可用的模型生成创作入口。安装状态、管理面板和历史名称不能作为可执行的证明。动态目录应只读返回连接状态和当前服务或模型。断开连接时，即使返回缓存行，宿主也不会展示它们。不要通过目录读取刷新令牌或执行生成。
+
+浏览器兼容包 0.1.6 在 `presentation` 中导出 `cameraBooleanField`，按渠道和模型同时匹配旧 TapNow Web 镜头联动。保持既有发行与控制器不变。新模型不得按相同模型名继承其他渠道的联动。宿主锁文件和离线 tarball 须同时更新。
+
+在本仓库根目录运行 `rtk proxy node scripts/registry.mjs check`。从 `native/provider-migration` 使用 `rtk proxy npm pack --offline --ignore-scripts --pack-destination <宿主目录>/web/vendor` 打包新版本。在宿主执行 `node scripts/verify-provider-pair.mjs <插件仓库>`，并在 web 运行 `npx --no-install vitest run src/stores/plugins.test.ts src/stores/generationCatalog.test.ts src/domain/generationLifecycle.test.ts`。这些命令不发布插件。
+
+TapNow MCP 向创作目录和 MCP 工具目录提供服务时检查现有访问令牌的本地有效期。过期或未连接时不返回缓存服务。目录读取不调用发现、换取或刷新令牌。管理面板和旧任务的原始工作流快照仍独立保留。离线复核请在插件仓运行 `rtk proxy go test -C native/tapnow -mod=readonly -count=1 ./...`，并对 `native/tapnow-web`、`native/deployment` 重复执行。宿主使用配对的本地模块代理和独立数据库运行 `ORDIWEFT_TEST_COMFY_FRONTEND=1` 下的 `TestComfyFrontendBatch`，无需配置真实推理服务。
