@@ -1,0 +1,14 @@
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0 h1:aD8//qGz6EaZMwEJISVSKshGR1A7y1gyeEtDRApDr3Q=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5e3f26b07b51bcea1b1a69b0/go.mod h1:r1VhhBDqvPQzhEBLrioamZU4L0GO3Fr6VbiiV6OM0zo=
+gitea.nkit.top/xurx/Ordiweft/pkg/providermodels v0.0.0-platform.heb8027186bd75a179039ea94 h1:wqLqR1J+t5743Qi/nb1mmSAiF57CAVIZhxOwWDFb5y0=
+gitea.nkit.top/xurx/Ordiweft/pkg/providermodels v0.0.0-platform.heb8027186bd75a179039ea94/go.mod h1:+hdlpTGVfhhdd5v+QAFVjDrnhK7vN9VkF+5LnEwp0SM=
+github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
+github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
+github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=
+github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
+github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h9f988b8472c476b2cd69e476 h1:nCVKos8HgfB05FOoWESAml9+qmCsPEkpFa4vk+Mw+VA=
+github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h9f988b8472c476b2cd69e476/go.mod h1:FQnx1bdvsLadnFyeUI8B94BQhhji33mOxfX7H/nqUNE=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h610940147f04ee5579f1b608 h1:BJmkDzRKVHIvufz/s4enNDuJ9ZFLUz1EUaZqP9VszZw=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h610940147f04ee5579f1b608/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
+github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=
+github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553/go.mod h1:yLgylt9V3tC2zQU62ZvyQaPQM2EAEi0xAQlOOKunMgI=

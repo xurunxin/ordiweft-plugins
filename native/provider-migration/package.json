@@ -1,0 +1,37 @@
+{
+  "name": "@ordiweft/provider-migration",
+  "version": "0.1.5",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "files": [
+    "index.ts",
+    "projection/rules.json",
+    "projection/nodes.json",
+    "release-profiles.json",
+    "admin-labels.json",
+    "LICENSE",
+    "NOTICE",
+    "modelBrands.ts",
+    "modelIcons.ts",
+    "feedback.ts",
+    "model-brands",
+    "model-catalog-icons.json",
+    "presentation.ts",
+    "mediaTemplates.ts",
+    "projection/reference_profiles.json"
+  ],
+  "exports": {
+    ".": "./index.ts",
+    "./rules.json": "./projection/rules.json",
+    "./nodes.json": "./projection/nodes.json",
+    "./release-profiles.json": "./release-profiles.json",
+    "./admin-labels.json": "./admin-labels.json",
+    "./modelBrands": "./modelBrands.ts",
+    "./modelIcons": "./modelIcons.ts",
+    "./feedback": "./feedback.ts",
+    "./presentation": "./presentation.ts",
+    "./mediaTemplates": "./mediaTemplates.ts",
+    "./reference_profiles.json": "./projection/reference_profiles.json"
+  }
+}

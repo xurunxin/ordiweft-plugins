@@ -255,3 +255,39 @@ func TestPayloadStreamingKeepsNonImageMetadataOriginal(t *testing.T) {
 		t.Fatal("payload reader changed either usage receipt", string(usage.image), string(usage.svg), err)
 	}
 }
+
+func TestSVGAuthorUsageRequiresIndependentCompleteEvidence(t *testing.T) {
+	const valid = `{"model":"gpt-6.2-sol","input_tokens":1000,"output_tokens":500,"reasoning_tokens":100,"total_tokens":1500}`
+	const image = `{"input_tokens":100,"output_tokens":200,"input_tokens_details":{"text_tokens":60,"image_tokens":40}}`
+	for _, tc := range []struct {
+		name, raw string
+		eligible  bool
+	}{
+		{"complete", valid, true},
+		{"missing", "null", false},
+		{"omitted reasoning", strings.Replace(valid, `"reasoning_tokens":100,`, "", 1), false},
+		{"wrong total", strings.Replace(valid, "1500", "1499", 1), false},
+		{"negative", strings.Replace(valid, "1000", "-1000", 1), false},
+		{"excess reasoning", strings.Replace(valid, `"reasoning_tokens":100`, `"reasoning_tokens":501`, 1), false},
+		{"unknown model", strings.Replace(valid, "gpt-6.2-sol", "private/credential", 1), false},
+		{"unbounded", `{"model":"gpt-6.2-sol","input_tokens":1000000000001,"output_tokens":0,"reasoning_tokens":0,"total_tokens":1000000000001}`, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"svg_usage":` + tc.raw + `,"data":[{"b64_json":"YQ=="}],"usage":` + image + `}`
+			receipt, err := readImages(fragmentedReader{strings.NewReader(body)}, 1, func(int, *decodedImage) error { return nil })
+			if err != nil || string(receipt.image) != image {
+				t.Fatal("raster usage changed", err)
+			}
+			author := validatedSVGUsage(receipt.svg)
+			if (author != nil) != tc.eligible {
+				t.Fatal("incorrect author evidence", tc.name)
+			}
+			if tc.eligible {
+				encoded, err := json.Marshal(author)
+				if err != nil || string(encoded) != valid {
+					t.Fatal("author evidence changed", err)
+				}
+			}
+		})
+	}
+}

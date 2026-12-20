@@ -1,5 +1,34 @@
 # 官方业务插件构建
 
+## 管理界面与渠道控制器
+
+新渠道控制器在发行清单中声明 `providerProfile: sdk-controller-v1`。包名必须是 `ordiweft-migrations/<渠道 ID>`，使用 `data` 运行时，只提供一个同名的 `provider`。清单内 `generation` 的 ID 和版本必须与发行包一致，运行时为 `builtin`。控制器包不能附带运行依赖、沙箱、额外服务请求或工作流定义。宿主仍会核对部署的受信控制器和清单，上传匹配的 JSON 不会授予凭据访问权。
+
+管理界面通过锁定的本地 npm 包 [@ordiweft/provider-migration](../native/provider-migration/package.json) 读取旧发行协议、账号兼容说明和模型品牌标识。新安装没有对应渠道时不展示其账号入口。历史协议及其允许的目标由 [release-profiles.json](../native/provider-migration/release-profiles.json) 保留，[admin-labels.json](../native/provider-migration/admin-labels.json) 同时包含历史计量名称、目录校验和授权来源限制。修改这些规则需要复核旧版本可读性、授权来源与新旧模型绑定。不得写入用户账号、服务密钥或访问令牌。
+
+在包目录使用 PowerShell 7 无配置会话运行 `rtk proxy npm pack --ignore-scripts --dry-run --json`，核对 `modelIcons.ts`、`modelBrands.ts`、`mediaTemplates.ts`、`admin-labels.json`、模型目录图片、[图标来源](../native/provider-migration/model-brands/README.md)和[许可](../native/provider-migration/model-brands/LICENSE)均在清单中。升级时使用新包版本，重新打包并同步宿主锁文件。宿主 `web` 中执行 `npx --no-install vitest run src/api/pluginReleases.test.ts src/domain/modelBrands.test.ts src/stores/providerConnection.test.ts src/api/pluginWorkflows.test.ts src/api/agentMCP.test.ts` 验证旧版本列表、控制器绑定、图标、账号、工作流和搜索入口。使用完整内容快照再运行 `npx --no-install vitest run src/domain/mediaPromptTemplates.test.ts`，核对模型别名、模板集和通用模板回退。以上检查无需真实授权或生成任务。
+
+## 渠道账号展示声明
+
+[账号展示样例](../native/receipt-rules/channel-accounts.json) 按生成渠道 ID 列出 MiniMax 和火山引擎的旧包提示。制作**新版本**时，将本渠道对应的对象放在 `release.json` 顶层 `channelAccounts` 字段中，与 `generation` 并列。旧包通过受信规则模块读取冻结的兼容提示。服务器不会从工作目录自动读取 JSON。不要修改已发布版本或覆盖原始归档。
+
+- 先验证目标宿主和打包 CLI 支持 `channelAccounts`。旧版严格解码器会拒绝陌生字段。先部署兼容宿主，再经审核启用新包。回退宿主前应先恢复原包和原连接策略，并核对在途任务。
+- 仅用于声明了 `CHANNEL_URL` 与 `CHANNEL_TOKEN` 的进程或 Node 渠道。填写订阅名称 `subscription`、可选的纯文本恢复说明 `recoveryHint` 和账号用途列表 `slots`。每个用途保留已有的 `purpose`，填写显示名 `label`、用途说明 `scope` 和可选的环境变量名称 `env`。不要写入地址、登录码、令牌或密钥值。
+- 这些字段进入包摘要。部署前按新摘要重新验证。宿主仍校验用途、模型授权、审核权限和余额范围。任何超出受信范围、重复或缺失的用途都会导致声明被拒或账号面板不可用。模型继续使用原授权记录，不自动登记账号或重复授权。
+- 管理员在「插件中心 → 账号与渠道」核对激活版本与显示文案。渠道管理的可选 API Key 只在渠道进程配置；需要直接连接的必填密钥仍可独立编辑。关闭或卸载后不再加载该插件的账号面板。已有凭据、账号和账单记录继续保留。
+
+通过 PowerShell 7 无配置会话和 RTK 执行原始命令 `node scripts/registry.mjs check` 检查仓库元数据。宿主仓库原始命令 `go test ./pkg/pluginhost ./internal/httpapi -run 'TestChannelAccountsBind|TestDeclaredChannelAccounts' -count=1` 验证权限隔离和旧包回退。两项检查均不会发送真实生成请求。
+
+## 平台化候选版本
+
+新实例的 AI 渠道由管理员按需安装。下列源码和本地包不表示目录已签名或允许上线。检查、打包、安装、授权、激活和启用分别留证。保留旧发布、原始连接策略和未决回执。
+
+- [离线风景 1.1.0](../plugins/example/offline-image/README.md) 提供一键隔离演示、无网络执行器、可查看的 PNG 和只读回执。开发用例不需要供应商账号。
+- [Codex 生图 2.0.1](../examples/plugin-go/codex-image/README.md) 需要 `connections.credential-provider` 与 `connections.prompt-format`。核对生成及编辑两份策略摘要，先验证 2.0.0 原任务，再启用新连接。配套构建通过[受信账号模块](../native/codex-account/README.md)绑定授权范围、登录身份与旧任务回执。禁止将同名 API Key 作为替代。
+- [TapNow MCP 1.1.0](../plugins/ordiweft-migrations/tapnow/1.1.0/source) 与 [TapNow Web 1.1.0](../plugins/ordiweft-migrations/tapnow-web/1.1.0/source) 使用 `sdk-controller-v1`。部署必须包含对应公开 SDK 控制器。ZIP 只含声明、授权说明和文档，无法安装任意原生代码。旧版 1.0.0 的 `tapnow-host-v1` 仍可核对原绑定。详见[控制器配套构建](../native/controllers.md)。
+- [实时语音](../channels/dashscope-asr.md) 与 [模型目录](../plugins/ordiweft-migrations/morpheus-models/README.md) 需要同时激活数据包并授权对应的发行摘要。目录不分发 Morpheus 服务程序。
+- [Agent 媒体指南和诊断](../deploy/agent-media-guides.md) 与[计价目录](../native/receipt-rules/media-tariffs.json) 是供管理员审核的部署输入。计价档案通过 `ORDIWEFT_PLUGIN_TARIFFS` 显式指定。保留在途任务的计费快照，升级前后核对币种、单位、条件和舍入。
+
 ## Agent 生成参数与交付规格
 
 [Agent 模型契约 1.0.0](../contracts/agent/1.0.0/models.json) 只包含数据。宿主按 provider、插件版本与模型 ID 同时匹配，任何一项不同都回到实时模型声明。示例说明参数类型。用户选择、当前模式、素材、账户、报价和运行授权仍须单独核对。契约不授予调用权限。
@@ -39,7 +68,7 @@ node scripts/registry.mjs check
 
 | 插件 | 源码 | 包 ID | 部署依赖 |
 | --- | --- | --- | --- |
-| Codex 图片订阅 | [codex-image](../examples/plugin-go/codex-image) | `ordiweft-migrations/codex` | 宿主受信 Codex 登录 |
+| Codex 图片订阅 | [codex-image](../examples/plugin-go/codex-image) | `ordiweft-migrations/codex` | [受信 Codex 登录](../native/codex-account/README.md) |
 | GPT Image | [gpt-image](../examples/plugin-go/gpt-image) | `ordiweft-examples/gpt-image` | OpenAI API 连接 |
 | MiniMax | [minimax](../examples/plugin-projects/minimax) | `ordiweft-migrations/minimax` | MiniMax 独立渠道服务 |
 | 即梦／火山方舟 | [ark-jimeng](../examples/plugin-projects/ark-jimeng) | `ordiweft-migrations/volcengine` | 即梦／方舟独立渠道服务 |
@@ -70,8 +99,10 @@ pwsh.exe -NoProfile -File scripts/build-bailian-executor.ps1 -HostSource <受审
 
 ```powershell
 node scripts/build-plugin-go-example.mjs --example codex-image --sdk <公开SDK绝对路径> --sdk-commit 08fad08976b66036a846542d711c9822f88f4bb2 --out <新仓外目录>
-node scripts/build-plugin-go-example.mjs --example gpt-image --sdk <公开SDK绝对路径> --sdk-commit 08fad08976b66036a846542d711c9822f88f4bb2 --out <另一个新仓外目录>
+node scripts/build-plugin-go-example.mjs --example gpt-image --sdk <GPT-Image-SDK绝对路径> --sdk-commit bd8bf8b417786cc8fe8bae3bd8fea79898be6cc8 --out <另一个新仓外目录>
 ```
+
+[GPT Image 1.1.7](../plugins/ordiweft-examples/gpt-image/1.1.7/recipe.json) 从本仓干净提交 `02d7393789928608414823bb85d4d0805385c5c7` 构建。使用 Go 1.27.0 和 [固定 SDK 快照](../plugins/ordiweft-examples/gpt-image/1.1.4/source/sdk)，核对 [构建记录](../plugins/ordiweft-examples/gpt-image/1.1.7/source/build-proof.json) 中的文件和工具链摘要。分别核对原图 `usage` 和作者 `svg_usage`。作者模型或 token 明细不完整时仍可保存原图，保留待核实费用。验收时运行 `TestGPT26MediaPersistenceAndDownload` 和 `TestGPT26UsageSettlesOnlyTheCompleteReferenceAndSVGAuthorReceipt`，检查完整凭证与缺失凭证两种情况。旧包 1.1.4 及已受理任务保留原始绑定。
 
 在各自的 `bundle` 目录可运行 `go test ./...`，然后用可信 `ordiweft-plugin pack -root <bundle> -out <新ZIP>` 生成候选包。正式晋级须从干净提交构建，并比较已有同版本制品摘要。制品内容变化须提升版本。
 
@@ -153,20 +184,23 @@ MiniMax 渠道 0.4.4 将上游 `2056` 报告为 `official_plan_usage_limit`。�
 
 MiniMax 2.2.8 要求渠道 0.4.5，新增的 Design 视频、语音和翻唱模型在订阅账号内提交和查询。数字人报价使用宿主 `connections.audio-reference-duration@1` 提供的原音频时长。接口测试覆盖报价、接受回执与原任务产物。MiniMax 官方 API 继续从渠道进程读取 `MINIMAX_IMAGE_AUDIO_API_KEY` 和 `MINIMAX_VIDEO_API_KEY`。
 
-TapNow MCP、TapNow Web 和百炼按固定 Go 模块提交链接进宿主。本地跨仓验证需要宿主源码和本仓源码。在新的临时目录中运行下列命令，传入两个工作树的绝对路径。工作区只供开发使用。
+变更[公开计价适配器](../native/model-pricing/README.md)时，同步核对宿主 `pkg/pluginpricing` 与[旧回执规则](../native/receipt-rules/audit.go)。配对测试覆盖画布预览、Agent 预算、管理员只读查询、无价路由及冻结账单。预览假设和候选单价均不能直接授权扣费。
+
+[配套构建](../native/controllers.md)使用 15 个独立原生模块和一个公开平台 SDK。部署入口按[资源摘要清单](../native/deployment/README.md)复制运行时文件。宿主以 go.mod、go.sum 和 deploy/provider-modules.json 固定版本。每次改变 SDK、适配器或者内嵌数据后都要重新生成依赖锁并审查差异。未更改的历史插件包保持原字节。
+
+在宿主目录用下列命令复核。首次重建需要已核验的第三方 Go 模块缓存，原生依赖可从两仓源码完全重建。Go 不读取开发工作区。下列示例是原始命令，在 Windows 插件工作树使用 PowerShell 7 无配置模式及 RTK 代理。
 
 ```sh
-host_src=/absolute/path/to/Ordiweft
-plugin_src=/absolute/path/to/ordiweft-plugins
-go work init "$host_src" "$plugin_src/native/tapnow" "$plugin_src/native/tapnow-web" "$plugin_src/native/dashscope"
-go work edit -replace="gitea.nkit.top/xurx/Ordiweft@v0.0.0=$host_src"
-export GOWORK="$PWD/go.work"
-go -C "$plugin_src/native/tapnow" test ./...
-go -C "$plugin_src/native/tapnow-web" test ./...
-go -C "$plugin_src/native/dashscope" test ./...
-npm --prefix "$plugin_src/native/tapnow-web" ci
-npm --prefix "$plugin_src/native/tapnow-web" test
+export GOWORK=off
+python3 scripts/provider-modules.py ../ordiweft-plugins /tmp/ordiweft-proxy
+export GOPROXY=file:///tmp/ordiweft-proxy
+node scripts/verify-provider-pair.mjs ../ordiweft-plugins
+go build -mod=readonly ./...
+go build -mod=readonly -tags ordiweft_core ./...
+go -C ../ordiweft-plugins/native/deployment test -mod=readonly ./...
 ```
+
+更新源码时先在新目录指定 --lock 生成内容寻址版本，再不带 --lock 验证。宿主中的压缩依赖包只供构建，管理面安装和启用仍须独立授权。浏览器依赖用 npm pack --ignore-scripts 按新版本生成，再核对 package-lock.json 中的 SHA-512。不要替换已发行版本或复用制品输出路径。
 
 独立推理服务的部署入口见 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。
 
@@ -200,3 +234,19 @@ npm --prefix "$plugin_src/native/tapnow-web" test
 宿主通过已审核的 `balance` 子命令查询账户积分。宿主只接受对应版本的发行摘要，兼容 1.4.0 原任务查询。用 `pwsh -NoProfile -File scripts/build-apimart.ps1 -Sdk <SDK导出目录> -Out <新目录> -Release` 运行测试和双平台构建。
 
 GPT Image 1.1.6 在原响应总量及单值上限内流式校验并跳过 encrypted_edit_state，不保存编辑密文，不改变图片数量、摘要、用量校验或其他字段上限。
+
+### 渠道计费与模型指南
+
+管理员可按已安装渠道审核并加载[媒体费率与渠道报价](../deploy/media-tariffs.md)，同时核对[模型指南与原始响应诊断](../deploy/agent-media-guides.md)。这些声明保留独立的版本和回滚路径，不修改历史发布包。
+
+
+### 历史画布和部署兼容数据
+
+宿主和浏览器通过[历史画布兼容包](../native/provider-migration/README.md)读取原节点、连线、模型约束与回执。Go 端使用 `native/provider-migration/projection`，浏览器锁定同一来源的 `@ordiweft/provider-migration` 文件包。宿主只向新建菜单发布已启用、兼容的模型。迁移包不注册模型，不提供凭据，也不执行任务。发行时同时核对两端的 `rules.json`、`nodes.json` 和 `reference_profiles.json`，再验证空目录、插件恢复和旧任务只读回填。
+
+[配音脚本和音色目录](../native/fishspeech/index.ts)随 `@ordiweft/fishspeech` 锁版。模型支持范围、演绎标记、说话人数上限和公开音色筛选项归插件维护。浏览器使用已安装插件的目录，读取旧公开音色的查询与详情接口时保留原字段。调整规则后运行宿主的 `fishScript.test.ts`、`fishSpeech.test.ts` 和 `TestFishVoiceSearchHTTPBoundaries`，测试仅使用本地合成回包。
+
+
+[离线迁移工具](../native/provider-migration/README.md)独立构建，只对已获准的 JSON 副本预演。该工具不进入宿主进程。宿主目录执行 `node scripts/verify-provider-pair.mjs ../ordiweft-plugins` 对照旧映射、定价、账号、诊断和指南。部署方审核 `native/receipt-rules/legacy-targets.json` 中的历史包标识和凭据来源，环境变量名不得被上传包改写。凭据值不属于源文件。修改既有记录的解释需要保留旧制品并验证旧任务、权限和结算。
+
+native/deployment 提供受信任的只读查询、登录策略、音色、文档及命令注册。history 和 script 仅提供历史协议和提示规则。增加读取器时同时核对发行摘要、原账号与原回执，禁止把未知状态转换成重发。provider-migration 0.1.5 显式列出可启用分层图片编辑的旧模型。新增模型需在插件仓审核，不能仅凭同名字段自动继承。

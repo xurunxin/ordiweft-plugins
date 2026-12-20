@@ -11,8 +11,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/voices"
 	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
+	voices "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/contentpack"
 )
 
 const customizationPath = "/services/audio/tts/customization"

@@ -60,8 +60,8 @@ func TestCatalogAndSyncMappings(t *testing.T) {
 	if err := p.Manifest().Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Manifest().Models) != 17 || len(p.Manifest().Nodes) != 4 || p.Manifest().Scheduling.Cancelable {
-		t.Fatal("invalid catalog")
+	if len(p.Manifest().Models) != 21 || len(p.Manifest().Nodes) != 4 || p.Manifest().Scheduling.Cancelable {
+		t.Fatalf("invalid catalog: %d models, %d nodes, cancelable=%t", len(p.Manifest().Models), len(p.Manifest().Nodes), p.Manifest().Scheduling.Cancelable)
 	}
 	for _, m := range p.Manifest().Models {
 		if m.Capability == "video.generate" || m.Capability == "voice.design" || m.Capability == "speech.generate" && m.ID != "qwen3-tts-flash" {

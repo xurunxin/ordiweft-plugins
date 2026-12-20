@@ -13,7 +13,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gitea.nkit.top/xurx/Ordiweft/internal/canvas"
 )
 
 const seedance25WireModel = "agent-video-generation-02"
@@ -24,9 +23,9 @@ var (
 )
 
 func draftFinalModel() Model {
-	return Model{ID: canvas.TapNowFinalModel, Model: "seedance-2.5", Kind: "video", Provider: "tapnow", Name: "Seedance 2.5 正式视频",
+	return Model{ID: FinalModel, Model: "seedance-2.5", Kind: "video", Provider: "tapnow", Name: "Seedance 2.5 正式视频",
 		Hidden: true, FromDraft: true, Modes: []Mode{{
-			ID: canvas.TapNowFinalMode, PromptOptional: true, Defaults: map[string]any{"resolution": "1080p"},
+			ID: FinalMode, PromptOptional: true, Defaults: map[string]any{"resolution": "1080p"},
 			Fields: map[string]Field{
 				"sourceJob":  {Type: "string", Fixed: true},
 				"resolution": {Type: "string", Enum: []any{"1080p", "4k"}, Default: "1080p", OptionLabels: map[string]string{"4k": "4K"}},
@@ -40,13 +39,13 @@ func (c Catalog) withDraftFinal() Catalog {
 }
 
 func isDraftFinal(r Request) bool {
-	return r.Model == canvas.TapNowFinalModel || r.Mode == canvas.TapNowFinalMode || r.Draft != nil
+	return r.Model == FinalModel || r.Mode == FinalMode || r.Draft != nil
 }
 
 func prepareDraftFinal(r Request) (map[string]any, Mode, error) {
 	mode := draftFinalModel().Modes[0]
 	job := str(r.Parameters, "sourceJob")
-	if r.Model != canvas.TapNowFinalModel || r.Mode != canvas.TapNowFinalMode || r.Kind != "video" || !r.VideoConsent ||
+	if r.Model != FinalModel || r.Mode != FinalMode || r.Kind != "video" || !r.VideoConsent ||
 		r.Prompt != "" || len(r.References) != 0 || r.CameraControl != nil || !safeID.MatchString(job) ||
 		r.MaxCost < 0 || math.IsNaN(r.MaxCost) || math.IsInf(r.MaxCost, 0) {
 		return nil, mode, errors.New("正式视频只能沿用已确认的 Seedance 2.5 样片")

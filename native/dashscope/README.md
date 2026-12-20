@@ -6,12 +6,12 @@
 
 本目录维护完整的 Go 适配器及合成回归用例。首次导入固定于宿主提交 8ebf4396ad9f9c87fb280e3be9f518cdf6f5a4b9。原运行时 ID 为 dashscope，原模型、节点、区域计价、工作空间、官方音色目录、复刻缓存和异步任务回执由宿主按同一契约管理。
 
-此模块保留既有 Go 导入路径，由 Ordiweft 固定源提交后静态链接。构建时使用宿主提供的 AIGC SDK、百炼官方音色快照和只读模型目录工具。模块内容可在宿主隔离工作树按固定提交核对后编译和验收。执行生产切换需要受信宿主构建。既有 dashscope-wan ZIP 仍作为单独的万相示例维护。
+此模块按插件仓模块路径和内容摘要发行，经公开 SDK 接入。构建时使用公开的 AIGC SDK、百炼官方音色快照和插件仓的[只读模型目录工具](../provider-catalog/list.go)。模块内容可在宿主隔离工作树按固定提交核对后编译和验收。执行生产切换需要受信宿主构建。既有 dashscope-wan ZIP 仍作为单独的万相示例维护。
 
 在使用此源码的 Ordiweft 工作树运行：
 
 ```powershell
-go test gitea.nkit.top/xurx/Ordiweft/internal/dashscope ./internal/voices ./internal/httpapi
+go test github.com/xurunxin/ordiweft-plugins/native/dashscope ./internal/voices ./internal/httpapi
 go build ./cmd/ordiweft
 ```
 
@@ -48,3 +48,28 @@ Qwen-Audio 3.1 Flash 与 3.0 Plus 通过 `voiceCloneInput: "speaker"` 声明自�
 素材使用宿主为已授权原文件签发的 HTTPS CDN 链接。全能参考有视频素材或视频主体时按 `max(输入视频总时长, 生成时长) + 生成时长` 计费，无视频输入时按生成时长计费。使用视频主体时按 30 秒输入上限预估，成功回执提供实际输入和生成时长。
 
 [API 文档](https://help.aliyun.com/zh/model-studio/kling-video-generation-api-reference) · [主体和音色 ID](https://help.aliyun.com/zh/model-studio/kling-object-ids)
+
+### 隔离执行器的语音请求
+
+配套宿主直接使用已审核并固定版本的本模块，所有构建共用这套执行策略。沙箱内的执行器通过既有 `dashscope-exec-v1` 协议请求音频上传、音色登记、状态查询和语音合成。宿主侧受信适配器依据原任务、工作空间、地域、已绑定的音色和上传对象核对请求。沙箱无法指定真实凭据、其他用户的缓存或任意目标地址。部署时保留原缓存目录和任务回执，恢复观察使用原请求摘要，禁止重发未确认的创建操作。
+
+在已配对的宿主 Go 工作区执行以下离线验证。测试使用合成音频和模拟传输。
+
+```powershell
+go test github.com/xurunxin/ordiweft-plugins/native/dashscope ./internal/httpapi ./internal/plugins -run 'ManagedExecutorObservation|ManagedSpeechProcess|BailianSpeech|BailianExecutorUsesHost' -count=1
+```
+
+### 原生执行策略和回执
+
+`managed_executor.go` 按原发布协议校验请求、绑定输出地址、处理语音缓存及回执。受信的 `pluginhost.ManagedHost` 只向原生适配器提供当前任务的权限检查、领取、回执、媒体暂存和传输接口。进程插件不能直接访问这些接口。HappyWan 和 Kling 的参考素材及计费输入在请求发送前核对，恢复时先读原回执，避免重新上传或提交。
+
+`managed_profile.go` 负责旧版本目录和地域定价投影，`managed_probe.go` 使用离线合成内容测试进程协议。`asrlegacy` 只保留未指定发布摘要的旧绑定，指定语音发布后不允许降级到旧凭据。
+
+### 历史版本的离线校验
+
+原生适配器提供 `bailian-manifest` 子命令。离线 SDK 使用 [冻结的协议表](../receipt-rules/controllers/profiles.go) 验证旧包标识、服务权限和运行时，不需要链接本模块。以下示例在配套宿主目录执行，只检查本地内容，不运行包内适配器，也不授予发布信任。
+
+```powershell
+go run ./cmd/ordiweft-plugin bailian-manifest -version 1.1.0
+go run ./cmd/ordiweft-plugin verify -root ../ordiweft-plugins/plugins/ordiweft-migrations/dashscope/1.1.0/source
+```

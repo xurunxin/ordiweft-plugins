@@ -4,6 +4,12 @@
 
 工作流连接配置包含固定 HTTP(S) 地址和可选的凭据环境变量名。直接接入可使用 HTTP；承载 Bearer 和 X-API-Key 的连接使用 HTTPS。适配器只查询节点定义进行导入预览。
 
+## 配套工作流
+
+默认配套构建通过 `native/deployment.Workflows()` 创建每个注册表专属的工作流目录。旧工作流保留原模型标识、参数范围、显示名称与禁用设置。管理员预览只验证并编译，在明确导入后宿主才会保存工作流定义并记录审计。核心构建不链接此适配器。插件同时提供工作流说明及可公开的故障提示。
+
+在宿主配套工作区使用 `rtk proxy go test -count=1 gitea.nkit.top/xurx/Ordiweft/pkg/comfyui` 验证模块。设置隔离测试数据库后，使用 `rtk proxy go test -count=1 -run 'TestComfyImport|TestComfyWorkflowMigration|TestRemoteComfyWait' ./internal/httpapi` 验证导入、权限、重启和原任务等待。
+
 ## 独立构建候选
 
 公开契约直接固定到 `github.com/xurunxin/ordiweft-plugins/sdk/aigc`，精确版本

@@ -1,0 +1,676 @@
+[
+  {
+    "provider": "codex",
+    "models": [
+      "gpt-image-2"
+    ],
+    "skill": "prompt-gpt-image"
+  },
+  {
+    "provider": "gpt-image",
+    "models": [
+      "chatgpt-image-latest",
+      "gpt-image-1-mini",
+      "gpt-image-1.5",
+      "gpt-image-2",
+      "gpt-image-2-2026-04-21",
+      "gpt-image-2.5-flare",
+      "gpt-image-2.5-flare-2026-09-08",
+      "gpt-image-2.5-sunburst",
+      "gpt-image-2.5-sunburst-2026-09-08",
+      "gpt-image-2.6-flare",
+      "gpt-image-2.6-sunburst"
+    ],
+    "skill": "prompt-gpt-image"
+  },
+  {
+    "provider": "dashscope",
+    "models": [
+      "happywan",
+      "happywan-prime"
+    ],
+    "skill": "prompt-happywan"
+  },
+  {
+    "provider": "dashscope",
+    "models": [
+      "kling/kling-v4-omni-reference-video-generation",
+      "kling/kling-v4-video-generation"
+    ],
+    "skill": "prompt-kling-video"
+  },
+  {
+    "provider": "dashscope",
+    "models": [
+      "qwen-image-2.1-pro",
+      "qwen-image-2.1-turbo",
+      "qwen-image-3.0",
+      "qwen-image-3.0-pro"
+    ],
+    "skill": "prompt-qwen-image"
+  },
+  {
+    "provider": "dashscope",
+    "models": [
+      "wan3.0-video",
+      "wan3.0-video-prime"
+    ],
+    "skill": "prompt-wan"
+  },
+  {
+    "provider": "dashscope",
+    "models": [
+      "wan2.7-image",
+      "wan2.7-image-pro"
+    ],
+    "skill": "prompt-wan-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "flux-2-flex",
+      "flux-2-max",
+      "flux-2-pro",
+      "flux-3-image",
+      "flux-3-image-klein",
+      "flux-kontext-max",
+      "flux-kontext-pro"
+    ],
+    "skill": "prompt-flux"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "flux-3-video",
+      "flux-3-video-edit"
+    ],
+    "skill": "prompt-flux-video"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "gemini-2.5-flash-image-preview",
+      "gemini-2.5-flash-image-preview-official",
+      "gemini-3-pro-image-preview",
+      "gemini-3-pro-image-preview-official",
+      "gemini-3.1-flash-image-preview",
+      "gemini-3.1-flash-image-preview-official",
+      "gemini-3.1-flash-lite-image",
+      "gemini-3.1-flash-lite-image-ext",
+      "gemini-nano-banana-2.1",
+      "gemini-nano-banana-2.1-ext",
+      "gemini-nano-banana-3"
+    ],
+    "skill": "prompt-gemini-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "gemini-omni-1.1-flash",
+      "gemini-omni-1.1-flash-edit",
+      "gemini-omni-1.1-flash-frames",
+      "gemini-omni-1.2-flash",
+      "gemini-omni-1.2-flash-edit",
+      "gemini-omni-1.2-flash-ext",
+      "gemini-omni-1.2-flash-ext-edit",
+      "gemini-omni-1.2-flash-ext-frames",
+      "gemini-omni-1.2-flash-frames",
+      "gemini-omni-flash-preview"
+    ],
+    "skill": "prompt-gemini-omni"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "gpt-image-1",
+      "gpt-image-1-official",
+      "gpt-image-1.5",
+      "gpt-image-1.5-official",
+      "gpt-image-2",
+      "gpt-image-2-official",
+      "gpt-image-2.5-ext",
+      "gpt-image-2.5-flare",
+      "gpt-image-2.5-sunburst",
+      "gpt-image-2.6-ext",
+      "gpt-image-2.6-flare",
+      "gpt-image-2.6-sunburst"
+    ],
+    "skill": "prompt-gpt-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "grok-imagine-1.5-apimart",
+      "grok-imagine-1.5-edit-apimart",
+      "grok-imagine-2.0-ext",
+      "grok-imagine-image",
+      "grok-imagine-image-2.0",
+      "grok-imagine-image-2.0-reference",
+      "grok-imagine-image-quality"
+    ],
+    "skill": "prompt-grok-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "grok-imagine-1.5-video-apimart",
+      "grok-imagine-1.5-video-apimart-frame-reference",
+      "grok-imagine-1.5-video-apimart-frames",
+      "grok-imagine-1.5-video-apimart-reference",
+      "grok-imagine-video",
+      "grok-imagine-video-1.5",
+      "grok-imagine-video-edit"
+    ],
+    "skill": "prompt-grok-video"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "MiniMax-H3",
+      "MiniMax-H3-Max",
+      "MiniMax-H3-Max-frames",
+      "MiniMax-H3-frames"
+    ],
+    "skill": "prompt-h3"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "minimax-h3-image",
+      "minimax-h3-image-highspeed"
+    ],
+    "skill": "prompt-h3-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "MiniMax-Hailuo-02",
+      "MiniMax-Hailuo-2.3",
+      "MiniMax-Hailuo-2.3-Fast"
+    ],
+    "skill": "prompt-hailuo"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "kling-v4-image",
+      "kling-v4-long-image"
+    ],
+    "skill": "prompt-kling-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "kling-3.0-turbo",
+      "kling-v2-6",
+      "kling-v2-6-motion-control",
+      "kling-v3",
+      "kling-v3-motion-control",
+      "kling-v3-omni",
+      "kling-v3-omni-base",
+      "kling-v3-omni-feature",
+      "kling-v3-omni-frames",
+      "kling-v4",
+      "kling-v4-edit",
+      "kling-v4-extend",
+      "kling-v4-flash",
+      "kling-v4-flash-edit",
+      "kling-v4-flash-extend",
+      "kling-v4-flash-frames",
+      "kling-v4-flash-reference",
+      "kling-v4-frames",
+      "kling-v4-reference",
+      "kling-video-o1",
+      "kling-video-o1-base",
+      "kling-video-o1-feature",
+      "kling-video-o1-frames"
+    ],
+    "skill": "prompt-kling-video"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "magi-2",
+      "magi-2-frames",
+      "magi-2-reference"
+    ],
+    "skill": "prompt-magi"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "midjourney"
+    ],
+    "skill": "prompt-midjourney"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "pixverse-v6",
+      "pixverse-v6-i2v",
+      "pixverse-v6-max",
+      "pixverse-v6-reference"
+    ],
+    "skill": "prompt-pixverse"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "qwen-image-2.0",
+      "qwen-image-2.0-pro",
+      "qwen-image-3.0",
+      "qwen-image-3.0-pro"
+    ],
+    "skill": "prompt-qwen-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "seedance-2-5-flash",
+      "seedance-2-5-flash-frames",
+      "seedance-2.0",
+      "seedance-2.0-fast",
+      "seedance-2.0-fast-frames",
+      "seedance-2.0-frames",
+      "seedance-2.0-mini",
+      "seedance-2.0-mini-frames",
+      "seedance-2.5",
+      "seedance-2.5-frames"
+    ],
+    "skill": "prompt-seedance"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "seedream-4-0",
+      "seedream-4-5",
+      "seedream-5-0-flash",
+      "seedream-5-0-lite",
+      "seedream-5-0-pro",
+      "seedream-5-5"
+    ],
+    "skill": "prompt-seedream"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "suno",
+      "suno-inspiration",
+      "suno-upload-cover",
+      "suno-upload-extend"
+    ],
+    "skill": "prompt-suno"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "veo3.1-fast",
+      "veo3.1-fast-official",
+      "veo3.1-fast-official-frames",
+      "veo3.1-lite",
+      "veo3.1-quality",
+      "veo3.1-quality-official",
+      "veo3.1-quality-official-frames"
+    ],
+    "skill": "prompt-veo"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "viduq3",
+      "viduq3-mix",
+      "viduq3-pro",
+      "viduq3-turbo",
+      "viduq4-preview-frames",
+      "viduq4-preview-reference"
+    ],
+    "skill": "prompt-vidu"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "wan3.0-video",
+      "wan3.0-video-document",
+      "wan3.0-video-frames",
+      "wan3.0-video-prime",
+      "wan3.0-video-prime-document",
+      "wan3.0-video-prime-frames"
+    ],
+    "skill": "prompt-wan"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "wan2.5-preview",
+      "wan2.6",
+      "wan2.6-i2v",
+      "wan2.6-i2v-flash",
+      "wan2.7",
+      "wan2.7-r2v",
+      "wan2.7-videoedit"
+    ],
+    "skill": "prompt-wan",
+    "minimumVersion": "1.2.0"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "wan2.7-image",
+      "wan2.7-image-pro"
+    ],
+    "skill": "prompt-wan-image"
+  },
+  {
+    "provider": "apimart",
+    "models": [
+      "z-image-turbo"
+    ],
+    "skill": "prompt-z-image"
+  },
+  {
+    "provider": "volcengine",
+    "models": [
+      "happywan"
+    ],
+    "skill": "prompt-happywan"
+  },
+  {
+    "provider": "volcengine",
+    "models": [
+      "doubao-seedance-2-0-260128",
+      "doubao-seedance-2-0-fast-260128",
+      "doubao-seedance-2-0-mini-260615",
+      "doubao-seedance-2-5-260628",
+      "doubao-seedance-2-5-flash-261115"
+    ],
+    "skill": "prompt-seedance"
+  },
+  {
+    "provider": "volcengine",
+    "models": [
+      "doubao-seedream-4-0-250828",
+      "doubao-seedream-4-5-251128",
+      "doubao-seedream-5-0-260128",
+      "doubao-seedream-5-0-flash-260915",
+      "doubao-seedream-5-0-pro-260628",
+      "doubao-seedream-5-5-261028"
+    ],
+    "skill": "prompt-seedream"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "nano_banana_2",
+      "nano_banana_2_flash"
+    ],
+    "skill": "prompt-gemini-image"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "MiniMax-H3-Highspeed-auto",
+      "MiniMax-H3-Lite-auto",
+      "MiniMax-H3-Max-auto",
+      "MiniMax-H3-auto"
+    ],
+    "skill": "prompt-h3"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "MiniMax-H3-Image-Highspeed-auto",
+      "MiniMax-H3-Image-auto"
+    ],
+    "skill": "prompt-h3-image"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "kling-v3-omni-video"
+    ],
+    "skill": "prompt-kling-video"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "midjourney-8.2"
+    ],
+    "skill": "prompt-midjourney"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "music-3.0-auto"
+    ],
+    "skill": "prompt-music3"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "voice-design-auto"
+    ],
+    "skill": "prompt-voice-design"
+  },
+  {
+    "provider": "minimax",
+    "models": [
+      "wan3.0-video",
+      "wan3.0-video-prime"
+    ],
+    "skill": "prompt-wan"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "xai/grok-imagine-image-2.0"
+    ],
+    "skill": "prompt-grok-image"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "xai/grok-imagine-video/v1.5/reference-to-video"
+    ],
+    "skill": "prompt-grok-video"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "minimax/h3-highspeed/image-to-video",
+      "minimax/h3-highspeed/reference-to-video",
+      "minimax/h3-highspeed/text-to-video",
+      "minimax/h3-lite/image-to-video",
+      "minimax/h3-lite/reference-to-video",
+      "minimax/h3-lite/text-to-video"
+    ],
+    "skill": "prompt-h3"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "minimax/hailuo-2.3/standard/image-to-video",
+      "minimax/hailuo-2.3/standard/text-to-video"
+    ],
+    "skill": "prompt-hailuo"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "ideogram/v4.0"
+    ],
+    "skill": "prompt-ideogram"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "kling-image/v4.0/edit",
+      "kling-image/v4.0/edit/series",
+      "kling-image/v4.0/text-to-image",
+      "kling-image/v4.0/text-to-image/series"
+    ],
+    "skill": "prompt-kling-image"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "kling-video/motion-control/pro",
+      "kling-video/motion-control/std",
+      "kling-video/o3/first-last-frame",
+      "kling-video/o3/image-reference",
+      "kling-video/o3/video-edit",
+      "kling-video/o3/video-reference",
+      "kling-video/omni/first-last-frame",
+      "kling-video/omni/image-reference",
+      "kling-video/omni/video-edit",
+      "kling-video/omni/video-reference",
+      "kling-video/v2.5-turbo/pro/image-to-video",
+      "kling-video/v2.5-turbo/pro/text-to-video",
+      "kling-video/v2.5-turbo/standard/image-to-video",
+      "kling-video/v2.6/pro/image-to-video",
+      "kling-video/v2.6/pro/text-to-video",
+      "kling-video/v3.0-turbo/image-to-video",
+      "kling-video/v3.0-turbo/text-to-video",
+      "kling-video/v3.0/4k/image-to-video",
+      "kling-video/v3.0/4k/text-to-video",
+      "kling-video/v3.0/pro/image-to-video",
+      "kling-video/v3.0/pro/text-to-video",
+      "kling-video/v3.0/std/image-to-video",
+      "kling-video/v3.0/std/text-to-video",
+      "kling-video/v3/motion-control/pro",
+      "kling-video/v3/motion-control/std",
+      "kling-video/v4.0-flash/image-to-video",
+      "kling-video/v4.0-flash/reference-to-video",
+      "kling-video/v4.0-flash/text-to-video",
+      "kling-video/v4.0-flash/video-edit",
+      "kling-video/v4.0/image-to-video",
+      "kling-video/v4.0/reference-to-video",
+      "kling-video/v4.0/text-to-video",
+      "kling-video/v4.0/video-edit"
+    ],
+    "skill": "prompt-kling-video"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "lightricks/ltx-2.5/image-to-video/fast",
+      "lightricks/ltx-2.5/image-to-video/pro",
+      "lightricks/ltx-2.5/text-to-video/fast",
+      "lightricks/ltx-2.5/text-to-video/pro"
+    ],
+    "skill": "prompt-ltx-video"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "sand/magi-2/image-to-video",
+      "sand/magi-2/reference-to-video",
+      "sand/magi-2/text-to-video"
+    ],
+    "skill": "prompt-magi"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "pixverse/v6/image-to-video",
+      "pixverse/v6/text-to-video"
+    ],
+    "skill": "prompt-pixverse"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "alibaba/qwen-image-3/edit",
+      "alibaba/qwen-image-3/text-to-image"
+    ],
+    "skill": "prompt-qwen-image"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "recraft/v4.1/pro/text-to-image",
+      "recraft/v4.1/text-to-image",
+      "recraft/v4.1/utility/pro/text-to-image",
+      "recraft/v4.1/utility/text-to-image"
+    ],
+    "skill": "prompt-recraft"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "bytedance/seedance-2.0/image-to-video",
+      "bytedance/seedance-2.0/reference-to-video",
+      "bytedance/seedance-2.0/text-to-video",
+      "bytedance/seedance-2.5/image-to-video",
+      "bytedance/seedance-2.5/reference-to-video",
+      "bytedance/seedance-2.5/text-to-video",
+      "bytedance/seedance-2.5/video-edit",
+      "bytedance/seedance-2.5/video-extend"
+    ],
+    "skill": "prompt-seedance"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "bytedance/seedream/v5.0/pro/edit",
+      "bytedance/seedream/v5.0/pro/text-to-image"
+    ],
+    "skill": "prompt-seedream"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "alibaba/wan-3.0-prime/image-to-video",
+      "alibaba/wan-3.0-prime/reference-to-video",
+      "alibaba/wan-3.0-prime/text-to-video",
+      "alibaba/wan-3.0/image-to-video",
+      "alibaba/wan-3.0/reference-to-video",
+      "alibaba/wan-3.0/text-to-video"
+    ],
+    "skill": "prompt-wan"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "wan/v2.6/image-to-video",
+      "wan/v2.6/reference-to-video",
+      "wan/v2.6/text-to-video",
+      "wan/v2.7/image-to-video",
+      "wan/v2.7/reference-to-video",
+      "wan/v2.7/text-to-video"
+    ],
+    "skill": "prompt-wan",
+    "minimumVersion": "1.2.0"
+  },
+  {
+    "provider": "higgsfield",
+    "models": [
+      "z-image/turbo"
+    ],
+    "skill": "prompt-z-image"
+  },
+  {
+    "provider": "fish-audio",
+    "models": [
+      "drama-3",
+      "s2.1-pro",
+      "s2.1-pro-free"
+    ],
+    "skill": "prompt-fish-audio"
+  },
+  {
+    "provider": "fish-audio",
+    "models": [
+      "voice-clone",
+      "voice-design-1"
+    ],
+    "skill": "prompt-voice-design"
+  },
+  {
+    "provider": "breeze-tts-api",
+    "models": [
+      "breeze-voice-clone",
+      "breeze-voice-design"
+    ],
+    "skill": "prompt-voice-design"
+  }
+]

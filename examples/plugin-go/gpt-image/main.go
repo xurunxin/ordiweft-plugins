@@ -190,21 +190,10 @@ func run() (returned error) {
 	}
 	metadata["state"] = "received"
 	if len(usage) > 0 && string(usage) != "null" {
-		var value any
-		if json.Unmarshal(usage, &value) != nil {
-			return errors.New("original_usage_invalid")
-		}
-		metadata["usage"] = value
+		metadata["usage"] = usage
 	}
-	if g.Parameters["output_format"] == "svg" && len(svgUsage) > 0 {
-		var author *struct {
-			Model     string `json:"model"`
-			Input     *int64 `json:"input_tokens"`
-			Output    *int64 `json:"output_tokens"`
-			Reasoning *int64 `json:"reasoning_tokens"`
-			Total     *int64 `json:"total_tokens"`
-		}
-		if json.Unmarshal(svgUsage, &author) == nil && author != nil && len(author.Model) <= 160 {
+	if g.Parameters["output_format"] == "svg" {
+		if author := validatedSVGUsage(svgUsage); author != nil {
 			metadata["svg_usage"] = author
 		}
 	}

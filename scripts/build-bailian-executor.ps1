@@ -7,14 +7,14 @@ $ErrorActionPreference = 'Stop'
 if ($Version -cnotmatch '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$') { throw 'Pass a stable package version' }
 if (![IO.Path]::IsPathFullyQualified($Out) -or (Test-Path -LiteralPath $Out)) { throw 'Pass a new absolute build directory' }
 $root = Split-Path -Parent $PSScriptRoot
-$sdk = (Resolve-Path -LiteralPath $HostSource).Path
+$lock = Get-Content -LiteralPath (Join-Path $HostSource 'deploy/provider-modules.json') -Raw | ConvertFrom-Json -AsHashtable
 $source = Join-Path $root 'executors/dashscope'
 $native = Join-Path $root 'native/dashscope'
 $bundle = Join-Path $Out 'source'
 New-Item -ItemType Directory -Path $bundle | Out-Null
 $mod = Join-Path $Out 'build.mod'
 Copy-Item -LiteralPath (Join-Path $source 'go.mod') -Destination $mod
-Copy-Item -LiteralPath (Join-Path $sdk 'go.sum') -Destination (Join-Path $Out 'build.sum')
+Copy-Item -LiteralPath (Join-Path $source 'go.sum') -Destination (Join-Path $Out 'build.sum')
 
 function Run-Go {
   & go @args
@@ -23,13 +23,18 @@ function Run-Go {
 Push-Location $source
 try {
   $env:GOWORK = 'off'
-  Run-Go mod edit "-modfile=$mod" "-replace=gitea.nkit.top/xurx/Ordiweft=$sdk" "-replace=gitea.nkit.top/xurx/Ordiweft/internal/dashscope=$native"
+  foreach ($id in 'gitea.nkit.top/xurx/Ordiweft','github.com/xurunxin/ordiweft-plugins/native/dashscope') {
+    if (!$lock[$id] -or !(Select-String -LiteralPath $mod -SimpleMatch "$id $($lock[$id])")) { throw 'Module release mismatch' }
+  }
+  $env:GOPROXY = 'off'
+  $env:GOVCS = '*:off'
+  Run-Go mod verify
   $env:GOOS = 'linux'
   $env:GOARCH = 'amd64'
   $env:CGO_ENABLED = '0'
-  Run-Go build "-modfile=$mod" -mod=mod -trimpath -buildvcs=false "-ldflags=-buildid= -s -w -X main.adapterVersion=$Version" -o (Join-Path $bundle 'adapter') .
+  Run-Go build "-modfile=$mod" -mod=readonly -trimpath -buildvcs=false "-ldflags=-buildid= -s -w -X main.adapterVersion=$Version" -o (Join-Path $bundle 'adapter') .
   $env:GOOS = 'windows'
-  Run-Go build "-modfile=$mod" -mod=mod -trimpath -buildvcs=false "-ldflags=-X main.adapterVersion=$Version" -o (Join-Path $Out 'manifest.exe') .
+  Run-Go build "-modfile=$mod" -mod=readonly -trimpath -buildvcs=false "-ldflags=-X main.adapterVersion=$Version" -o (Join-Path $Out 'manifest.exe') .
 } finally {
   Pop-Location
 }

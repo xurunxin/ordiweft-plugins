@@ -1,0 +1,179 @@
+{
+  "formatVersion": 1,
+  "packageId": "example/offline-image",
+  "version": "1.1.0",
+  "license": "Apache-2.0",
+  "runtime": "node",
+  "hostProtocol": 1,
+  "contributions": [
+    {
+      "id": "isolated-image",
+      "kind": "provider"
+    }
+  ],
+  "requirements": [],
+  "files": [
+    {
+      "path": "adapter.mjs",
+      "bytes": 4180,
+      "sha256": "3f4e44b00c10f8a9e60886e4beea48958c78e1e0f59dc9209607b6cda8197479"
+    },
+    {
+      "path": "landscape.mjs",
+      "bytes": 2634,
+      "sha256": "af59d13b967c53bc32bb40a9d2ca7bd9accb07eabb444b4ee9e99ea6aca4a8c6"
+    },
+    {
+      "path": "LICENSE",
+      "bytes": 11358,
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "path": "NOTICE",
+      "bytes": 279,
+      "sha256": "2d8e029e14040a9fab726fbe9a428cba34351fb247dac83c63f9d3998cb308cb"
+    }
+  ],
+  "generation": {
+    "secrets": [],
+    "id": "isolated-image",
+    "models": [
+      {
+        "id": "studio",
+        "label": "离线风景 · 模拟生成",
+        "capability": "image.generate",
+        "maxInputs": 2,
+        "inputKinds": [
+          "image"
+        ],
+        "referenceMedia": {
+          "image": {
+            "maxBytes": 2097152
+          }
+        },
+        "usageNote": "本地合成风景图。模拟点数仅供测试，不需要账号。每张消耗（长边 ÷ 256）² + 参考图数量。",
+        "prompt": {
+          "label": "画面种子",
+          "placeholder": "输入任意文字，改变风景的颜色与山形",
+          "required": true,
+          "maxLength": 4096
+        },
+        "outputCount": [
+          {
+            "parameter": "count",
+            "maximum": 4
+          }
+        ],
+        "fields": {
+          "ratio": {
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "enum": [
+              "1:1",
+              "16:9",
+              "9:16"
+            ],
+            "default": "1:1"
+          },
+          "size": {
+            "type": "integer",
+            "label": "长边（像素）",
+            "control": "select",
+            "enum": [
+              256,
+              512,
+              768
+            ],
+            "default": 512
+          },
+          "count": {
+            "type": "integer",
+            "label": "数量",
+            "control": "count",
+            "minimum": 1,
+            "maximum": 4,
+            "default": 1
+          },
+          "delayMs": {
+            "type": "integer",
+            "label": "模拟耗时（毫秒）",
+            "section": "advanced",
+            "control": "slider",
+            "minimum": 0,
+            "maximum": 10000,
+            "step": 100,
+            "default": 0
+          },
+          "budget": {
+            "type": "integer",
+            "label": "模拟预算（点）",
+            "section": "advanced",
+            "minimum": 0,
+            "maximum": 1000,
+            "default": 100
+          },
+          "approved": {
+            "type": "boolean",
+            "label": "模拟授权已通过",
+            "section": "advanced",
+            "default": true
+          },
+          "scenario": {
+            "type": "string",
+            "label": "测试场景",
+            "control": "select",
+            "enum": [
+              "success",
+              "timeout",
+              "quota",
+              "moderation",
+              "unknown"
+            ],
+            "default": "success",
+            "optionLabels": {
+              "success": "正常生成",
+              "timeout": "模拟超时",
+              "quota": "额度不足",
+              "moderation": "审核失败",
+              "unknown": "结果待确认"
+            }
+          }
+        }
+      },
+      {
+        "maxInputs": 0,
+        "inputKinds": [],
+        "fields": {},
+        "label": "固定一像素",
+        "capability": "image.generate",
+        "id": "pixel"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "studio-image",
+        "label": "离线风景",
+        "model": "studio",
+        "capability": "image.generate"
+      },
+      {
+        "capability": "image.generate",
+        "model": "pixel",
+        "id": "image",
+        "label": "离线图片"
+      }
+    ],
+    "apiVersion": 2,
+    "name": "Ordiweft 离线工作室",
+    "runtime": "process",
+    "scheduling": {
+      "maxQueued": 5,
+      "cancelable": true,
+      "independent": true,
+      "concurrency": 1
+    },
+    "auth": "none",
+    "version": "1.1.0"
+  }
+}

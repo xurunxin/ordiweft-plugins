@@ -1,0 +1,67 @@
+{
+  "dashscope-v1": {
+    "targets": [
+      "dashscope"
+    ],
+    "runtime": "data",
+    "label": "百炼渠道 · 宿主受信运行接口",
+    "hint": "沿用当前百炼账号、地域和模型启用状态。",
+    "controllerCompatible": false
+  },
+  "dashscope-exec-v1": {
+    "targets": [
+      "dashscope"
+    ],
+    "runtime": "process",
+    "label": "隔离百炼执行器",
+    "hint": "沿用当前百炼账号、地域和模型启用状态。",
+    "controllerCompatible": false
+  },
+  "tapnow-host-v1": {
+    "targets": [
+      "tapnow",
+      "tapnow-web"
+    ],
+    "runtime": "data",
+    "label": "宿主桥接渠道",
+    "hint": "沿用当前渠道账号、渠道设置和原任务回执。",
+    "controllerCompatible": true
+  },
+  "breeze-stdio-v1": {
+    "targets": [
+      "breeze-tts-api",
+      "breeze-tts-local"
+    ],
+    "runtime": "data",
+    "label": "Breeze TTS · 独立进程",
+    "hint": "启用时校验适配器的固定摘要，并沿用当前渠道设置。",
+    "controllerCompatible": false
+  },
+  "comfy-workflows-v1": {
+    "targets": [
+      "comfyui"
+    ],
+    "runtime": "data",
+    "label": "ComfyUI 工作流",
+    "hint": "",
+    "controllerCompatible": false
+  },
+  "higgsfield-stdio-v1": {
+    "targets": [
+      "higgsfield"
+    ],
+    "runtime": "data",
+    "label": "Higgsfield · 宿主核验的适配器",
+    "hint": "启用后在渠道设置中绑定 Higgsfield 凭据。",
+    "controllerCompatible": false
+  },
+  "apimart-stdio-v1": {
+    "targets": [
+      "apimart"
+    ],
+    "runtime": "data",
+    "label": "APIMart · 宿主核验的适配器",
+    "hint": "启用后在渠道设置中绑定 APIMart 凭据。",
+    "controllerCompatible": false
+  }
+}

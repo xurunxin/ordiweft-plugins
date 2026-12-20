@@ -3,7 +3,8 @@ package tapnowweb
 import (
 	"errors"
 	"fmt"
-	"gitea.nkit.top/xurx/Ordiweft/internal/assets"
+
+	"gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/assets"
 )
 
 type referenceDurations struct {
