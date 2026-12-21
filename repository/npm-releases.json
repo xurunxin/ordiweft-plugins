@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 33,
+  "revision": 34,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -380,6 +380,15 @@
       "target": "packages/ordiweft-migrations/apimart/1.5.1/b23777ab3f0ddedb55cb985dfcf95fd7d47bdc12d831853b906f02fd9e56bcbd.zip",
       "sha256": "9c98ea3ebfe1d76748d63102e1a3141b0cf2ce438929e333dae13fd75a2c7fbc",
       "bytes": 6888448
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine",
+      "version": "2.2.11",
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine",
+      "releaseDigest": "a66a71e8da876957860d4125e3875ffe28fc55ced02b5541f4ec8a45bcb3f623",
+      "target": "packages/ordiweft-migrations/volcengine/2.2.11/a66a71e8da876957860d4125e3875ffe28fc55ced02b5541f4ec8a45bcb3f623.zip",
+      "sha256": "604969d40fcbd9869a0598d6ed58d11ea4f6ce008e65a7e7c2a8c4f4d8dfcfb3",
+      "bytes": 55166
     }
   ]
 }
