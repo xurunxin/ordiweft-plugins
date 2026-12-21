@@ -561,3 +561,41 @@ test('admin channel HTTP changes persist; manual slot release retains receipts a
  await f.restart();assert.equal(f.channel.subscriptionSettings.get().concurrency,4);assert.equal(f.channel.subscriptionSettings.get().autoApiFallback,true);assert.equal(f.channel.subscriptionActive(),0);assert.deepEqual(f.channel.records.get('held').receipt,receipt);
  assert.deepEqual(f.calls,['subscription:held']);
 });
+
+for(const [kind,detail,expected] of [
+ ['image',{message:'image blocked by safety check',user_message:'输入的图片未通过安全审核，请检查图片内容后重试'},'reference_image_content_filter'],
+ ['prompt',{message:'text blocked by safety check'},'prompt_content_filter'],
+])test('Design 451 preserves explicit '+kind+' reason across restart and HTTP',async t=>{
+ const f=await fixture(t,{autoApiFallback:true});
+ let posts=0;
+ const sub=subscriptionDriver({token:'fixture-token',userID:'fixture-user',fetcher:async()=>{
+  posts++;
+  return Response.json({type:'error',error:{type:'content_blocked',...detail}},{status:451});
+ }});
+ f.drivers.subscription.submit=sub.submit.bind(sub);
+ const r=request(kind+'-denied');
+ await f.channel.submit(r);
+ const original=await f.channel.observe(r.jobId);
+ assert.equal(original.errorCode,expected);
+ assert.equal(original.submission,'unknown');
+ assert.doesNotMatch(JSON.stringify(original),/safety check|输入的图片/);
+ await f.restart();
+ const token='t'.repeat(32),service=await startServer({channel:f.channel,token});
+ t.after(()=>new Promise(resolve=>service.server.close(resolve)));
+ const headers={Authorization:'Bearer '+token,'X-Ordiweft-Job':r.jobId,'X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':advertisement.profile};
+ const status=await (await fetch(service.url+'/v1/status/'+r.jobId,{headers})).json();
+ assert.deepEqual(status,{id:r.jobId,state:'failed',route:'subscription',submission:'unknown',errorCode:expected});
+ assert.equal(posts,1);
+ assert.deepEqual(f.calls,[]);
+});
+
+test('Design review rejects ambiguous claims and retains generic denial for unrecognized digests',async()=>{
+ const {reviewReason,denialCode}=await import('./moderation.mjs');
+ const error={type:'content_blocked',message:'text blocked by safety check'};
+ assert.equal(reviewReason({error}),'prompt_content_filter');
+ assert.equal(reviewReason({error:{...error,message:'prompt blocked by safety check'}}),'prompt_content_filter');
+ assert.equal(reviewReason({error:{...error,message:'image blocked by safety check'}}),'reference_image_content_filter');
+ for(const value of [{error:{...error,user_message:'image blocked by safety check'}},{error:{...error,message:'private'}},{error:{...error,type:'other'}},{error,task_id:'existing'},{error,output:{task_id:'existing'}}])assert.equal(reviewReason(value),undefined);
+ assert.equal(denialCode({responseDigest:'8987b90c62f659c9e43f6936013bc9fdc3649ec4822fa6c01cf5db9f95ed4b7a'}),'reference_image_content_filter');
+ assert.equal(denialCode({responseDigest:'other'}),'subscription_provider_http_451');
+});
