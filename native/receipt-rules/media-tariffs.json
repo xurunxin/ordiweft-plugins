@@ -122,6 +122,222 @@
     },
     {
       "provider": "volcengine",
+      "model": "doubao-seedance-2-6-261215",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-12-21",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "42",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "46",
+              "per": "1000000",
+              "dimension": "1080p+video"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "19",
+              "per": "1000000",
+              "dimension": "4k+video"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "70",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "77",
+              "per": "1000000",
+              "dimension": "1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "31",
+              "per": "1000000",
+              "dimension": "4k"
+            }
+          ],
+          "when": {
+            "resolution": "4k",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
+      "model": "doubao-seedance-2-6-flash",
+      "currency": "CNY",
+      "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
+      "checkedAt": "2026-12-21",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "17",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "17",
+              "per": "1000000",
+              "dimension": "720p+video"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "15",
+              "per": "1000000",
+              "dimension": "1080p+video"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "true"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "28",
+              "per": "1000000",
+              "dimension": "720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p",
+            "hasVideo": "false"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "output_token",
+              "rate": "25",
+              "per": "1000000",
+              "dimension": "1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p",
+            "hasVideo": "false"
+          }
+        }
+      ],
+      "videoReference": true
+    },
+    {
+      "provider": "volcengine",
       "model": "doubao-seedance-2-5-260628",
       "currency": "CNY",
       "sourceUrl": "https://docs.volcengine.com/docs/ark/model-pricing?lang=zh",
@@ -3686,6 +3902,14 @@
           "fromDraft": true,
           "draftResolution": "1080p",
           "reference": "draft",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-6-261215": {
+          "reference": "measured",
+          "frameTokens": true
+        },
+        "doubao-seedance-2-6-flash": {
+          "reference": "measured",
           "frameTokens": true
         }
       }
