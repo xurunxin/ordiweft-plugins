@@ -1,6 +1,8 @@
 # MiniMax 渠道服务
 
-订阅可用性取决于账号和客户端版本。核对 /api/v1/models/config 时使用生产驱动的 version_code（缺省 4.0.10）和同一组身份。按 videoModels 的 id 与 backend 逐项核对。目录缺少 happywan 或 happywan-prime 时分别关闭对应模型，保留仍可用的 wan3.0-video 和 wan3.0-video-prime，不做跨模型替换。
+0.4.12 默认使用 Design 4.0.24。显式配置优先，旧配置需同步更新 subscriptionClientVersion。完成认证与协议协商后调用 GET /v1/wan-catalog，核对 clientVersion 和各模型的 available。该检查与生成预检共用匹配逻辑，只读取一次订阅目录，不估价或提交。目录请求失败或重复匹配时先排查身份和目录，不能据此判定模型下架。
+
+订阅可用性取决于账号和客户端版本。核对 /api/v1/models/config 时使用生产驱动的 version_code（缺省 4.0.24）和同一组身份。按 videoModels 的 id 与 backend 逐项核对。目录缺少 happywan 或 happywan-prime 时分别关闭对应模型，保留仍可用的 wan3.0-video 和 wan3.0-video-prime，不做跨模型替换。
 
 0.4.11 支持 HappyWan 和 HappyWan Prime。编辑时按最长参考视频估算输出秒数，提交时使用 -1 继承时长。参考视频时长另按原始毫秒数组传递。生成和查询沿用 Wan 3.0 的接口，按模型 ID 区分。
 
