@@ -24,6 +24,10 @@ export async function startServer({channel,token,port=0}){
   try{
    if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,advertisement);return;}
    if(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==advertisement.profile){send(409,{errorCode:'channel_negotiation_required'});return;}
+   if(req.method==='GET'&&req.url==='/v1/wan-catalog'){
+    if(!channel.drivers.subscription){send(503,{errorCode:'subscription_unconfigured'});return;}
+    send(200,await channel.drivers.subscription.checkWanCatalog());return;
+   }
    if(req.method==='GET'&&req.url==='/v1/api-connections'){send(200,{version:1,items:channel.drivers.api?.accountConnections??[]});return;}
    if(await serveSubscriptionSettings(req,res,channel))return;
    if(req.method==='POST'&&(req.url==='/v1/tasks'||req.url==='/v1/quotes')){

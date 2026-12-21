@@ -262,18 +262,22 @@ function catalogOptions(item,name){
  if(!Array.isArray(options)||options.some(value=>typeof value!=='string'&&!Number.isSafeInteger(value)))throw new ChannelError('subscription_catalog_options_invalid');
  return options.map(String);
 }
-export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',ratePlan='unknown',fetcher=fetch}){
+export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',ratePlan='unknown',fetcher=fetch}){
  if(!token||!userID||!/^\d+\.\d+\.\d+$/.test(clientVersion))throw new ChannelError('subscription_identity_required');
  const identity=hash(canonical({userID,groupID:groupID??null,credential:hash(token)}));
  const call=transport('https://design.minimax.cn',{'Content-Type':'application/json',token,Authorization:'Bearer '+token,...groupID?{'X-Group-Id':groupID}:{}},fetcher,{version_code:clientVersion});
  const compatible=r=>voiceScope(r,'subscription',identity)&&!(r.voices?.length>1);
+ async function catalog(){
+  try{return ok(await call('GET','/api/v1/models/config'));}
+  catch{throw new ChannelError('subscription_catalog_unavailable');}
+ }
  async function mapped(r){
   const kind=capability(r),model=modelID(r);
   // Voice design has a dedicated endpoint and is not a catalog entry.
   if(kind==='voice')return {id:model,backend:'minimax_tts'};
-  let config;
-  try{config=ok(await call('GET','/api/v1/models/config'));}
-  catch{throw new ChannelError('subscription_catalog_unavailable');}
+  return matchModel(await catalog(),kind,model);
+ }
+ function matchModel(config,kind,model){
   const models=kind==='video'?config?.videoModels:kind==='image'?config?.imageModels:config?.audioModels;
   if(!Array.isArray(models)||models.some(m=>typeof m?.id!=='string'||typeof m.backend!=='string'))throw new ChannelError('subscription_catalog_invalid');
   const design=designModel(model);
@@ -291,6 +295,11 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.10',
  }
  const readBalance=async()=>credits(ok(await call('GET','/api/v1/credit/balance')).total_credit);
  return {
+  async checkWanCatalog(){
+   const config=await catalog();
+   const ids=['happywan','happywan-prime','wan3.0-video','wan3.0-video-prime'];
+   return {clientVersion,models:ids.map(id=>({id,available:!!matchModel(config,'video',id)}))};
+  },
   identity,ratePlan,balance:readBalance,balanceConnection:subscriptionConnection(identity,userID,groupID),
   async quoteRate(r){
    if(modelID(r)!=='elevenlabs-music-v2'||r.parameters?.duration!=null)throw new ChannelError('subscription_rate_unavailable');

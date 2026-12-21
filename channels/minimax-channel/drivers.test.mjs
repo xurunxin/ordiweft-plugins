@@ -124,7 +124,7 @@ test('subscription quotes actual model, duration, all-credit balance and current
  assert.ok(!f.calls.some(c=>c.path.endsWith('/generate')));
  const cost=f.calls.find(c=>c.path.endsWith('/calculate-cost'));assert.deepEqual(cost.body,{media_type:'video',model:'MiniMax-H3',quantity:1,resolution:'768P',duration:5});
  assert.equal(cost.init.headers.token,'synthetic-token');assert.equal(cost.init.headers.Authorization,'Bearer synthetic-token');
- assert.equal(new URL(cost.url).searchParams.get('version_code'),'4.0.10');
+ assert.equal(new URL(cost.url).searchParams.get('version_code'),'4.0.24');
 });
 test('current directory absence and explicit audio format cannot silently become subscription capability',async()=>{
  const f=cloud(),image=request('MiniMax-H3-Image-auto');

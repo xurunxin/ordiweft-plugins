@@ -62,8 +62,8 @@ test('an original CLI reference validation refusal is terminal only without a ru
 
 test('Seedance and HappyWan quote the original reference footage and pass mixed media in order',async t=>{
  const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-cli-mixed-')),paid=[];
- const calls=[];
- const cli=cliProtocol({stateRoot:root,identity:'cli',watermark:false,teamId:'0',verifyAccount:async()=>{},command:async args=>{
+ const calls=[],normalized=[];
+ const cli=cliProtocol({normalizeVideo:file=>{normalized.push(file);return file},stateRoot:root,identity:'cli',watermark:false,teamId:'0',verifyAccount:async()=>{},command:async args=>{
   calls.push(args);
   if(args[0]==='watermark')return success({enabled:false});
   if(args[0]==='model')return success({...specification(args.at(-1)),references:{image:9,audio:3,video:3,total:12}});
@@ -103,6 +103,7 @@ test('Seedance and HappyWan quote the original reference footage and pass mixed 
   const files=args.flatMap((arg,i)=>['--image','--video','--audio'].includes(arg)?[args[i+1]]:[]);
   assert.deepEqual(await Promise.all(files.map(file=>fs.readFile(file,'utf8'))),['image','c','d','a','b']);
   assert.equal(files[2].endsWith('.mov'),true);
+  assert.deepEqual(normalized,id==='happywan'?files.slice(1,3):[]);
  }
  assert.equal((await channel.submit({jobId:'bad-api',actor:'a'.repeat(64),model:'happywan',channel:'api'})).errorCode,'api_model_unconfigured');
  assert.equal(paid.length,2);

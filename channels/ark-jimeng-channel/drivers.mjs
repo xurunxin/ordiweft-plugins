@@ -8,6 +8,7 @@ import {ChannelError,canonical} from './channel.mjs';
 import {quoteArkBody} from './ark-pricing.mjs';
 import {verifyCLIInstallation} from './cli-installation.mjs';
 import {runCLICommand} from './cli-command.mjs';
+import {normalizeHappyWan,frameRateFailure} from './happywan-video.mjs';
 import {happyWanModel,klingPreviewModel,cliOnlyVideo,seedAudio15Model} from './contract.mjs';
 import {buildSeedAudio15Body,seedAudio15Result} from './seed-audio-15.mjs';
 const sha=value=>createHash('sha256').update(value).digest('hex');
@@ -300,7 +301,7 @@ export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',
 
 // The command transport owns binary/account verification; this adapter owns
 // the official CLI's task, node and resource contracts.
-export function cliProtocol({command,verifyAccount,identity,accountID,watermark,teamId,stateRoot}){
+export function cliProtocol({normalizeVideo=normalizeHappyWan,command,verifyAccount,identity,accountID,watermark,teamId,stateRoot}){
  const priced=item=>Number.isFinite(item?.estimatedCredits)&&item.estimatedCredits>=0&&['available','reference'].includes(item.priceStatus);
  async function verifyWatermark(){const current=await command(['watermark']);if(current.status!=='success'||current.data?.enabled!==watermark)throw new ChannelError('cli_watermark_changed');}
  async function readBalance(){
@@ -604,7 +605,9 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
      if(resource){if(!/^resource:[A-Za-z0-9_-]{1,256}$/.test(resource))throw new ChannelError('cli_resource_unconfirmed');args.push('--image',resource);continue;}
      const ext={'image/png':'.png','image/jpeg':'.jpg','image/webp':'.webp','image/gif':'.gif','video/mp4':'.mp4','video/quicktime':'.mov','audio/wav':'.wav','audio/mpeg':'.mp3'}[match[1]];
      if(!ext)throw new ChannelError('input_type_unavailable');
-     const file=path.join(directory,kind+'-'+i+ext);await fs.writeFile(file,bytes,{flag:'wx',mode:0o600});args.push('--'+kind,file);
+     const file=path.join(directory,kind+'-'+i+ext);await fs.writeFile(file,bytes,{flag:'wx',mode:0o600});
+     const normalize=r.model===happyWanModel&&kind==='video';
+     args.push('--'+kind,normalize?await normalizeVideo(file):file);
     }
    }
    if(video(r))assertVideoQuote(r,effectiveVideoOptions);
@@ -636,11 +639,12 @@ export function cliProtocol({command,verifyAccount,identity,accountID,watermark,
    // node result follows a mutable node. Only query-result can pin both IDs.
    const observed={receiptThreadId:threadId};
    try {
-   const out=await command(['query-result','--thread-id',threadId,'--run-id',receipt.runId,'--wait','0',...(audio15(r)?['--no-canvas']:[])]);
+   const out=await command(['query-result','--thread-id',threadId,'--run-id',receipt.runId,'--wait','0',...(audio15(r)||r.model===happyWanModel?['--no-canvas']:[])]);
    if(!['success','running'].includes(out.status)||out.error)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
    const d=out.data;
    if(d?.run_id!==undefined&&d.run_id!==receipt.runId||d?.thread_id!==undefined&&d.thread_id!==threadId)return {...observed,state:'unknown',errorCode:'cli_observation_unconfirmed'};
-   if(['failed','canceled','cancelled'].includes(d?.status))return {...observed,state:'failed',errorCode:'cli_original_failed'};
+   if(['failed','canceled','cancelled'].includes(d?.status))return {...observed,state:'failed',errorCode:'cli_original_failed',
+    metadata:r.model===happyWanModel&&d.status==='failed'?frameRateFailure(d.error_message):undefined};
    if(d?.completed!==true)return {...observed,state:'running'};
    const result=[];
    const outputTypes=audio15(r)?[['audios','audio']]:[['videos','video'],['images','image']];
