@@ -1,5 +1,9 @@
 # 火山方舟独立生成包
 
+方舟插件 2.2.11 搭配即梦渠道 0.5.25。官方 jimeng-novel 1.0.22 的生产目录已包含 Seedance_2.6 和 Seedance_2.6_flash，使用即梦 CLI，支持 4–30 秒、720p 和 1080p，标准版另支持 4K。Flash 使用内部目录 ID doubao-seedance-2-6-flash，不推断未公布的 API 版本。仅提供 CLI 已支持的参考、编辑、续写和文本路径。生成前核对账号实时报价。
+
+[火山方舟参考价](https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md)按每百万输出 token 计，以下各组依次为无视频输入和有视频输入的人民币价格。标准版 720p 为 70/42，1080p 为 77/46，4K 为 31/19。Flash 720p 为 28/17，1080p 为 25/15。即梦积分与人民币参考价分开记录。
+
 2.2.10 候选要求即梦渠道 0.5.23。转正入口使用同一发布内配对的 draftOutput 和 fromDraft。新模型须在 generate、quote 两份策略中把隐藏的成片入口映射回对应的样片来源，重新计算策略摘要。转正只传 sourceJob。Kling 4.5 Preview 默认关闭，真实 CLI 转正未验证。
 
 2.2.8 要求渠道 0.5.22。Kling 4.5 Preview 按官方样片与正片 ID 分别登记，仅允许即梦 CLI 文生视频。480p 样片和 1080p 正片分开估价，不复用 Seedance 的样片票据。详见[开放条件](../../../docs/jimeng-kling-preview.md)。

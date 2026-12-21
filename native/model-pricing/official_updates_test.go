@@ -69,3 +69,44 @@ func TestOfficialArkPublishedNamesAndUnits(t *testing.T) {
 		t.Fatal("wrong time unit accepted", err)
 	}
 }
+
+func TestSeedance26Rates(t *testing.T) {
+	const doc = `| | |输入不含视频 |输入包含视频 |
+| | |元/M token |元/M token |
+|Doubao-Seedance-2.6 |720p |70.00 |42.00 |
+|^^ |1080p |77.00 |46.00 |
+|^^ |4K |31.00 |19.00 |
+|Doubao-Seedance-2.6-flash |720p |28.00 |17.00 |
+|^^ |1080p |25.00 |15.00 |
+|Doubao-Seedance-2.5 |480p、720p |70 |42 |
+|^^ |1080p |77 |46 |
+
+输出图单价<br>元/张`
+	rates, err := parseArk(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		id, res, a, b string
+		tokens        int64
+	}{
+		{"doubao-seedance-2-6-261215", "720p", "70", "42", 108000},
+		{"doubao-seedance-2-6-261215", "1080p", "77", "46", 243000},
+		{"doubao-seedance-2-6-261215", "4k", "31", "19", 972000},
+		{"doubao-seedance-2-6-flash", "720p", "28", "17", 108000},
+		{"doubao-seedance-2-6-flash", "1080p", "25", "15", 243000},
+	} {
+		for dim, price := range map[string]string{tc.res: tc.a, tc.res + "+video": tc.b} {
+			got := rates[RateKey("volcengine", tc.id, dim, "output_token")]
+			if strings.TrimSuffix(got, ".00") != price {
+				t.Error(tc.id, dim, got)
+			}
+		}
+		if n, ok := SeedanceVideoTokens(tc.id, tc.res, "16:9", 5000); !ok || n != tc.tokens {
+			t.Error(tc, n)
+		}
+	}
+	if _, ok := SeedanceVideoTokens("doubao-seedance-2-6-flash", "4k", "16:9", 5000); ok {
+		t.Fatal("Flash 4K")
+	}
+}

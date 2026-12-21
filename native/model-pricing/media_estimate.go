@@ -108,7 +108,7 @@ func SeedanceBillingModel(model string) string {
 	switch model {
 	case "seedance-2.5", "seedance-2.5-auto", "seedance-2.5-final":
 		return "doubao-seedance-2-5-260628"
-	case "doubao-seedance-2-5-260628", "doubao-seedance-2-5-flash-261115", "doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-mini-260615":
+	case "doubao-seedance-2-6-261215", "doubao-seedance-2-6-flash", "doubao-seedance-2-5-260628", "doubao-seedance-2-5-flash-261115", "doubao-seedance-2-0-260128", "doubao-seedance-2-0-fast-260128", "doubao-seedance-2-0-mini-260615":
 		return model
 	default:
 		return ""
@@ -176,6 +176,9 @@ func seedanceTokens(model, resolution, ratio string, ms int64) (int64, bool) {
 		return 0, false
 	}
 	resolution = strings.ToLower(resolution)
+	if strings.HasPrefix(model, "doubao-seedance-2-6-") && (resolution == "480p" || resolution == "4k" && strings.HasSuffix(model, "-flash")) {
+		return 0, false
+	}
 	size, ok := seedanceDimensions[resolution][ratio]
 	if !ok {
 		return 0, false

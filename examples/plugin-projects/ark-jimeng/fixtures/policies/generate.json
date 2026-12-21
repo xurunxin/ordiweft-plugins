@@ -18,7 +18,9 @@
     "seed-audio-1.0": "seed-audio-1.0",
     "kling-4.5-preview": "kling-4.5-preview",
     "kling-4.5-preview-final": "kling-4.5-preview",
-    "happywan": "happywan"
+    "happywan": "happywan",
+    "doubao-seedance-2-6-261215": "doubao-seedance-2-6-261215",
+    "doubao-seedance-2-6-flash": "doubao-seedance-2-6-flash"
   },
   "modelPointer": "/model",
   "countPointer": "/count",
