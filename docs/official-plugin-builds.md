@@ -144,6 +144,8 @@ APIMart 1.3.12 新增 [Nano Banana 3 官方版](../native/apimart/README.md#参�
 
 火山渠道 0.5.24 需要 [FFmpeg 和 FFprobe](../channels/ark-jimeng-channel/README.md)。使用合成视频检查 97 帧、每帧 41667 微秒的输入能无损重封装为 24 fps。MiniMax 订阅发布前按[同版本账号目录](../channels/minimax-channel/README.md)逐项核对 Wan 模型。回归命令为 `node --test channels/ark-jimeng-channel/*.test.mjs channels/minimax-channel/*.test.mjs`。
 
+MiniMax 独立渠道 0.4.13 配合宿主显示参考图片与提示词审核错误。原有插件包 2.2.10 沿用，需等渠道空闲并备份状态后再更换服务。
+
 MiniMax 2.2.10 与渠道 0.4.12 配套使用 Design 4.0.24。启用 HappyWan 和 HappyWan Prime 前，按渠道说明用 GET /v1/wan-catalog 检查生产订阅目录。升级时先核对[渠道登录与续期步骤](../channels/minimax-channel/README.md)，再核对订阅账号授权。用 Node 24.20.0 执行 `node --test channels/minimax-channel/*.test.mjs examples/plugin-projects/minimax/test/*.test.mjs`，插件合约测试需要先编译 TypeScript。
 
 MiniMax 官方 H3 的失败诊断由[渠道服务](../channels/minimax-channel/README.md)写入状态回执。更新渠道时用 `node --test channels/minimax-channel/*.test.mjs` 检查回执脱敏、原任务重启恢复和防重发，再用 `node scripts/registry.mjs check` 核对目录。单独更新渠道无需改写已有插件包。

@@ -3,6 +3,7 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {hash,canonical,ChannelError,terminal,capability,httpsURL,modelID} from './contract.mjs';
 import {subscriptionQuote} from './pricing.mjs';
+import {denialCode} from './moderation.mjs';
 import {designModel} from './design-models.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,occupiesSubscriptionSlot} from '../subscription-settings.mjs';
 import {appendRecord,draftLifetimeMS,expireDrafts,openJournal,readPayload,readRecords} from './journal.mjs';
@@ -58,7 +59,7 @@ export class Channel{
   // still being validated. Keep the provisional Design rejection private.
   const checkingFallback=r.state==='rejected'&&r.route==='subscription'&&r.autoApiFallback&&quotaRejection(r.errorCode)&&this.pending.has(r.id);
   const http451=r.route==='subscription'&&r.state==='failed'&&r.errorCode==='subscription_provider_rejected'&&r.receipt?.status===451&&!r.receipt.id;
-  return {id:r.id,state:checkingFallback?'dispatching':r.state,route:r.route??null,submission:checkingFallback||http451?'unknown':r.submission,selectionReason:r.selectionReason??null,media:this.resultMedia(r.media),metadata:r.metadata??{},errorCode:checkingFallback?null:http451?'subscription_provider_http_451':r.errorCode??null};
+  return {id:r.id,state:checkingFallback?'dispatching':r.state,route:r.route??null,submission:checkingFallback||http451?'unknown':r.submission,selectionReason:r.selectionReason??null,media:this.resultMedia(r.media),metadata:r.metadata??{},errorCode:checkingFallback?null:http451?denialCode(r.receipt):r.errorCode??null};
  }
  knownVoiceIDs(request){
   return (request.voices??[]).filter(v=>v.channel==='subscription'&&v.account===this.drivers.subscription?.identity&&[...this.records.values()].some(r=>r.state==='done'&&r.route==='subscription'&&r.account===v.account&&r.media?.some(m=>m.voice?.id===v.id&&m.voice.provider===v.provider&&m.voice.account===v.account&&m.voice.compatibleModels?.includes(request.model)))).map(v=>v.id);

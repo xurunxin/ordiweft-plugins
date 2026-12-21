@@ -2,6 +2,7 @@ import {setTimeout as delay} from 'node:timers/promises';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import {hash,canonical,ChannelError,capability,modelID,httpsURL} from './contract.mjs';
 import {isHappyWan,designModel,validateDesignRequest,designBody,designTask} from './design-models.mjs';
+import {reviewReason} from './moderation.mjs';
 import {officialQuote} from './pricing.mjs';
 import {transcriptionInput,submitTranscription,transcriptionObservation} from './transcription.mjs';
 
@@ -251,7 +252,8 @@ function rejectedObservation(reply,kind,input){
  if(reply.data?.task_id||reply.data?.task?.id)return null;
  if(!(reply.status>=400&&reply.status<500)&&!code)return null;
  const requestId=reply.data?.request_id??reply.data?.requestId??reply.requestId;
- const receipt={kind,status:reply.status,responseDigest:hash(canonical(reply.data)),
+ const reason=reply.status===451?reviewReason(reply.data):undefined;
+ const receipt={kind,status:reply.status,...reason?{reviewReason:reason}:{},responseDigest:hash(canonical(reply.data)),
   ...(Number.isSafeInteger(code)||typeof code==='string'&&/^[A-Za-z0-9_.-]{1,100}$/.test(code)?{code}:{}),
   ...(safeID(requestId)?{requestId}:{}),...kind==='video'?{input}:{}};
  return {receipt,observation:{state:'failed',errorCode:'subscription_provider_rejected'}};

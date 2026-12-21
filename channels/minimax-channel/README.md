@@ -1,5 +1,7 @@
 # MiniMax 渠道服务
 
+0.4.13 将 Design 订阅 HTTP 451 中明确的图片或提示词拒绝原因映射为固定错误码。只有已知完整响应的精确摘要可补充旧回执。缺少或冲突的证据只报告订阅拒绝。费用仍待核实，不回退、不重发，不接入预审。
+
 0.4.12 默认使用 Design 4.0.24。显式配置优先，旧配置需同步更新 subscriptionClientVersion。完成认证与协议协商后调用 GET /v1/wan-catalog，核对 clientVersion 和各模型的 available。该检查与生成预检共用匹配逻辑，只读取一次订阅目录，不估价或提交。目录请求失败或重复匹配时先排查身份和目录，不能据此判定模型下架。
 
 订阅可用性取决于账号和客户端版本。核对 /api/v1/models/config 时使用生产驱动的 version_code（缺省 4.0.24）和同一组身份。按 videoModels 的 id 与 backend 逐项核对。目录缺少 happywan 或 happywan-prime 时分别关闭对应模型，保留仍可用的 wan3.0-video 和 wan3.0-video-prime，不做跨模型替换。
