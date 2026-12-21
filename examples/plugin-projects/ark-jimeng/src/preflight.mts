@@ -103,7 +103,10 @@ export function validateInputs(g:Record<string,unknown>,inputs:TaskInput[],facts
    throw Error('HappyWan 参考素材格式不支持');
   return;
  }
- const max=model.includes('2-5-')||model==='seedance-2.5-auto'?30:15;
+ const is26=model.startsWith('doubao-seedance-2-6-');
+ if(is26&&(p.channel!=='cli'||[...prompt].length>15000||p.draft||!['text','reference','reference_image','edit','extend'].includes(String(mode))||
+   (mode==='edit'?(p.duration!==-1||p.ratio!=='adaptive'):p.duration===-1)))throw Error('Seedance 2.6 使用即梦 CLI，编辑模式请选择自动时长和自适应比例，其他模式请选择 4–30 秒');
+ const max=is26||model.includes('2-5-')||model==='seedance-2.5-auto'?30:15;
  if(mode==='reference'&&!inputs.length)throw Error('全模态参考须连接素材');
  if(max===15&&inputs.length&&inputs.every(x=>x.kind==='audio'))throw Error('Seedance 2.0 不支持纯音频参考');
  let videoMS=0,audioMS=0,encodedBytes=0;

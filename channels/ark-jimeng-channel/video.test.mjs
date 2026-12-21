@@ -317,3 +317,26 @@ test('a paid preview without an authenticated promotion lifetime remains playabl
   assert.equal(await cli.supports({model,sourceJob:'sample',originalDraft:o.draft}),false);
  }
 });
+
+test('Seedance 2.6 and Flash bind exact CLI models for quote and submission',async t=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'seedance26-'));
+ t.after(()=>fs.rm(root,{recursive:true,force:true}));
+ for(const [model,key,resolutions] of [['doubao-seedance-2-6-261215','Seedance_2.6',['720p','1080p','4k']],['doubao-seedance-2-6-flash','Seedance_2.6_flash',['720p','1080p']]]){
+  const calls=[];
+  const cli=cliProtocol({stateRoot:root,identity:'cli',watermark:false,teamId:'0',verifyAccount:async()=>{},command:async args=>{
+   if(args[0]==='model'){assert.equal(args.at(-1),key);return success({...specification(key),resolutions});}
+   if(args[0]==='watermark')return success({enabled:false});
+   if(args[1]==='get')return success({balance:1000,unit:'credit',team_id:'0'});
+   calls.push(args[args.indexOf('--model')+1]);
+   if(args[1]==='estimate')return success({modelId:key,estimatedCredits:45,priceStatus:'available'});
+   if(args[0]==='generate-video')return {status:'running',data:{thread_id:'t',run_id:'r'}};
+   assert.fail(args[0]);
+  }});
+  const r={model,jobId:model,prompt:'fixture',parameters:{duration:5,resolution:resolutions.at(-1),input_mode:'text'}};
+  assert.equal(await cli.supports({...r,parameters:{resolution:'480p'}}),false);
+  assert.equal(await cli.supports({...r,parameters:{draft:true}}),false);
+  const cliQuote=await cli.quote(r);assert.equal(cliQuote.known,true);
+  assert.equal((await cli.submit({...r,cliQuote})).receipt.runId,'r');
+  assert.deepEqual(calls,[key,key]);
+ }
+});

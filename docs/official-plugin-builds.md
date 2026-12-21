@@ -172,6 +172,10 @@ MiniMax 渠道 0.4.9 和方舟渠道 0.5.17 在报价和提交前识别当前订
 
 方舟插件 2.2.6 候选搭配渠道 0.5.18，使用 `connections.video-reference-duration@1` 把原参考视频时长交给即梦报价。HappyWan 走即梦 CLI。Seed Audio 1.5 继续通过方舟 API 提供参考素材、分轨与翻配。替换候选连接配置时应使用配套的请求策略摘要。 [渠道实查与配置](../channels/ark-jimeng-channel/README.md)
 
+方舟插件 2.2.11 搭配即梦渠道 0.5.25。官方 jimeng-novel 1.0.22 的生产目录已包含 Seedance_2.6 和 Seedance_2.6_flash，使用即梦 CLI，支持 4–30 秒、720p 和 1080p，标准版另支持 4K。Flash 使用内部目录 ID doubao-seedance-2-6-flash，不推断未公布的 API 版本。仅提供 CLI 已支持的参考、编辑、续写和文本路径。生成前核对账号实时报价。
+
+[火山方舟参考价](https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md)按每百万输出 token 计，以下各组依次为无视频输入和有视频输入的人民币价格。标准版 720p 为 70/42，1080p 为 77/46，4K 为 31/19。Flash 720p 为 28/17，1080p 为 25/15。即梦积分与人民币参考价分开记录。
+
 方舟插件 2.2.10 候选需要渠道 0.5.23。新增样片模型时，按[转正契约](jimeng-kling-preview.md)同时检查模板配对、两份策略映射、渠道票据和报价。Kling 默认关闭，仅有合成验证。验证命令为 `rtk proxy node --test channels/ark-jimeng-channel/*.test.mjs`，在准备好固定 SDK 的插件项目中运行 `rtk proxy npm test`。
 
 方舟插件 2.2.8 和渠道 0.5.22 包含 Kling 4.5 Preview 文生视频适配。个人空间可能尚未开放。按[即梦核价步骤](jimeng-kling-preview.md)验证模型、样片、正片和计费。保留 2.2.7 已发布包和历史回执。

@@ -12,7 +12,7 @@ test('new image and video nodes use canonical models and prefer CLI without dupl
  }
  const visible=generation.models.filter(m=>!m.hidden);
  assert.equal(new Set(visible.map(m=>m.label)).size,visible.length);
-  for(const m of visible.filter(m=>m.capability!=='music.generate'&&!['happywan','kling-4.5-preview'].includes(m.id)))assert.equal(m.fields.channel.default,'auto');
+  for(const m of visible.filter(m=>m.capability!=='music.generate'&&!m.id.startsWith('doubao-seedance-2-6-')&&!['happywan','kling-4.5-preview'].includes(m.id)))assert.equal(m.fields.channel.default,'auto');
  for(const id of ['seedream-5.5-auto','seedance-2.5-auto'])assert.equal(generation.models.find(m=>m.id===id).hidden,true);
 });
 test('Seed Audio 1.0 has its own model entry, modes and one mixed audio output',()=>{
@@ -57,8 +57,8 @@ test('Flash has its own model ID, reference limits and published video options',
  }
 });
 
-test('all Seedance ordinary models declare sound while finalization stays tied to its Draft',()=>{
- for(const m of generation.models.filter(m=>m.id.includes('seedance')&&!m.fromDraft))assert.deepEqual(m.fields.generate_audio,{type:'boolean',label:'生成音频'});
+test('API-capable Seedance models declare sound while finalization stays tied to its Draft',()=>{
+ for(const m of generation.models.filter(m=>m.id.includes('seedance')&&m.fields.channel?.enum.includes('api')&&!m.fromDraft))assert.deepEqual(m.fields.generate_audio,{type:'boolean',label:'生成音频'});
  const final=generation.models.find(m=>m.fromDraft);
  assert.ok(final.hidden);
  assert.ok(final.fromDraft.models.includes('doubao-seedance-2-5-260628'));
@@ -115,5 +115,17 @@ test('every synthetic channel response satisfies the release minimum version and
    assert.ok(ad.implementationVersion.localeCompare(required.minimumVersion,'en',{numeric:true})>=0,file);
    for(const cap of required.capabilities)assert.ok(ad.capabilities.some(c=>c.id===cap.id&&c.version===cap.version),cap.id);
   }
+ }
+});
+
+test('Seedance 2.6 bindings are CLI-only and preserve per-model limits',async()=>{
+ for(const [id,resolutions,limits] of [['doubao-seedance-2-6-261215',['720p','1080p','4k'],[30,10,10]],['doubao-seedance-2-6-flash',['720p','1080p'],[10,5,5]]]){
+  const m=generation.models.find(x=>x.id===id);
+  const {images,videos,audios}=m.fields.input_mode.inputModes.reference;
+  assert.deepEqual([images.max,videos.max,audios.max],limits);
+  assert.deepEqual(m.fields.channel.enum,['cli']);
+  assert.deepEqual(m.fields.resolution.enum,resolutions);
+  assert.equal(m.draftOutput,undefined);
+  for(const name of ['generate','quote'])assert.equal(JSON.parse(await fs.readFile(new URL('../fixtures/policies/'+name+'.json',import.meta.url),'utf8')).models[id],id);
  }
 });

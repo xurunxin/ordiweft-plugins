@@ -314,8 +314,8 @@ func parseArk(text string) (map[string]string, error) {
 		return nil, errors.New("official_pricing_units")
 	}
 	out := map[string]string{}
-	ids := map[string]string{"doubao-seedance-2.5": "doubao-seedance-2-5-260628", "doubao-seedance-2.5-flash": "doubao-seedance-2-5-flash-261115", "doubao-seedance-2.0": "doubao-seedance-2-0-260128", "doubao-seedance-2.0-fast": "doubao-seedance-2-0-fast-260128", "doubao-seedance-2.0-mini": "doubao-seedance-2-0-mini-260615"}
-	modernIDs := map[string]string{"Seedance 2.5": ids["doubao-seedance-2.5"], "Seedance 2.5 flash": ids["doubao-seedance-2.5-flash"], "Seedance 2.0": ids["doubao-seedance-2.0"], "Seedance 2.0 fast": ids["doubao-seedance-2.0-fast"], "Seedance 2.0 mini": ids["doubao-seedance-2.0-mini"]}
+	ids := map[string]string{"doubao-seedance-2.6": "doubao-seedance-2-6-261215", "doubao-seedance-2.6-flash": "doubao-seedance-2-6-flash", "doubao-seedance-2.5": "doubao-seedance-2-5-260628", "doubao-seedance-2.5-flash": "doubao-seedance-2-5-flash-261115", "doubao-seedance-2.0": "doubao-seedance-2-0-260128", "doubao-seedance-2.0-fast": "doubao-seedance-2-0-fast-260128", "doubao-seedance-2.0-mini": "doubao-seedance-2-0-mini-260615"}
+	modernIDs := map[string]string{"Seedance 2.6": ids["doubao-seedance-2.6"], "Seedance 2.6 flash": ids["doubao-seedance-2.6-flash"], "Seedance 2.5": ids["doubao-seedance-2.5"], "Seedance 2.5 flash": ids["doubao-seedance-2.5-flash"], "Seedance 2.0": ids["doubao-seedance-2.0"], "Seedance 2.0 fast": ids["doubao-seedance-2.0-fast"], "Seedance 2.0 mini": ids["doubao-seedance-2.0-mini"]}
 	for name, id := range ids {
 		modernIDs[name] = id
 	}

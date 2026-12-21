@@ -17,6 +17,7 @@ function portraitFailure(error){return error?.code==='InputImageSensitiveContent
 const cliModels={
  [happyWanModel]:'happywan',
  [seedAudio15Model]:'seedaudio_1.5',
+ 'doubao-seedance-2-6-261215':'Seedance_2.6','doubao-seedance-2-6-flash':'Seedance_2.6_flash',
  'doubao-seedance-2-5-260628':'Seedance_2.5','doubao-seedance-2-5-flash-261115':'Seedance_2.5_flash',
  'doubao-seedance-2-0-260128':'seedance2.0_vision',
  'doubao-seedance-2-0-fast-260128':'seedance2.0_fast_vision','doubao-seedance-2-0-mini-260615':'Seedance_2.0_mini',
@@ -386,6 +387,7 @@ export function cliProtocol({normalizeVideo=normalizeHappyWan,command,verifyAcco
   const p=r.parameters??{},model=cliModel(r);
   if(!model)return null;
   const mode=p.input_mode;
+  if(model.startsWith('Seedance_2.6')&&(p.draft||[...(r.prompt??'')].length>15000))return unsupported('cli_video_mode_unsupported');
   if(Object.keys(p).some(k=>!['duration','ratio','resolution','draft','seed','input_mode','watermark'].includes(k))||mode&&!['text','reference','reference_image','edit','extend'].includes(mode))return unsupported('cli_video_mode_unsupported');
   const {image=[],video=[],audio=[],videoDurationMs}=inputs(r);
   if((mode==='edit'||mode==='extend')&&!video.length||mode==='text'&&(image.length||video.length||audio.length)||
