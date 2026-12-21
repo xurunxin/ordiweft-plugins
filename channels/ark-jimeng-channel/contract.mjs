@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.23';
+export const channelVersion='0.5.24';
 export const klingPreviewModel='kling-4.5-preview';
 export const cliOnlyVideo=model=>model===happyWanModel||model===klingPreviewModel;
 export const happyWanModel='happywan';
