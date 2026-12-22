@@ -280,23 +280,34 @@ export function parseCLIResponse(out){
  catch{throw new ChannelError(out.timedOut?'cli_command_timeout':'cli_response_unknown');}
 }
 
-export async function cliDriver({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
+export function openCLI({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
  if(!path.isAbsolute(executable)||!/^[a-f0-9]{64}$/.test(digest)||!/^[0-9]+$/.test(teamId))throw new ChannelError('invalid_cli_binding');
  const env={};for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'])if(process.env[key])env[key]=process.env[key];env.METRICS_LOG_LEVEL='none';
- async function command(args){
+ async function command(args,options={}){
+  const {timeoutMS,withTeam=true,signal}=options;
   await verifyCLIInstallation(executable,digest,runtimeDigests);
   let out;
-  const timeoutMS=['generate-video','generate-audio'].includes(args[0])?240000:undefined;
-  try{out=await runCLICommand(executable,[...args,...(args[0]==='watermark'?[]:['--team-id',teamId]),'-j'],{env,cwd:stateRoot},timeoutMS);}
+  const limit=timeoutMS??(['generate-video','generate-audio'].includes(args[0])?240000:undefined);
+  try{out=await runCLICommand(executable,[...args,...(withTeam&&args[0]!=='watermark'?['--team-id',teamId]:[]),'-j'],{env,cwd:stateRoot,...(signal?{signal}:{})},limit);}
   catch(error){out={stdout:error.stdout??'',stderr:''};}
   return parseCLIResponse(out);
  }
+ return {command,env};
+}
+
+export async function cliDriver(options){
+ const {teamId,stateRoot}=options;
+ const {command}=openCLI(options);
  const account=await command(['account','get']);
  if(account.status!=='success'||typeof account.data?.sec_uid!=='string')throw new ChannelError('cli_account_unavailable');
  const identity=sha(canonical({account:account.data.sec_uid,teamId}));
  const watermark=await command(['watermark']);
  if(watermark.status!=='success'||typeof watermark.data?.enabled!=='boolean')throw new ChannelError('cli_watermark_unconfirmed');
- async function verifyAccount(){const current=await command(['account','get']);if(current.status!=='success'||sha(canonical({account:current.data?.sec_uid,teamId}))!==identity)throw new ChannelError('cli_account_changed');}
+ async function verifyAccount(){
+  const current=await command(['account','get']);
+  if(current.status!=='success'||typeof current.data?.sec_uid!=='string')throw new ChannelError('cli_account_unavailable');
+  if(sha(canonical({account:current.data.sec_uid,teamId}))!==identity)throw new ChannelError('cli_account_changed');
+ }
  return cliProtocol({command,verifyAccount,identity,accountID:account.data.sec_uid,watermark:watermark.data.enabled,teamId,stateRoot});
 }
 

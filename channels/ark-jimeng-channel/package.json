@@ -1,6 +1,6 @@
 {
   "name": "@ordiweft/ark-jimeng-channel",
-  "version": "0.5.25",
+  "version": "0.5.26",
   "private": true,
   "license": "Apache-2.0",
   "type": "module",
@@ -8,6 +8,6 @@
     "node": "24.20.0"
   },
   "scripts": {
-    "test": "node --test channel.test.mjs drivers.test.mjs negotiation.test.mjs video.test.mjs review.test.mjs ark-pricing.test.mjs default-route.test.mjs image-reviews.test.mjs ark-assets.test.mjs seed-audio.test.mjs seed-audio-15.test.mjs"
+    "test": "node --test channel.test.mjs drivers.test.mjs negotiation.test.mjs video.test.mjs review.test.mjs ark-pricing.test.mjs default-route.test.mjs image-reviews.test.mjs ark-assets.test.mjs seed-audio.test.mjs seed-audio-15.test.mjs cli-login.test.mjs"
   }
 }

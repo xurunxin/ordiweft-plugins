@@ -1,8 +1,10 @@
 # 独立方舟 / 即梦渠道服务
 
-方舟插件 2.2.11 搭配即梦渠道 0.5.25。官方 jimeng-novel 1.0.22 的生产目录已包含 Seedance_2.6 和 Seedance_2.6_flash，使用即梦 CLI，支持 4–30 秒、720p 和 1080p，标准版另支持 4K。Flash 使用内部目录 ID doubao-seedance-2-6-flash，不推断未公布的 API 版本。仅提供 CLI 已支持的参考、编辑、续写和文本路径。生成前核对账号实时报价。
+方舟插件 2.2.11 搭配即梦渠道 0.5.26。官方 jimeng-novel 1.0.22 的生产目录已包含 Seedance_2.6 和 Seedance_2.6_flash，使用即梦 CLI，支持 4–30 秒、720p 和 1080p，标准版另支持 4K。Flash 使用内部目录 ID doubao-seedance-2-6-flash，不推断未公布的 API 版本。仅提供 CLI 已支持的参考、编辑、续写和文本路径。生成前核对账号实时报价。
 
 [火山方舟参考价](https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md)按每百万输出 token 计，以下各组依次为无视频输入和有视频输入的人民币价格。标准版 720p 为 70/42，1080p 为 77/46，4K 为 31/19。Flash 720p 为 28/17，1080p 为 25/15。即梦积分与人民币参考价分开记录。
+
+0.5.26 新增 `channel.subscription-login@1` 与管理接口 `GET/POST /v1/subscription-login`。即梦 CLI 的登录凭据由 CLI 在使用时自动续期；续期失效后，管理员可通过已认证的渠道接口发起 `login --non-interactive` 浏览器设备授权，由渠道后台执行 `login --wait` 完成交换，并立即重新读取账号和商品目录以恢复 CLI 路由。接口只向宿主返回授权链接、用户码和有效期，不返回 device code、CLI 提示或本机凭据。同一即梦账号重新登录后连接标识保持不变。
 
 0.5.24 处理 HappyWan 参考视频。渠道进程的 PATH 需要包含受信任的 ffprobe 和 ffmpeg。仅对平均帧率在 [23.9997, 24) 的 MP4/MOV 创建 600 Hz 时间基的独立副本，保留压缩流，检查帧率和流信息。探测或校验失败时在提交前拒绝。查询原任务时跳过画布回写，帧率错误只传递素材序号和帧率范围。
 
