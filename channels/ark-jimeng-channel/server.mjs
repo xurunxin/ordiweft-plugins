@@ -14,6 +14,15 @@ export async function startServer({channel,token,port=0}){
    if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,channelAdvertisement);return;}
    const negotiated=req.url?.startsWith('/v1/');
    if(negotiated&&(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==channelAdvertisement.profile)){send(409,{errorCode:'channel_negotiation_required'});return;}
+   if(req.url==='/v1/subscription-login'&&(req.method==='GET'||req.method==='POST')){
+    if(!channel.subscriptionLogin){send(409,{errorCode:'subscription_login_unavailable'});return;}
+    if(req.method==='GET'){send(200,await channel.subscriptionLogin.status());return;}
+    let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>1024)throw new ChannelError('invalid_login_request');chunks.push(chunk);}
+    let input={};const raw=Buffer.concat(chunks).toString('utf8');
+    if(raw.trim()){try{input=JSON.parse(raw);}catch{throw new ChannelError('invalid_login_request');}}
+    if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>k!=='restart')||input.restart!==undefined&&typeof input.restart!=='boolean')throw new ChannelError('invalid_login_request');
+    send(200,await channel.subscriptionLogin.start({restart:input.restart===true}));return;
+   }
    if(req.method==='GET'&&req.url==='/v1/api-connections'){
     const driver=channel.reviews?.driver,scope=channel.reviewPeer?.scope??(driver?.generationIdentity===channel.drivers.api?.identity?driver?.scope:undefined);
     const review=scope?{mode:channel.reviewPeer?'external':'local',scopeHint:'…'+scope.slice(-6)}:{mode:'unavailable'};

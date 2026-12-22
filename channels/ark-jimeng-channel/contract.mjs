@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.25';
+export const channelVersion='0.5.26';
 export const klingPreviewModel='kling-4.5-preview';
 export const seedance26Models=['doubao-seedance-2-6-261215','doubao-seedance-2-6-flash'];
 export const cliOnlyVideo=model=>seedance26Models.includes(model)||model===happyWanModel||model===klingPreviewModel;
@@ -16,7 +16,7 @@ export function canonical(value) {
 }
 const capabilities=Object.freeze([
  ['channel.tasks',1],['channel.original-command',1],['channel.pinned-results',1],['channel.cli-draft-ticket',1],['channel.cli-image-wallet',1],['channel.explicit-rejection',1],['channel.journal',3],['channel.cli-video-parameters',1],['channel.immutable-draft',1],['channel.cli-quote-scope',1],['channel.cli-submit-fence',1],['channel.readonly-quote',1],['channel.default-parameters',1]
- ,['channel.image-review',1],['channel.subscription-settings',1]
+ ,['channel.image-review',1],['channel.subscription-settings',1],['channel.subscription-login',1]
 ].map(([id,version])=>Object.freeze({id,version})));
 const serviceCapabilities=['channel.completed-video-receipt','channel.completed-video-refresh','channel.subscription-fallback','channel.subscription-balance','channel.subscription-connection','channel.subscription-grants','channel.api-connection-grants','channel.api-concurrency','channel.seed-audio','channel.seed-audio-1-5','channel.cli-seed-audio-1-5'].map(id=>Object.freeze({id,version:1}));
 const offered={version:1,implementationVersion:channelVersion,capabilities:Object.freeze([...capabilities,...serviceCapabilities])};
