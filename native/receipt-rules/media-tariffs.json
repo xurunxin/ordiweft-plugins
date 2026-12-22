@@ -2842,6 +2842,152 @@
       "tariffProvider": "dashscope"
     },
     {
+      "provider": "minimax",
+      "model": "happywan",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-23",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.3",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.3",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.6",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.6",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.2",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.2",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "minimax",
+      "model": "happywan-prime",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-23",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.45",
+              "per": "1",
+              "dimension": "cn-beijing/480p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.27",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/480p"
+            }
+          ],
+          "when": {
+            "resolution": "480p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "0.9",
+              "per": "1",
+              "dimension": "cn-beijing/720p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "0.54",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/720p"
+            }
+          ],
+          "when": {
+            "resolution": "720p"
+          }
+        },
+        {
+          "parts": [
+            {
+              "unit": "video_second",
+              "rate": "1.8",
+              "per": "1",
+              "dimension": "cn-beijing/1080p"
+            },
+            {
+              "unit": "input_video_second",
+              "rate": "1.08",
+              "per": "1",
+              "requireVideo": true,
+              "catalogUnit": "input_video_second",
+              "dimension": "cn-beijing/1080p"
+            }
+          ],
+          "when": {
+            "resolution": "1080p"
+          }
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
       "provider": "volcengine",
       "model": "happywan",
       "currency": "CNY",
@@ -3843,6 +3989,14 @@
         "*": {
           "reference": "draft",
           "fromDraft": true
+        },
+        "happywan": {
+          "reference": "measured",
+          "duration": "edit-45s"
+        },
+        "happywan-prime": {
+          "reference": "measured",
+          "duration": "edit-45s"
         }
       }
     },

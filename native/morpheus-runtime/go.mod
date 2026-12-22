@@ -2,4 +2,4 @@ module github.com/xurunxin/ordiweft-plugins/native/morpheus-runtime
 
 go 1.27.0
 
-require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h7d2e4c649f65141f9896a5ae
+require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h893f14ba6338e96955355f0f

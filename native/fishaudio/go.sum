@@ -1,5 +1,5 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h7d2e4c649f65141f9896a5ae h1:fTIBvaHJmQLH5Z2MjxJHzW7raiE6wjKwdGw3Gd5Kywc=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h7d2e4c649f65141f9896a5ae/go.mod h1:Ne4yp2tozHsq+2zA825qtOm069pbd2ChLfLvr2gjtXg=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h893f14ba6338e96955355f0f h1:w3hTr4Q4fIWZGzqMi0J08wrI9o4nQq9IbTyGPzQzd6I=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h893f14ba6338e96955355f0f/go.mod h1:NVXqKFDL3JwnrBYvRplImOrO8GAygN9lp34tgdNImyQ=
 gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe h1:tZh68xFTJcTNUM+ZNXUuxwYpnYWEi7Xjh6HPs46REUo=
 gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe/go.mod h1:3jRk45QHcvJ15JKCSeh7U6iJtN8xCP8rWMZGBxt5F4Y=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
@@ -10,7 +10,7 @@ github.com/philhofer/fwd v1.2.0 h1:e6DnBTl7vGY+Gz322/ASL4Gyp1FspeMvx1RNDoToZuM=
 github.com/philhofer/fwd v1.2.0/go.mod h1:RqIHx9QI14HlwKwm98g9Re5prTQ6LdeRQn+gXJFxsJM=
 github.com/tinylib/msgp v1.6.4 h1:mOwYbyYDLPj35mkA2BjjYejgJk9BuHxDdvRnb6v2ZcQ=
 github.com/tinylib/msgp v1.6.4/go.mod h1:RSp0LW9oSxFut3KzESt5Voq4GVWyS+PSulT77roAqEA=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h6020374d08a183661c49215d h1:7gpnx0zXqW8faEDugJMeSJ4InKM1LTTMGTjhjuNEwWQ=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h6020374d08a183661c49215d/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h972d023b0fda1c4c7af7dd56 h1:5KroDnArocB7atgEFhajtH80+4By1RuW+H0vy39r5c8=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h972d023b0fda1c4c7af7dd56/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553/go.mod h1:yLgylt9V3tC2zQU62ZvyQaPQM2EAEi0xAQlOOKunMgI=
