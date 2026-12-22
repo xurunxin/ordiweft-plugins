@@ -1,6 +1,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 import {subscriptionConnection} from '../subscription-settings.mjs';
 import {hash,canonical,ChannelError,capability,modelID,httpsURL} from './contract.mjs';
+import {subscriptionTokenExpiry,subscriptionAccountID} from './token.mjs';
 import {isHappyWan,designModel,validateDesignRequest,designBody,designTask} from './design-models.mjs';
 import {reviewReason} from './moderation.mjs';
 import {officialQuote} from './pricing.mjs';
@@ -264,10 +265,15 @@ function catalogOptions(item,name){
  if(!Array.isArray(options)||options.some(value=>typeof value!=='string'&&!Number.isSafeInteger(value)))throw new ChannelError('subscription_catalog_options_invalid');
  return options.map(String);
 }
-export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',ratePlan='unknown',fetcher=fetch}){
+export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',ratePlan='unknown',fetcher=fetch,identity:stableIdentity,onCredential,now=Date.now}){
  if(!token||!userID||!/^\d+\.\d+\.\d+$/.test(clientVersion))throw new ChannelError('subscription_identity_required');
- const identity=hash(canonical({userID,groupID:groupID??null,credential:hash(token)}));
- const call=transport('https://design.minimax.cn',{'Content-Type':'application/json',token,Authorization:'Bearer '+token,...groupID?{'X-Group-Id':groupID}:{}},fetcher,{version_code:clientVersion});
+ if(stableIdentity!==undefined&&(typeof stableIdentity!=='string'||!/^[a-f0-9]{64}$/.test(stableIdentity)))throw new ChannelError('subscription_identity_invalid');
+ let credential=token;
+ const identity=stableIdentity??hash(canonical({userID,groupID:groupID??null,credential:hash(credential)}));
+ const subscriptionHeaders=()=>({'Content-Type':'application/json',token:credential,Authorization:'Bearer '+credential,...groupID?{'X-Group-Id':groupID}:{}});
+ const call=(method,path,body,extra={},timeout=120000)=>transport('https://design.minimax.cn',subscriptionHeaders(),fetcher,{version_code:clientVersion})(method,path,body,extra,timeout);
+ const loginExpired=()=>{const expiry=subscriptionTokenExpiry(credential);return expiry>0&&expiry<=now();};
+ const requireLogin=()=>{if(loginExpired())throw new ChannelError('subscription_login_expired');};
  const compatible=r=>voiceScope(r,'subscription',identity)&&!(r.voices?.length>1);
  async function catalog(){
   try{return ok(await call('GET','/api/v1/models/config'));}
@@ -298,12 +304,24 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',
  const readBalance=async()=>credits(ok(await call('GET','/api/v1/credit/balance')).total_credit);
  return {
   async checkWanCatalog(){
+   requireLogin();
    const config=await catalog();
    const ids=['happywan','happywan-prime','wan3.0-video','wan3.0-video-prime'];
    return {clientVersion,models:ids.map(id=>({id,available:!!matchModel(config,'video',id)}))};
   },
   identity,ratePlan,balance:readBalance,balanceConnection:subscriptionConnection(identity,userID,groupID),
+  get credential(){return credential;},
+  get expiresAt(){return subscriptionTokenExpiry(credential);},
+  setSubscriptionCredential(next){
+   if(typeof next!=='string'||!next||next.split('.').length!==3||next.split('.').some(part=>!part))throw new ChannelError('subscription_credential_invalid');
+   const expiry=subscriptionTokenExpiry(next);
+   if(!(expiry>now()))throw new ChannelError('subscription_credential_expired');
+   const currentAccount=subscriptionAccountID(credential),nextAccount=subscriptionAccountID(next);
+   if(currentAccount&&nextAccount&&currentAccount!==nextAccount)throw new ChannelError('subscription_account_changed');
+   credential=next;onCredential?.(next);
+  },
   async quoteRate(r){
+   requireLogin();
    if(modelID(r)!=='elevenlabs-music-v2'||r.parameters?.duration!=null)throw new ChannelError('subscription_rate_unavailable');
    const cost=ok(await call('POST','/api/v1/credit/calculate-cost',{media_type:'music',model:'music_v2',seconds:60,quantity:1}));
    return {unit:'minute',cost:credits(cost.estimated_credits)};
@@ -334,6 +352,7 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',
   async preflight(r,{knownVoiceIDs=[]}={}){
    if(!compatible(r))return {available:false,reason:'voice_scope_incompatible'};
    if(modelID(r)==='MiniMax-H3-Regeneration')return {available:false,reason:'subscription_model_unavailable'};
+   requireLogin();
    const item=await mapped(r);
    if(!item)return {available:false,reason:'subscription_model_unavailable'};
    try{await this.validate(r);}catch(error){if(!(error instanceof ChannelError))throw error;return {available:false,reason:error.code};}
@@ -391,6 +410,7 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',
    return {available:true,bucket,balance,cost:estimated,limit:limit??null,used:used??0};
   },
   async submit(r){
+   if(loginExpired())return {submission:'not_submitted',errorCode:'subscription_login_expired',receipt:{kind:capability(r)}};
    await this.validate(r);
    const kind=capability(r),p=r.parameters??{},model=modelID(r),design=designModel(model);let body,priorEffect=false,preparedLyrics;
    if(design)body=await designBody(r,upload);

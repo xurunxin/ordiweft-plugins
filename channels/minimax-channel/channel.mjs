@@ -92,6 +92,11 @@ export class Channel{
  }
  subscriptionReserved(){return [...this.records.values()].filter(r=>r.route==='subscription'&&r.submission!=='accepted'&&!this.subscriptionSettings.released(r.id)&&occupiesSubscriptionSlot(r,this.pending)).reduce((sum,r)=>sum+(r.quote?.cost??0),0);}
  subscriptionConnection(){return this.drivers.subscription?.balanceConnection;}
+ async updateSubscriptionCredential(token){
+  if(!this.drivers.subscription)throw new ChannelError('subscription_unconfigured');
+  if(typeof this.subscriptionCredentialUpdater!=='function')throw new ChannelError('subscription_credential_unavailable');
+  return this.subscriptionCredentialUpdater(token);
+ }
  async subscriptionBalance(expected){return this.subscriptionBalances.observe(()=>this.drivers.subscription,'MINIMAX_CREDIT',expected);}
  subscriptionActive(){return activeChannelSlots(this.records.values(),'subscription',this.pending,id=>this.subscriptionSettings.released(id));}
  apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}

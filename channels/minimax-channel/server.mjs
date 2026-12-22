@@ -29,6 +29,12 @@ export async function startServer({channel,token,port=0}){
     send(200,await channel.drivers.subscription.checkWanCatalog());return;
    }
    if(req.method==='GET'&&req.url==='/v1/api-connections'){send(200,{version:1,items:channel.drivers.api?.accountConnections??[]});return;}
+   if(req.method==='PUT'&&req.url==='/v1/subscription-credential'){
+    let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>8192)throw new ChannelError('request_oversize');chunks.push(chunk);}
+    const input=JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    if(!input||Object.keys(input).some(key=>key!=='token'))throw new ChannelError('invalid_subscription_credential');
+    send(200,await channel.updateSubscriptionCredential(input.token));return;
+   }
    if(await serveSubscriptionSettings(req,res,channel))return;
    if(req.method==='POST'&&(req.url==='/v1/tasks'||req.url==='/v1/quotes')){
     const limit=req.url==='/v1/quotes'?64<<10:64<<20;
