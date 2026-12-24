@@ -15,7 +15,7 @@ func deepSeekStandardQuote(provider, model string) (Quote, bool) {
 	id := strings.TrimPrefix(model, "deepseek/")
 	var input, output, cacheRead json.Number
 	switch id {
-	case "deepseek-flash", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp":
+	case "deepseek-flash", "deepseek-v4-flash", "deepseek-v4-flash-vision-exp", "deepseek-v4.1-flash", "deepseek-v4.1-flash-1214":
 		input, output, cacheRead = "0.30", "1.20", "0.006"
 	case "deepseek-v4-pro":
 		input, output, cacheRead = "1.32", "3.96", "0.044"

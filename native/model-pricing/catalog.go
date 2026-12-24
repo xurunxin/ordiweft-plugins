@@ -197,6 +197,14 @@ func (c *Catalog) lookupModelsDev(providerID, modelID string) Quote {
 			return Quote{}, false
 		}
 		origin, ok := c.models.data[p].Models[id]
+		if !ok || origin.Cost == nil {
+			// models.dev keys current Flash releases under deepseek-flash, leaving
+			// canonical dated IDs (deepseek-v4.1-flash-1214) without an entry. Use
+			// the reviewed official standard tariff before declaring no price.
+			if published, hit := deepSeekStandardQuote(p, id); hit {
+				return published, true
+			}
+		}
 		if !ok || origin.Cost == nil || !officialTariffProvider(p) {
 			return Quote{Provider: p, Model: id, Canonical: m.Canonical, CheckedAt: q.CheckedAt, Stale: q.Stale, Source: "models.dev", SourceURL: SourceURL, Reason: "原厂 API 价格未提供"}, true
 		}
