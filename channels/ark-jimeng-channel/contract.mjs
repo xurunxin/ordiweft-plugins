@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto';
 
-export const channelVersion='0.5.26';
+export const channelVersion='0.5.27';
 export const klingPreviewModel='kling-4.5-preview';
 export const seedance26Models=['doubao-seedance-2-6-261215','doubao-seedance-2-6-flash'];
 export const cliOnlyVideo=model=>seedance26Models.includes(model)||model===happyWanModel||model===klingPreviewModel;

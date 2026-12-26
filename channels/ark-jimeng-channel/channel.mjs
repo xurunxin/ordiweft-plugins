@@ -364,6 +364,12 @@ export class Channel {
       if(['not_submitted','unknown'].includes(result.submission)){
         await this.save(record,{receipt:result.receipt,submission:result.submission,state:result.submission==='not_submitted'?'rejected':'unknown',errorCode:result.errorCode});return;
       }
+      // A synchronous refusal has no task to poll. Persist the accepted
+      // receipt and its terminal observation in one journal entry.
+      if(record.route==='api'&&result.observation?.state==='failed'&&!result.audio){
+        await this.apply(record,result.observation,result.receipt);
+        return;
+      }
       record=await this.save(record,{receipt:result.receipt,submission:'accepted',state:'running'});
       if(result.audio){
         if(record.request.model!==seedAudioModel||!Buffer.isBuffer(result.audio)||result.audio.length<1||
@@ -378,7 +384,7 @@ export class Channel {
       await this.save(record,{state:'unknown',errorCode:code,metadata:{failure},submission:'unknown'});
     }
   }
-  async apply(record,observation) {
+  async apply(record,observation,acceptedReceipt) {
     if(!observation || !['running','done','failed','unknown','rejected'].includes(observation.state)) throw new ChannelError('observation_invalid');
     if(record.state==='done'&&(observation.state!=='done'||canonical(record.draft)!==canonical(observation.draft)))throw new ChannelError('original_draft_changed');
     if(observation.state==='rejected'){
@@ -395,7 +401,7 @@ export class Channel {
          !observation.media.every(validMedia))throw new ChannelError('media_unconfirmed');
     }
     if(observation.draft && (observation.state!=='done'||typeof observation.draft.ticket!=='string'||!Number.isFinite(observation.draft.expiresAt))) throw new ChannelError('draft_unconfirmed');
-    let receipt=record.receipt;
+    let receipt=acceptedReceipt??record.receipt;
     if(observation.receiptThreadId!==undefined){
       if(record.route!=='cli'||!receipt?.runId||typeof observation.receiptThreadId!=='string'||!observation.receiptThreadId||observation.receiptThreadId.length>256||receipt.threadId&&receipt.threadId!==observation.receiptThreadId)throw new ChannelError('original_receipt_changed');
       if(!receipt.threadId)receipt={...receipt,threadId:observation.receiptThreadId};
@@ -405,7 +411,7 @@ export class Channel {
     if(observation.state==='done'&&record.route==='cli'&&record.quote?.known===true&&Number.isFinite(amount)&&amount>=0){
       metadata={...metadata,jimeng_credit_quote:amount};
     }
-    const change={receipt,submission:observation.state==='done'?'accepted':observation.submission??record.submission,
+    const change={receipt,submission:acceptedReceipt||observation.state==='done'?'accepted':observation.submission??record.submission,
       state:observation.state,media:observation.media,draft:observation.draft,metadata,errorCode:observation.errorCode};
     const unchanged=Object.entries(change).every(([key,value])=>record[key]===value||
       key!=='receipt'&&canonical(record[key])===canonical(value));

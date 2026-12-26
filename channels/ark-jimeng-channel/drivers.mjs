@@ -169,6 +169,17 @@ function audioDurationRejection(error){
   /(?:\baudio(?:_url)?\b|参考音频|音频)/i.test(message)&&/(?:\bduration\b|时长)/i.test(message)&&
   /(?:\btoo (?:long|short)\b|\bexceed(?:s|ed)?\b|\b(?:must|should) be (?:between|within|at (?:least|most))\b|\bout of range\b|超出|不得超过|过长|过短|时长.{0,12}范围)/i.test(message);
 }
+// Unexpected fields can carry an accepted task, an output, or a conflicting
+// request ID. Such responses cannot establish either kind of rejection.
+function plainArkFailure(body,requestId){
+ const detail=body?.error;
+ return !!detail&&typeof detail==='object'&&!Array.isArray(detail)&&
+  Object.keys(body).every(k=>['error','data','request_id','requestId'].includes(k))&&
+  (body.data==null||Array.isArray(body.data)&&body.data.length===0)&&
+  Object.keys(detail).every(k=>['code','message','type','param','request_id','requestId'].includes(k)&&
+    (detail[k]==null||typeof detail[k]==='string'))&&
+  [body.request_id,body.requestId,detail.request_id,detail.requestId].every(id=>id==null||id===requestId);
+}
 async function jsonResponse(response){
  const chunks=[];let size=0;const reader=response.body?.getReader();
  if(!reader)throw new ChannelError('provider_response_unknown');
@@ -176,11 +187,11 @@ async function jsonResponse(response){
  let text;try{text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(chunks))}catch{throw new ChannelError('provider_response_unknown')}
  let data;try{data=JSON.parse(text)}catch{throw new ChannelError('provider_response_unknown')}
  if(!response.ok){
-  const error=new ChannelError(portraitFailure(data.error)?'portrait_input_restricted':'provider_http_'+response.status);
-  error.providerAccepted=!!data.id||Array.isArray(data.data)&&data.data.length>0;
+  const error=new ChannelError(portraitFailure(data?.error)?'portrait_input_restricted':'provider_http_'+response.status);
+  error.plainFailure=plainArkFailure(data,response.headers.get('x-request-id'));
   error.diagnostic={httpStatus:response.status};
-  if(response.status===400&&audioDurationRejection(data.error))error.diagnostic.reason='audio_duration';
-  for(const [key,value] of [['providerCode',data.error?.code],['requestId',response.headers.get('x-request-id')]])if(typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(value))error.diagnostic[key]=value;
+  if(response.status===400&&audioDurationRejection(data?.error))error.diagnostic.reason='audio_duration';
+  for(const [key,value] of [['providerCode',data?.error?.code],['requestId',response.headers.get('x-request-id')]])if(typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(value))error.diagnostic[key]=value;
   throw error;
  }
  return data;
@@ -241,10 +252,16 @@ export function arkDriver(key,models,{fetcher}={}){
    try{out=await this.call('POST',audio15?'/contents/generations':video(r)?'/contents/generations/tasks':'/images/generations',body);}
    catch(error){
     const {httpStatus,providerCode,requestId,reason}=error.diagnostic??{};
+    // A withheld synchronous output is a terminal observation, not a
+    // refusal to accept the request. Never imply anything about billing.
+    if(!audio15&&!video(r)&&httpStatus===400&&providerCode==='OutputImageSensitiveContentDetected'&&
+       requestId&&error.plainFailure===true){
+      return {receipt:{httpStatus,providerCode,requestId},observation:{state:'failed',errorCode:'output_moderation_blocked'}};
+    }
     const errorCode=reason==='audio_duration'&&video(r)&&inputs(r).audio?.length
      ? 'ark_audio_duration_invalid'
      : Object.hasOwn(arkRejectionCodes,providerCode)?arkRejectionCodes[providerCode]:undefined;
-    if(!errorCode||error.providerAccepted||httpStatus<400||httpStatus>=500||httpStatus===408||errorCode==='ark_input_privacy_rejected'&&httpStatus!==400)throw error;
+    if(!errorCode||!error.plainFailure||httpStatus<400||httpStatus>=500||httpStatus===408||errorCode==='ark_input_privacy_rejected'&&httpStatus!==400)throw error;
     return {receipt:{httpStatus,providerCode,requestId},submission:'not_submitted',errorCode};
    }
    if(audio15)return seedAudio15Result(out,r);

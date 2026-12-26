@@ -1,6 +1,19 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {buildArkBody,arkDriver,cliProtocol} from './drivers.mjs';
 import fs from 'node:fs/promises';import os from 'node:os';import path from 'node:path';import {createHash} from 'node:crypto';
 
+test('only a definitive synchronous output refusal is terminal, never not_submitted',async()=>{
+ const model='doubao-seedream-5-0-flash-260915',request={model,prompt:'landscape',parameters:{}};
+ const code='OutputImageSensitiveContentDetected';
+ const submit=(extra={},status=400,id='req-1')=>arkDriver('test',[model],{fetcher:async()=>
+  new Response(JSON.stringify({error:{code,message:'PRIVATE'},...extra}),{status,headers:{'x-request-id':id}})}).submit(request);
+ assert.deepEqual(await submit(),{receipt:{requestId:'req-1',httpStatus:400,providerCode:code},
+  observation:{state:'failed',errorCode:'output_moderation_blocked'}});
+ for(const args of [[{id:'task'}],[{task_id:'task'}],[{data:[{url:'image'}]}],[{data:{}}],
+  [{output:{url:'asset'}}],[{images:['asset']}],[{request_id:'other'}],[{error:{code,task_id:'queued'}}],
+  [{error:{code,requestId:'other'}}],[{error:{code,message:{url:'image'}}}],[{},500],[{},400,''],[{error:{code:code+'.other'}}]])
+  await assert.rejects(submit(...args),/provider_http_/);
+});
+
 test('only explicit portrait restrictions get admission guidance; generic policy errors retain their classification',async t=>{
  let error={code:'InputImageSensitiveContentDetected',message:'The input image contains real people.'};
  t.mock.method(globalThis,'fetch',async()=>new Response(JSON.stringify({error}),{status:400}));
@@ -33,6 +46,10 @@ test('Ark privacy rejection is terminal only for an explicit HTTP 400 without an
   submission:'not_submitted',errorCode:'ark_input_privacy_rejected',
   receipt:{httpStatus:400,providerCode:code,requestId:'original-request'},
  });
+ for(const extra of [{task_id:'queued'},{taskId:'queued'},{output:'result'},{data:{url:'img'}}]){
+  body={...extra,error:{code}};
+  await assert.rejects(driver.submit(request),/provider_http_400/);
+ }
  body={id:'accepted-task',error:{code}};
  await assert.rejects(driver.submit(request),/provider_http_400/);
  status=429;

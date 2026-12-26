@@ -164,6 +164,8 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 ## 渠道服务与宿主链接模块
 
+方舟渠道 0.5.27 的同步图片输出审核失败使用 `failed/accepted` 与 `output_moderation_blocked`。宿主需校验原渠道任务回执，保留结算状态。不得按提交前拒绝处理。
+
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
 
 MiniMax 渠道 0.4.10 将旧任务日志迁移为紧凑状态，保留原请求去重摘要和回执。升级前备份旧日志，按[渠道迁移说明](../channels/minimax-channel/README.md)核对原任务并归档。
