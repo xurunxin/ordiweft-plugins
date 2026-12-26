@@ -7,11 +7,43 @@ import {Channel,ChannelError,canonical} from './channel.mjs';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createHash} from 'node:crypto';
-import {cliProtocol,parseCLIResponse} from './drivers.mjs';
+import {arkDriver,cliProtocol,parseCLIResponse} from './drivers.mjs';
 const actor='a'.repeat(64);
 function request(id){return {jobId:id,actor,model:'seedance',prompt:'fixture',parameters:{},inputs:[],channel:'auto'};}
 function driver(identity){return {identity,supports:()=>true,quote:async()=>({known:true,affordable:true}),submit:async()=>({receipt:{id:'original'}}),observe:async()=>({state:'running'})};}
 async function fixture(t,drivers,limit=1){const root=await fs.mkdtemp(path.join(os.tmpdir(),'ordiweft-channel-'));const c=await Channel.open({root,drivers,cliConcurrency:limit});t.after(()=>c.close());return c;}
+
+test('Ark journals a withheld output once and never replays it or a conflicting receipt after restart',async t=>{
+ const model='doubao-seedream-5-0-flash-260915';
+ let calls=0;
+ const api=arkDriver('fixture',[model],{fetcher:async()=>{
+  const body={error:{code:'OutputImageSensitiveContentDetected',message:'NOT_FOR_STORAGE'}};
+  if(++calls===2)body.task_id='conflict';
+  return new Response(JSON.stringify(body),{status:400,headers:{'x-request-id':'req-'+calls}});
+ }});
+ const c=await fixture(t,{api});
+ const blocked={...request('withheld'),model,inputs:{},channel:'api'};
+ const uncertain={...blocked,jobId:'uncertain'};
+ const recorded=[];
+ const save=c.save.bind(c);
+ c.save=async(...args)=>{const next=await save(...args);recorded.push(next);return next;};
+ for(const r of [blocked,uncertain]){
+  await c.submit(r);await c.observe(r.jobId);
+ }
+ assert.deepEqual(recorded.filter(r=>r.receipt).map(r=>r.state),['failed']);
+ assert.equal(JSON.stringify(recorded).includes('NOT_FOR_STORAGE'),false);
+ await c.close();
+ const restored=await Channel.open({root:c.root,drivers:{api}});t.after(()=>restored.close());
+ for(const r of [blocked,uncertain]){
+  await restored.submit(r);
+  const view=await restored.observe(r.jobId);
+  assert.equal(view.state,r===blocked?'failed':'unknown');
+  assert.equal(view.submission,r===blocked?'accepted':'unknown');
+ }
+ assert.equal(restored.records.get(blocked.jobId).receipt.requestId,'req-1');
+ assert.equal(restored.records.get(blocked.jobId).errorCode,'output_moderation_blocked');
+ assert.equal(calls,2);
+});
 
 test('Ark auto routes a model absent from the bound CLI catalog to API before any CLI effect',async t=>{
  let sameSpace=true,submits=0;
