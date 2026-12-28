@@ -37,6 +37,26 @@ func speech(from, to Mapping, p parameters, m media) error {
 }
 
 func seedream(from, to Mapping, p parameters, m media) error {
+	modern := to.Key == "seedream-5.5"
+	if !modern {
+		if _, has := p["layer_decomposition_options"]; has {
+			return ErrParameters
+		}
+		if _, has := p["text_recognition"]; has {
+			return ErrParameters
+		}
+		if from.Provider == "apimart" {
+			if _, has := p["output_format"]; !has {
+				p["output_format"] = "jpeg"
+			}
+			if _, has := p["background"]; !has && p["layer_decomposition"] != true {
+				p["background"] = "opaque"
+			}
+			if _, has := p["resolution"]; !has {
+				p["resolution"] = "1K"
+			}
+		}
+	}
 	if m.total() != m.image || m.image > 10 || p["layer_decomposition"] == true && m.image != 1 {
 		return ErrInputs
 	}
@@ -103,6 +123,9 @@ func seedream(from, to Mapping, p parameters, m media) error {
 		return p.only("size aspect_ratio width height watermark background output_format optimize_prompt_options")
 	}
 	if to.Provider == "apimart" {
+		if !modern && p["background"] == "transparent" && p["output_format"] == nil {
+			p["output_format"] = "png"
+		}
 		delete(p, "aspect_ratio")
 		delete(p, "size")
 		p["resolution"] = size
@@ -123,7 +146,7 @@ func seedream(from, to Mapping, p parameters, m media) error {
 
 // Match the integer rounding in ark-jimeng-channel/drivers.mjs imageSize.
 func seedreamPixels(size, ratio string) string {
-	pixels := map[string]float64{"1K": 1048576, "1.5K": 2359296, "2K": 4194304}[size]
+	pixels := map[string]float64{"1K": 1048576, "1.5K": 2359296, "2K": 4194304, "3K": 9437184, "4K": 16777216}[size]
 	a, b, _ := strings.Cut(ratio, ":")
 	w, _ := strconv.Atoi(a)
 	h, _ := strconv.Atoi(b)

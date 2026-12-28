@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {acceptsEndpoint,acceptsRequest,acceptsReceipt} from '../dedicated.mjs';
 import {timingSafeEqual} from 'node:crypto';
 import {advertisement,ChannelError} from './contract.mjs';
 import {validGatewayProbe,gatewayQuote,applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
@@ -24,8 +25,12 @@ export async function startServer({channel,token,port=0}){
   try{
    const gateway=req.headers['x-ordiweft-gateway-admission']!==undefined;
    if(gateway&&(req.method!=='POST'||req.url!=='/v1/quotes'))throw new ChannelError('gateway_quote_required');
-   if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,advertisement);return;}
-   if(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==advertisement.profile){send(409,{errorCode:'channel_negotiation_required'});return;}
+   const offer=channel.provider?.advertisement??advertisement;
+   if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,offer);return;}
+   if(!acceptsEndpoint(req,channel.provider)){send(409,{errorCode:'channel_scope_mismatch'});return;}
+   const read=/^\/v1\/(?:tasks|status|completed-video|audio)\/([A-Za-z0-9_-]{1,128})(?:\?refresh=1)?$/.exec(req.url);
+   if(req.method==='GET'&&read&&!acceptsReceipt(req,channel,read[1])){send(409,{errorCode:'channel_connection_changed'});return;}
+   if(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==offer.profile){send(409,{errorCode:'channel_negotiation_required'});return;}
    if(req.method==='GET'&&req.url==='/v1/wan-catalog'){
     if(!channel.drivers.subscription){send(503,{errorCode:'subscription_unconfigured'});return;}
     send(200,await channel.drivers.subscription.checkWanCatalog());return;
@@ -41,14 +46,17 @@ export async function startServer({channel,token,port=0}){
    if(req.method==='POST'&&(req.url==='/v1/tasks'||req.url==='/v1/quotes')){
     const limit=req.url==='/v1/quotes'?64<<10:64<<20;
     let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>limit)throw new ChannelError('request_oversize');chunks.push(chunk);}
-    const request=applyChannelAccount(req,channel,JSON.parse(Buffer.concat(chunks)),'subscription');
+    const payload=JSON.parse(Buffer.concat(chunks));
+    if(!acceptsRequest(channel,payload,req.url!=='/v1/quotes')){send(409,{errorCode:'channel_scope_mismatch'});return;}
+    const request=applyChannelAccount(req,channel,payload,'subscription');
     if(request===null){send(409,{errorCode:req.headers['x-ordiweft-api-connection']===undefined?'subscription_connection_changed':'channel_connection_changed'});return;}
     if(req.headers['x-ordiweft-job']!==request.jobId)throw new ChannelError('original_job_mismatch');
-    if(gateway){
-     if(!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
-     send(200,await gatewayQuote(channel,request));return;
+    if(req.url==='/v1/quotes'){
+     if(gateway&&!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
+     const result=gateway?await gatewayQuote(channel,request):await channel.quote(request);
+     if(channel.provider&&!applyChannelAccount(req,channel,request,'subscription')){send(409,{errorCode:'channel_connection_changed'});return;}
+     send(200,result);return;
     }
-    if(req.url==='/v1/quotes'){send(200,await channel.quote(request));return;}
     await channel.submit(request,original=>send(202,statusView(original)));return;
    }
    const match=/^\/v1\/(tasks|status)\/([A-Za-z0-9_-]{1,128})$/.exec(req.url??'');

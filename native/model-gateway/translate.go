@@ -27,6 +27,10 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 	if from.Key != to.Key || !slices.Contains(mappings, from) || !slices.Contains(mappings, to) {
 		return nil, ErrMapping
 	}
+	if boundTask(params) {
+		return nil, ErrMapping
+	}
+	from, to = parameterSchema(from), parameterSchema(to)
 	var m media
 	for _, v := range inputs {
 		switch v {
@@ -45,7 +49,7 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 	if from.RouteField != "" {
 		delete(p, from.RouteField)
 	}
-	for _, k := range []string{"generate_audio", "audio", "return_last_frame", "watermark", "aigc_watermark", "draft", "regeneration_draft", "web_search", "layer_decomposition", "nsfw_check", "text_recognition"} {
+	for _, k := range []string{"generate_audio", "audio", "return_last_frame", "watermark", "aigc_watermark", "draft", "regeneration_draft", "web_search", "layer_decomposition", "nsfw_check", "text_recognition", "is_instrumental", "lyrics_optimizer", "prompt_optimizer", "disable_prompt_enhanced", "enable_sequential", "prompt_extend", "enable_thinking", "thinking_mode", "official_fallback", "multi_shot", "google_search", "google_image_search"} {
 		if v, has := p[k]; has {
 			if _, ok := v.(bool); !ok {
 				return nil, ErrParameters
@@ -56,14 +60,34 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 	switch from.Key {
 	case "happywan", "happywan-prime":
 		err = happyWan(from, to, p, m)
-	case "seedance-2.5":
+	case "seedance-2.5", "seedance-2.5-flash", "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini":
 		err = seedance(from, to, p, m)
-	case "seedream-5.5":
+	case "seedream-5.5", "seedream-5.0-pro", "seedream-5.0-flash":
 		err = seedream(from, to, p, m)
-	case "MiniMax-H3":
+	case "seedream-4.0", "seedream-4.5", "seedream-5.0-lite", "seedream-5.0-jimeng":
+		err = seedreamClassic(from, to, p, m)
+	case "MiniMax-H3", "MiniMax-H3-Highspeed", "MiniMax-H3-Lite", "MiniMax-H3-Max":
 		err = h3(from, to, p, m)
-	default:
+	case "MiniMax-H3-Image", "MiniMax-H3-Image-Highspeed":
+		err = h3Image(from, to, p, m)
+	case "speech-2.8-hd", "speech-2.8-turbo", "speech-2.6-hd", "speech-2.6-turbo":
 		err = speech(from, to, p, m)
+	case "music-3.0":
+		err = music(from, to, p, m)
+	case "qwen-image-3.0", "qwen-image-3.0-pro":
+		err = qwen(from, to, p, m)
+	case "wan2.7-image", "wan2.7-image-pro":
+		err = wanImage(from, to, p, m)
+	case "wan3.0-video", "wan3.0-video-prime":
+		err = wanVideo(from, to, p, m)
+	case "kling-v3-omni-video":
+		err = klingOmni(from, to, p, m)
+	case "kling-v4", "kling-v4-reference", "kling-4.5-preview":
+		err = klingVideo(from, to, p, m)
+	case "gemini-3-pro-image-preview", "gemini-3.1-flash-image-preview", "gemini-2.5-flash-image-preview", "gemini-nano-banana-2.1", "gemini-3.1-flash-lite-image":
+		err = gemini(to, p, m)
+	default:
+		err = direct(from, to, p, m)
 	}
 	if err != nil {
 		return nil, err
@@ -157,13 +181,13 @@ func videoMode(from, to Mapping, p parameters, m media) (string, error) {
 		switch {
 		case m.image == 2:
 			mode = "first_last_frame"
-		case from.Key == "seedance-2.5":
+		case strings.HasPrefix(from.Key, "seedance-") || strings.HasPrefix(from.Key, "wan3.0-"):
 			mode = "first_frame"
 		case from != to:
 			return "", ErrInputs
 		}
 	}
-	if mode == "" || mode == "auto" || mode == "reference" && m.total() == 0 && from.Provider == "minimax" && strings.HasPrefix(from.Key, "happywan") {
+	if mode == "" || mode == "auto" || mode == "reference" && m.total() == 0 && (from.Provider == "minimax" && strings.HasPrefix(from.Key, "happywan") || from.Provider == "dashscope" && strings.HasPrefix(from.Key, "wan3.0-")) {
 		mode = "text"
 		if m.total() > 0 {
 			mode = "reference"
@@ -202,7 +226,7 @@ func videoMode(from, to Mapping, p parameters, m media) (string, error) {
 		if isFrame(mode) {
 			want = "frames"
 		}
-		if to.Key == "seedance-2.5" || to.Key == "MiniMax-H3" {
+		if strings.HasPrefix(to.Key, "seedance-") || strings.HasPrefix(to.Key, "MiniMax-H3") || strings.HasPrefix(to.Key, "wan3.0-") || to.Key == "kling-v3-omni-video" {
 			switch mode {
 			case "text", "reference", "reference_image":
 				want = ""

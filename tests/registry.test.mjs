@@ -29,6 +29,31 @@ test('portable repository checks without executing packages or requiring credent
  assert.deepEqual(JSON.parse(result.stdout),{status:'checked',packages:JSON.parse(await fs.readFile(path.join(root,'repository.json'),'utf8')).packages.length,execution:'not_run',publication:'not_run'})
 })
 
+test('split providers refuse altered mappings, negotiation grants, routes and unreviewed source',async t=>{
+ const {repo}=await fixture(t)
+ const configPath=path.join(repo,'repository.json'),config=JSON.parse(await fs.readFile(configPath))
+ const key='ordiweft-migrations/jimeng/1.0.0'
+ await fs.writeFile(configPath,JSON.stringify({...config,packages:[key]}))
+ const dir=path.join(repo,'plugins',key,'source'),descriptor=path.join(dir,'release.json')
+ const original=await fs.readFile(descriptor)
+ for(const [change,pattern] of [
+  [m=>{Object.values(m.gatewayMappings)[0].key='wrong-key'},/conversion differs/],
+  [m=>{m.compatibility.channel.capabilities=m.compatibility.channel.capabilities.filter(c=>c.id!=='channel.subscription-grants')},/permissions differ/],
+  [m=>{m.generation.models[0].fields.channel.enum.push('api')},/binding differs/],
+  [m=>{m.compatibility.channel.minimumVersion='2.0.0'},/negotiation differs/],
+ ]){
+  const manifest=JSON.parse(original)
+  change(manifest)
+  await fs.writeFile(descriptor,JSON.stringify(manifest))
+  const result=run(repo,['check'])
+  assert.notEqual(result.status,0)
+  assert.match(result.stderr,pattern)
+ }
+ await fs.writeFile(descriptor,original)
+ await fs.appendFile(path.join(dir,'adapter.mjs'),' ')
+ assert.match(run(repo,['check']).stderr,/inventory differs/)
+})
+
 test('declarative worker recipes cannot supply deployment images or endpoints',async t=>{
  const {repo}=await fixture(t)
  const configPath=path.join(repo,'repository.json'),config=JSON.parse(await fs.readFile(configPath))

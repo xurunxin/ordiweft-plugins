@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
+import {bindJournal,acceptsRequest,accountGrant,ambiguousRefusal} from '../dedicated.mjs';
 import {hash,canonical,ChannelError,terminal,capability,httpsURL,modelID} from './contract.mjs';
 import {subscriptionQuote} from './pricing.mjs';
 import {denialCode} from './moderation.mjs';
@@ -27,7 +28,7 @@ function requestDigest(request,encoded){
 }
 
 export class Channel{
- static async open({root,drivers,subscriptionConcurrency=3}){
+ static async open({root,drivers,subscriptionConcurrency=3,provider}){
   if(!path.isAbsolute(root))throw new ChannelError('state_directory_required');
   await fs.mkdir(root,{recursive:true,mode:0o700});
   if((await fs.lstat(root)).isSymbolicLink()||path.resolve(await fs.realpath(root)).toLowerCase()!==path.resolve(root).toLowerCase())throw new ChannelError('unsafe_state_directory');
@@ -36,16 +37,31 @@ export class Channel{
   try{mutex.exec('BEGIN EXCLUSIVE');}catch{mutex.close();throw new ChannelError('state_directory_in_use');}
   let channel;
   try{
+   const target=await bindJournal(root,provider,'minimax',drivers);
    const db=await openJournal(root);
    channel=new Channel(db,mutex,drivers);
-   channel.subscriptionSettings=await SubscriptionSettings.open(root,subscriptionConcurrency);channel.subscriptionBalances=new SubscriptionBalances(root);
+   channel.provider=target;
+   channel.subscriptionSettings=await SubscriptionSettings.open(root,subscriptionConcurrency,false,target);channel.subscriptionBalances=new SubscriptionBalances(root);
+   for(const record of readRecords(db)){
+    if(target&&(record.provider!==target.id||record.route!==target.route||!record.grant||record.autoApiFallback))throw new ChannelError('channel_journal_mismatch');
+    channel.records.set(record.id,record);
+   }
    expireDrafts(db);
-   for(const record of readRecords(db))channel.records.set(record.id,record);
    for(const record of channel.records.values())if(!terminal(record.state)&&!record.receipt&&record.state!=='unknown')channel.save(record,{state:'unknown',errorCode:'original_intent_without_receipt'});
    return channel;
   }catch(e){if(channel)channel.db.close();mutex.close();throw e;}
  }
  constructor(db,mutex,drivers){this.subscriptionRoute='subscription';this.db=db;this.mutex=mutex;this.drivers=drivers;this.records=new Map();this.preparing=new Set();this.pending=new Map();this.observing=new Map();this.nextObservation=new Map();this.serial=Promise.resolve();}
+ async lockCredential(file){
+  const name=path.resolve(file)+'.writer.sqlite';
+  try{
+   const stat=await fs.lstat(name);
+   if(!stat.isFile()||stat.nlink!==1)throw new ChannelError('unsafe_credential_lock');
+  }catch(error){if(error.code!=='ENOENT')throw error;}
+  const lease=new DatabaseSync(name,{timeout:0});
+  try{lease.exec('BEGIN EXCLUSIVE');}catch{lease.close();throw new ChannelError('credential_in_use');}
+  this.credentialWriter=lease;
+ }
  save(record,change){
   const next={...record,...change,version:2,sequence:(record.sequence??0)+1,previous:record.journalHash??null,observedAt:Date.now()};
   let saved;
@@ -124,6 +140,7 @@ export class Channel{
   return quote.limit!=null&&Math.max(quote.used,local.length)>=quote.limit?'subscription_capacity':null;
  }
  async quote(request,admission){
+  if(!acceptsRequest(this,request,false))throw new ChannelError('invalid_channel');
   const unknown=route=>({supported:true,known:false,route});
   capability(request);let route=request.channel??'auto';
   if(!['auto','api','subscription'].includes(route))throw new ChannelError('invalid_channel');
@@ -173,6 +190,7 @@ export class Channel{
   return this.subscriptionSettings.get().autoApiFallback&&quotaBlock(reason);
  }
  async submit(request,acknowledge){
+  if(!acceptsRequest(this,request))throw new ChannelError('invalid_channel');
   if(this.closing)throw new ChannelError('channel_closing');
   if(!request||!/^[A-Za-z0-9_-]{1,128}$/.test(request.jobId??'')||!/^[a-f0-9]{64}$/.test(request.actor??''))throw new ChannelError('invalid_request');
   const encoded=canonical(request),digest=requestDigest(request,encoded),prior=this.records.get(request.jobId);
@@ -183,7 +201,8 @@ export class Channel{
    return receipt;
   }
   request=JSON.parse(encoded);
-  const record=this.save({id:request.jobId,digest,request},{state:'prepared',createdAt:Date.now(),submission:'not_submitted'});
+  const record=this.save({id:request.jobId,digest,request,...(this.provider?{provider:this.provider.id,
+   implementationVersion:this.provider.advertisement.implementationVersion,grant:accountGrant(this,request),route:this.provider.route}:{})},{state:'prepared',createdAt:Date.now(),submission:'not_submitted'});
   const prepared=this.prepare(request,record).finally(()=>this.preparing.delete(prepared));
   this.preparing.add(prepared);
   acknowledge?.(this.view(record));
@@ -230,6 +249,7 @@ export class Channel{
      designCreditQuote={amount:record.quote.cost,unit:'job'};
     }
    }
+   if(this.provider&&(driver!==this.drivers[route]||record.grant!==accountGrant(this,request)))throw new ChannelError('channel_connection_changed');
    record=this.save(record,{state:'dispatching',route,account:accountFor(driver,request),selectionReason:reason,submission:'unknown',autoApiFallback,...designCreditQuote?{designCreditQuote}:{}});
    const dispatch=this.dispatch(record,request).finally(()=>this.pending.delete(record.id));this.pending.set(record.id,dispatch);
    return this.view(record);
@@ -241,6 +261,9 @@ export class Channel{
    let result=await this.drivers[record.route].submit(request);
    if(result?.submission==='not_submitted'){
     if(!result.receipt)throw new ChannelError('submission_unconfirmed');
+    if(this.provider&&ambiguousRefusal(result.receipt,result.observation)){
+     return this.save(record,{state:'unknown',submission:'unknown',receipt:result.receipt,errorCode:'submission_unconfirmed'});
+    }
     if(result.priorEffect)return this.save(record,{state:'unknown',submission:'unknown',receipt:result.receipt,errorCode:'lyrics_prepared_music_rejected'});
     record=this.save(record,{state:'rejected',submission:'not_submitted',receipt:result.receipt,errorCode:result.errorCode});
     const fallback=record.autoApiFallback&&record.route==='subscription'&&quotaRejection(result.errorCode);
@@ -264,6 +287,14 @@ export class Channel{
   if(!out||!['running','done','failed','unknown'].includes(out.state))throw new ChannelError('observation_invalid');
   if(out.state==='done'){
    const capabilityKind=capability(record.request),kind=['speech','music','voice'].includes(capabilityKind)?'audio':capabilityKind==='transcription'?'transcript':capabilityKind;
+   if(this.provider&&capabilityKind==='voice'){
+    out={...out,media:out.media.map(item=>{
+     const voice=item.voice;
+     if(!voice||voice.account!==record.account||voice.channel!==this.provider.route)throw new ChannelError('voice_scope_incompatible');
+     const compatibleModels=[...new Set(voice.compatibleModels.map(model=>model.replace(/-auto$/,'')))];
+     return {...item,voice:{...voice,provider:this.provider.id,compatibleModels}};
+    })};
+   }
    if(record.route==='subscription'&&record.designCreditQuote){
     out={...out,metadata:{...out.metadata,design_credit_quote:record.designCreditQuote}};
    }
@@ -334,6 +365,8 @@ export class Channel{
   await Promise.allSettled(this.preparing);
   await Promise.allSettled([...this.pending.values(),...this.observing.values()]);
   await this.subscriptionSettings?.serial;
+  await this.credentialKeeper?.renewing;
+  this.credentialWriter?.close();
   this.db.close();
   this.mutex.close();
  }

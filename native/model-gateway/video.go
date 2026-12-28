@@ -97,18 +97,36 @@ func seedance(from, to Mapping, p parameters, m media) error {
 	if err != nil {
 		return err
 	}
-	if m.image > 30 || m.video > 10 || m.audio > 10 || mode == "last_frame" {
+	legacy := strings.HasPrefix(to.Key, "seedance-2.0")
+	flash := strings.HasSuffix(to.Key, "-flash")
+	images, clips, maxDuration := 30, 10, 30
+	if legacy {
+		images, clips, maxDuration = 9, 3, 15
+	} else if flash {
+		images, clips = 10, 5
+	}
+	if m.image > images || m.video > clips || m.audio > clips || mode == "last_frame" || legacy && m.audio > 0 && m.audio == m.total() {
+		return ErrInputs
+	}
+	if legacy && (mode == "edit" || mode == "extend") && to.Route == "api" {
 		return ErrInputs
 	}
 	if !p.alias("size", "ratio") {
 		return ErrParameters
 	}
-	ratio := p.str("ratio", "adaptive")
+	defaultRatio := "adaptive"
+	if legacy && from.Provider == "apimart" && from.Mode == "" {
+		defaultRatio = "16:9"
+	}
+	ratio := p.str("ratio", defaultRatio)
 	if !ratioOK(ratio) || ((isFrame(mode) || mode == "edit" || mode == "extend") && ratio != "adaptive") {
 		return ErrParameters
 	}
+	if legacy {
+		p["ratio"] = ratio
+	}
 	duration, ok := p.integer("duration", 5)
-	if !ok || duration != -1 && (duration < 4 || duration > 30) {
+	if !ok || duration != -1 && (duration < 4 || duration > maxDuration) || legacy && duration == -1 && to.Provider == "apimart" {
 		return ErrParameters
 	}
 	if mode == "edit" {
@@ -118,8 +136,14 @@ func seedance(from, to Mapping, p parameters, m media) error {
 		p["duration"] = -1
 	}
 	resolution := strings.ToLower(p.str("resolution", "720p"))
-	if resolution != "480p" && resolution != "720p" && resolution != "1080p" && (resolution != "4k" || to.Provider != "apimart") {
+	if !seedanceResolution(to, resolution) {
 		return ErrParameters
+	}
+	if to.Key != "seedance-2.5" {
+		p.dropDefault("draft", false)
+		if _, has := p["draft"]; has {
+			return ErrParameters
+		}
 	}
 	if p["draft"] == true {
 		if _, has := p["resolution"]; has {
@@ -152,6 +176,11 @@ func seedance(from, to Mapping, p parameters, m media) error {
 		if seed, ok := p.integer("seed", -1); !ok || seed < -1 || int64(seed) > 4294967295 {
 			return ErrParameters
 		}
+		if legacy {
+			p.dropDefault("watermark", false)
+			p.dropDefault("output_format", "mp4")
+			return p.only("duration generate_audio nsfw_check resolution return_last_frame seed size web_search")
+		}
 		return p.only("duration generate_audio nsfw_check output_format resolution return_last_frame seed size watermark web_search")
 	}
 	if to.Route == "cli" {
@@ -166,6 +195,20 @@ func seedance(from, to Mapping, p parameters, m media) error {
 	return p.only("duration generate_audio resolution ratio watermark draft input_mode")
 }
 
+func seedanceResolution(to Mapping, res string) bool {
+	switch res {
+	case "480p":
+		return !strings.HasPrefix(to.Key, "seedance-2.6")
+	case "720p":
+		return true
+	case "1080p":
+		return to.Key != "seedance-2.0-mini" && to.Key != "seedance-2.5-flash" && (to.Key != "seedance-2.0-fast" || to.Provider == "apimart")
+	case "4k":
+		return to.Key == "seedance-2.5" && to.Provider == "apimart" || to.Key == "seedance-2.0" && to.Provider == "volcengine" || to.Key == "seedance-2.6"
+	}
+	return false
+}
+
 func h3(from, to Mapping, p parameters, m media) error {
 	mode, err := videoMode(from, to, p, m)
 	if err != nil {
@@ -177,6 +220,15 @@ func h3(from, to Mapping, p parameters, m media) error {
 	if to.Provider == "minimax" && (m.video+m.audio > 3 || mode == "last_frame") {
 		return ErrInputs
 	}
+	standard := to.Key == "MiniMax-H3"
+	if !standard && to.Provider == "minimax" {
+		if m.video+m.audio > 0 {
+			return ErrInputs
+		}
+		if mode == "reference" {
+			mode = "reference_image"
+		}
+	}
 	if to.Provider == "apimart" && m.audio > 0 && m.video+m.image == 0 {
 		return ErrInputs
 	}
@@ -184,16 +236,20 @@ func h3(from, to Mapping, p parameters, m media) error {
 		return ErrParameters
 	}
 	resolution := "768P"
-	if from.Provider == "apimart" {
+	if standard && from.Provider == "apimart" {
 		resolution = "2K"
 	}
 	resolution = strings.ToUpper(p.str("resolution", resolution))
-	if resolution != "768P" && resolution != "2K" || resolution != "768P" && p["regeneration_draft"] == true {
+	okRes := resolution == "768P" || standard && resolution == "2K" || !standard && resolution == "480P" || to.Provider == "apimart" && to.Key == "MiniMax-H3-Max" && resolution == "1080P"
+	if !okRes || (!standard || resolution != "768P") && p["regeneration_draft"] == true {
 		return ErrParameters
+	}
+	if !standard {
+		p.dropDefault("regeneration_draft", false)
 	}
 	p["resolution"] = resolution
 	duration, ok := p.integer("duration", 5)
-	if !ok || duration < 4 || duration > 15 {
+	if !ok || duration < 4 || duration > 15 || to.Key == "MiniMax-H3-Max" && duration < 5 {
 		return ErrParameters
 	}
 	if !p.alias("aspect_ratio", "ratio") || !p.alias("reference_ratio", "ratio") {
@@ -208,6 +264,12 @@ func h3(from, to Mapping, p parameters, m media) error {
 		return ErrParameters
 	}
 	if to.Provider == "apimart" {
+		if resolution == "1080P" {
+			if p["aigc_watermark"] == true {
+				return ErrParameters
+			}
+			p.dropDefault("aigc_watermark", false)
+		}
 		p["aspect_ratio"] = ratio
 		delete(p, "ratio")
 		p.alias("aigc_watermark", "watermark")
@@ -230,8 +292,20 @@ func h3(from, to Mapping, p parameters, m media) error {
 		p["reference_ratio"] = ratio
 	}
 	p["input_mode"] = mode
-	if resolution == "2K" {
+	if resolution == "2K" || to.Route == "subscription" {
 		p.dropDefault("regeneration_draft", false)
 	}
-	return p.only("input_mode resolution ratio reference_ratio duration aigc_watermark regeneration_draft")
+	fields := "input_mode resolution ratio reference_ratio duration aigc_watermark"
+	if standard {
+		fields += " regeneration_draft"
+	}
+	if to.Key == "MiniMax-H3-Max" {
+		switch p.str("prompt_expansion_mode", "balanced") {
+		case "disabled", "balanced", "quality":
+		default:
+			return ErrParameters
+		}
+		fields += " prompt_expansion_mode"
+	}
+	return p.only(fields)
 }

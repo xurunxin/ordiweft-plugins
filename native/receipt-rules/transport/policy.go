@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Tasks grants only the original package and provider pair the historical
+// Tasks grants only the reviewed package and provider pairs the historical
 // DNS exceptions, signed URL renewal and minimum operation deadlines.
 type Tasks struct {
 	SystemDNSHosts               []string
@@ -17,9 +17,16 @@ type Tasks struct {
 
 func TaskPolicy(packageID, provider, capability string, recovery bool) Tasks {
 	switch {
-	case packageID == "ordiweft-migrations/volcengine" && provider == "volcengine":
+	case packageID == "ordiweft-migrations/volcengine" && provider == "volcengine",
+		packageID == "ordiweft-migrations/jimeng" && provider == "jimeng":
 		return Tasks{SystemDNSHosts: []string{"v5-octo-download.jianying.com", "v11-octo-download.jianying.com"}, taskDeadline: true}
-	case packageID == "ordiweft-migrations/minimax" && provider == "minimax":
+	case packageID == "ordiweft-migrations/volcengine-ark" && provider == "volcengine-ark":
+		return Tasks{taskDeadline: true}
+	case packageID == "ordiweft-migrations/minimax-api" && provider == "minimax-api":
+		video := capability == "video.generate"
+		return Tasks{RenewReferences: video && !recovery, taskDeadline: video, statusDeadline: video}
+	case packageID == "ordiweft-migrations/minimax" && provider == "minimax",
+		packageID == "ordiweft-migrations/minimax-design" && provider == "minimax-design":
 		video := capability == "video.generate"
 		return Tasks{SystemDNSHosts: []string{"cdn.hailuoai.com"}, RenewReferences: video && !recovery, taskDeadline: video, statusDeadline: video}
 	}
@@ -59,13 +66,43 @@ func (s CredentialSlot) Allows(capability string, found bool) bool {
 	return s.capability == "" || found && (capability == s.capability) != s.exclude
 }
 
+// DedicatedRoute is the immutable transport selected by a split plugin.
+// It does not confer the legacy provider's grants or task history.
+func DedicatedRoute(provider string) string {
+	switch provider {
+	case "jimeng":
+		return "cli"
+	case "minimax-design":
+		return "subscription"
+	case "volcengine-ark", "minimax-api":
+		return "api"
+	}
+	return ""
+}
+
 func ChannelPolicy(provider string) (Channel, bool) {
 	switch provider {
+	case "jimeng":
+		return Channel{Currency: "JIMENG_CREDIT", RouteField: "channel", SubscriptionRoute: "cli", ImageReview: true}, true
+	case "volcengine-ark":
+		return Channel{RouteField: "channel", ImageReview: true, Slots: []CredentialSlot{{Purpose: ReviewPurpose}}}, true
+	case "minimax-design":
+		return Channel{Currency: "MINIMAX_CREDIT", RouteField: "access", SubscriptionRoute: "subscription", VerifyBalance: true}, true
+	case "minimax-api":
+		return Channel{RouteField: "access", Slots: miniMaxSlots()}, true
+	}
+	return legacyChannelPolicy(provider)
+}
+func miniMaxSlots() []CredentialSlot {
+	return []CredentialSlot{
+		{Purpose: "minimax-image-audio", capability: "video.generate", exclude: true},
+		{Purpose: "minimax-video", capability: "video.generate"},
+	}
+}
+func legacyChannelPolicy(provider string) (Channel, bool) {
+	switch provider {
 	case "minimax":
-		return Channel{Currency: "MINIMAX_CREDIT", RouteField: "access", SubscriptionRoute: "subscription", VerifyBalance: true, Slots: []CredentialSlot{
-			{Purpose: "minimax-image-audio", capability: "video.generate", exclude: true},
-			{Purpose: "minimax-video", capability: "video.generate"},
-		}}, true
+		return Channel{Currency: "MINIMAX_CREDIT", RouteField: "access", SubscriptionRoute: "subscription", VerifyBalance: true, Slots: miniMaxSlots()}, true
 	case "volcengine":
 		return Channel{Currency: "JIMENG_CREDIT", RouteField: "channel", SubscriptionRoute: "cli", ImageReview: true, Slots: []CredentialSlot{{Purpose: ReviewPurpose}}}, true
 	}
@@ -80,10 +117,10 @@ type Review struct {
 // ReferenceReview never requests a second submission. It selects the
 // pre-existing review ledger for the admitted channel and capability.
 func ReferenceReview(provider, capability string, parameters map[string]any, namedSubscription bool, purpose string) (Review, bool) {
-	if provider != ReviewProvider || capability != "video.generate" || parameters["channel"] == "cli" || namedSubscription {
+	if !ArkReview(provider) || capability != "video.generate" || parameters["channel"] == "cli" || namedSubscription {
 		return Review{}, false
 	}
-	return Review{Optional: parameters["channel"] != "api" && purpose != ReviewPurpose, Message: "方舟参考图片的审核已到期或暂时无法确认。请从上游图片右键执行方舟素材入库与审核。"}, true
+	return Review{Optional: provider == ReviewProvider && parameters["channel"] != "api" && purpose != ReviewPurpose, Message: "方舟参考图片的审核已到期或暂时无法确认。请从上游图片右键执行方舟素材入库与审核。"}, true
 }
 
 // PaidLimit binds a historical grant to an exact model, endpoint and

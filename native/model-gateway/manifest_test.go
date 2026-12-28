@@ -14,12 +14,18 @@ func TestPinnedManifests(t *testing.T) {
 	if _, err := os.Stat(root); os.IsNotExist(err) {
 		t.Skip("plugin source tree not present")
 	}
-	type field struct{ Enum []any }
+	type field struct {
+		Enum           []any
+		Default        any
+		VisibleWhen    map[string]any
+		VisibleWhenAny []map[string]any
+	}
 	type model struct {
 		ID, Capability string
 		Fields         map[string]field
 	}
 	cache := map[string]map[string]model{}
+	specs := map[Mapping]model{}
 	for _, route := range Catalog() {
 		path := filepath.Join(root, route.Provider, route.Version, "source", "release.json")
 		if _, ok := cache[path]; !ok {
@@ -49,27 +55,47 @@ func TestPinnedManifests(t *testing.T) {
 		if !ok || spec.Capability != route.Capability {
 			t.Fatalf("missing capability or model: %+v", route)
 		}
-		p, err := Translate(route, route, nil, modeInputs(route.Mode))
-		if err != nil {
-			t.Fatalf("%+v: %v", route, err)
-		}
-		for k, v := range p {
-			f, present := spec.Fields[k]
-			if !present {
-				t.Fatalf("%+v doesn't declare %s", route, k)
+		specs[route] = spec
+	}
+	for _, source := range Catalog() {
+		defaults := map[string]any{}
+		for name, f := range specs[source].Fields {
+			if f.Default != nil && f.VisibleWhen == nil && f.VisibleWhenAny == nil {
+				defaults[name] = f.Default
 			}
-			if len(f.Enum) > 0 {
-				allowed := false
-				for _, item := range f.Enum {
-					a, _ := json.Marshal(v)
-					b, _ := json.Marshal(item)
-					if string(a) == string(b) {
-						allowed = true
-						break
+		}
+		for _, route := range Catalog() {
+			if source.Key != route.Key {
+				continue
+			}
+			spec := specs[route]
+			for _, input := range []map[string]any{nil, defaults} {
+				p, err := Translate(source, route, input, modeInputs(source))
+				if err != nil {
+					if source == route && input == nil {
+						t.Fatalf("%+v: %v", route, err)
 					}
+					continue
 				}
-				if !allowed {
-					t.Fatalf("%+v doesn't accept %s=%v", route, k, v)
+				for k, v := range p {
+					f, present := spec.Fields[k]
+					if !present {
+						t.Fatalf("%+v doesn't declare %s from %+v", route, k, source)
+					}
+					if len(f.Enum) > 0 {
+						allowed := false
+						for _, item := range f.Enum {
+							a, _ := json.Marshal(v)
+							b, _ := json.Marshal(item)
+							if string(a) == string(b) {
+								allowed = true
+								break
+							}
+						}
+						if !allowed {
+							t.Fatalf("%+v doesn't accept %s=%v from %+v", route, k, v, source)
+						}
+					}
 				}
 			}
 		}

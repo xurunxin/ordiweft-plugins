@@ -297,9 +297,14 @@ export function parseCLIResponse(out){
  catch{throw new ChannelError(out.timedOut?'cli_command_timeout':'cli_response_unknown');}
 }
 
-export function openCLI({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
+export function openCLI({executable,digest,runtimeDigests={},teamId='0',stateRoot,isolatedProfile}){
  if(!path.isAbsolute(executable)||!/^[a-f0-9]{64}$/.test(digest)||!/^[0-9]+$/.test(teamId))throw new ChannelError('invalid_cli_binding');
  const env={};for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'])if(process.env[key])env[key]=process.env[key];env.METRICS_LOG_LEVEL='none';
+ if(isolatedProfile){
+  const {home,roaming,local,tmp}=isolatedProfile;
+  Object.assign(env,{HOME:home,USERPROFILE:home,APPDATA:roaming,LOCALAPPDATA:local,TEMP:tmp,TMP:tmp,TMPDIR:tmp,
+   XDG_CONFIG_HOME:roaming,XDG_DATA_HOME:local});
+ }
  async function command(args,options={}){
   const {timeoutMS,withTeam=true,signal}=options;
   await verifyCLIInstallation(executable,digest,runtimeDigests);

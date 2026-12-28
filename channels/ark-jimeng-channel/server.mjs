@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {acceptsEndpoint,acceptsRequest,acceptsReceipt} from '../dedicated.mjs';
 import {timingSafeEqual} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {ChannelError} from './channel.mjs';
@@ -13,9 +14,13 @@ export async function startServer({channel,token,port=0}){
   try{
    const gateway=req.headers['x-ordiweft-gateway-admission']!==undefined;
    if(gateway&&(req.method!=='POST'||req.url!=='/v1/quotes'))throw new ChannelError('gateway_quote_required');
-   if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,channelAdvertisement);return;}
+   const advertisement=channel.provider?.advertisement??channelAdvertisement;
+   if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,advertisement);return;}
+   if(!acceptsEndpoint(req,channel.provider)){send(409,{errorCode:'channel_scope_mismatch'});return;}
+   const read=/^\/v1\/(?:tasks|status|completed-video|audio)\/([A-Za-z0-9_-]{1,128})(?:\?refresh=1)?$/.exec(req.url);
+   if(req.method==='GET'&&read&&!acceptsReceipt(req,channel,read[1])){send(409,{errorCode:'channel_connection_changed'});return;}
    const negotiated=req.url?.startsWith('/v1/');
-   if(negotiated&&(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==channelAdvertisement.profile)){send(409,{errorCode:'channel_negotiation_required'});return;}
+   if(negotiated&&(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==advertisement.profile)){send(409,{errorCode:'channel_negotiation_required'});return;}
    if(req.url==='/v1/subscription-login'&&(req.method==='GET'||req.method==='POST')){
     if(!channel.subscriptionLogin){send(409,{errorCode:'subscription_login_unavailable'});return;}
     if(req.method==='GET'){send(200,await channel.subscriptionLogin.status());return;}
@@ -97,18 +102,20 @@ export async function startServer({channel,token,port=0}){
    if(req.method==='POST'&&(req.url==='/v1/tasks'||req.url==='/tasks'||req.url==='/v1/quotes')){
     let bytes=0;const chunks=[];for await(const chunk of req){bytes+=chunk.length;if(bytes>64<<20)throw new ChannelError('request_oversize');chunks.push(chunk);}
     const payload=JSON.parse(Buffer.concat(chunks).toString('utf8'));
-    if(payload?.model===seedAudioModel&&(req.headers['x-ordiweft-api-connection']!==undefined||
+    if(!acceptsRequest(channel,payload,req.url!=='/v1/quotes')){send(409,{errorCode:'channel_scope_mismatch'});return;}
+    if(!channel.provider&&payload?.model===seedAudioModel&&(req.headers['x-ordiweft-api-connection']!==undefined||
        req.headers['x-ordiweft-subscription-connection']!==undefined)){
      send(409,{errorCode:'seed_audio_channel_connection_unsupported'});return;
     }
     const request=applyChannelAccount(req,channel,payload,'cli');
     if(request===null){send(409,{errorCode:req.headers['x-ordiweft-api-connection']===undefined?'subscription_connection_changed':'channel_connection_changed'});return;}
     if(req.headers['x-ordiweft-job']!==request.jobId)throw new ChannelError('original_job_mismatch');
-    if(gateway){
-     if(!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
-     send(200,await gatewayQuote(channel,request));return;
+    if(req.url==='/v1/quotes'){
+     if(gateway&&!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
+     const result=gateway?await gatewayQuote(channel,request):await channel.quote(request);
+     if(channel.provider&&!applyChannelAccount(req,channel,request,'cli')){send(409,{errorCode:'channel_connection_changed'});return;}
+     send(200,result);return;
     }
-    if(req.url==='/v1/quotes'){send(200,await channel.quote(request));return;}
     if(!negotiated&&!channel.records.has(request.jobId)){send(409,{errorCode:'channel_negotiation_required'});return;}
     await channel.submit(request,record=>send(202,record));return;
    }
@@ -121,7 +128,10 @@ export async function startServer({channel,token,port=0}){
     send(200,proof);return;
    }
    const match=/^(?:\/v1)?\/tasks\/([A-Za-z0-9_-]{1,128})$/.exec(req.url??'');
-   if(req.method==='GET'&&match){send(200,await channel.readTask(match[1]));return;}
+   if(req.method==='GET'&&match){
+    if(channel.provider&&req.headers['x-ordiweft-job']!==match[1])throw new ChannelError('original_job_mismatch');
+    send(200,await channel.readTask(match[1]));return;
+   }
    const audio=/^\/v1\/audio\/([A-Za-z0-9_-]{1,128})$/.exec(req.url??'');
    if(req.method==='GET'&&audio){
     if(req.headers['x-ordiweft-job']!==audio[1])throw new ChannelError('not_found');

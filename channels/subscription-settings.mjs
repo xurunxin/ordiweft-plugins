@@ -143,19 +143,34 @@ export class SubscriptionBalances {
 
 function validate(v){if(!v||v.version!==1||!Number.isSafeInteger(v.revision)||v.revision<1||!validConcurrency(v.concurrency)||v.apiConcurrency!==undefined&&!validConcurrency(v.apiConcurrency)||v.autoApiFallback!==undefined&&typeof v.autoApiFallback!=='boolean'||v.released!==undefined&&(!Array.isArray(v.released)||v.released.length>1024||v.released.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(id))))throw Error('invalid_subscription_settings');return v;}
 export class SubscriptionSettings {
- static async open(root,concurrency=3,autoApiFallback=false){
+ static async open(root,concurrency=3,autoApiFallback=false,provider){
   const file=path.join(root,'subscription-settings.json');let value;
   try{if(!(await fs.lstat(file)).isFile()||(await fs.lstat(file)).isSymbolicLink())throw Error('unsafe_subscription_settings');value=validate(JSON.parse(await fs.readFile(file,'utf8')));}catch(e){if(e.code!=='ENOENT')throw e;value=validate({version:1,revision:1,concurrency});}
-  return new SubscriptionSettings(file,{...value,apiConcurrency:value.apiConcurrency??defaultApiConcurrency,autoApiFallback:value.autoApiFallback??autoApiFallback});
+  if(provider&&value.autoApiFallback)throw Error('invalid_subscription_settings');
+  const settings=new SubscriptionSettings(file,{...value,apiConcurrency:value.apiConcurrency??defaultApiConcurrency,autoApiFallback:value.autoApiFallback??autoApiFallback});
+  settings.provider=provider;
+  return settings;
  }
  constructor(file,value){this.file=file;this.value=value;this.serial=Promise.resolve();}
- get(){const {released,...value}=this.value;return {...value};}
+ get(){
+  const {released,...value}=this.value;
+  if(this.provider){
+   delete value.autoApiFallback;
+   if(this.provider.route==='api')delete value.concurrency;
+   else delete value.apiConcurrency;
+  }
+  return value;
+ }
  released(id){return this.value.released?.includes(id)??false;}
  async update(input,releaseID){
   const previous=this.serial;let release;this.serial=new Promise(resolve=>{release=resolve;});await previous;
   try{
    if(!input||Object.keys(input).some(key=>!['revision','concurrency','apiConcurrency','autoApiFallback'].includes(key))||input.revision!==this.value.revision)throw Error('subscription_settings_conflict');
-   if(!releaseID&&!Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
+   if(this.provider&&Object.hasOwn(input,'autoApiFallback'))throw Error('invalid_subscription_settings');
+   if(this.provider&&this.provider.route!=='api'&&Object.hasOwn(input,'apiConcurrency'))throw Error('invalid_subscription_settings');
+   if(this.provider?.route==='api'){
+    if(!Object.hasOwn(input,'apiConcurrency')||Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
+   }else if(!releaseID&&!Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
    if(Object.hasOwn(input,'apiConcurrency')&&!validConcurrency(input.apiConcurrency))throw Error('invalid_subscription_settings');
    if(Object.hasOwn(input,'autoApiFallback')&&typeof input.autoApiFallback!=='boolean')throw Error('invalid_subscription_settings');
    const value=validate({...this.value,revision:this.value.revision+1,concurrency:input.concurrency??this.value.concurrency,apiConcurrency:input.apiConcurrency??this.value.apiConcurrency,autoApiFallback:input.autoApiFallback??this.value.autoApiFallback});

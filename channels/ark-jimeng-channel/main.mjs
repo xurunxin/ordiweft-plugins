@@ -19,6 +19,8 @@ const speechKey=process.env.VOLCENGINE_SPEECH_API_KEY?.trim();
 const seedAudioEnabled=config.seedAudio?.enabled===true;
 const drivers={api:arkDriver(key,config.models),audio:seedAudioDriver(speechKey,seedAudioEnabled)};
 const channel=await Channel.open({root:config.stateRoot,drivers,cliConcurrency:config.cliConcurrency??3});
+if(config.compatibilityOnly!==undefined&&typeof config.compatibilityOnly!=='boolean')throw Error('invalid_compatibility_mode');
+channel.compatibilityOnly=config.compatibilityOnly===true;
 const recoverCLI=config.cli?.recoverAccountAfterStartup===true;
 let cliReady=false,closing=false,cliTimer,cliAttempt;
 async function connectCLI(force=false){

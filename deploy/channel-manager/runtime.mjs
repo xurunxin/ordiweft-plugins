@@ -39,8 +39,15 @@ export function configuration(config, controlToken) {
     files.add(key);
     return normalized;
   };
-  for (const item of config.templates) {
-    requireSafe(objectWith(item, ['name', 'mode', 'channel', 'port', 'bearerFile', 'options', 'concurrency']) &&
+  for (const raw of config.templates) {
+    const item = { ...raw };
+    if (item.provider !== undefined) {
+      requireSafe(item.channel === undefined && ['jimeng', 'minimax-design'].includes(item.provider));
+      item.channel = item.provider === 'jimeng' ? 'jimeng' : 'minimax';
+    }
+    requireSafe(item.compatibilityOnly === undefined || typeof item.compatibilityOnly === 'boolean' &&
+      item.mode === 'managed' && !item.provider);
+    requireSafe(objectWith(item, ['name', 'mode', 'provider', 'channel', 'port', 'bearerFile', 'options', 'concurrency', 'compatibilityOnly']) &&
       identifier(item.name) && !templates.has(item.name) && ['managed', 'external'].includes(item.mode) &&
       ['jimeng', 'minimax'].includes(item.channel) && port(item.port) && !ports.has(item.port));
     ports.add(item.port);
@@ -67,7 +74,7 @@ export function configuration(config, controlToken) {
     }
     // Never repoint a journal to another endpoint, runtime type or account
     // configuration during recovery. Credential contents may rotate in place.
-    const binding = hash(JSON.stringify([item.name, item.mode, item.channel, item.port,
+    const binding = hash(JSON.stringify([item.name, item.mode, item.provider ? 'dedicated:' + item.provider : item.channel, item.port,
       item.bearerFile, options?.userID, options?.groupID, options?.tokenFile, options?.teamId]));
     templates.set(item.name, { ...item, token, concurrency, binding, origin: 'http://127.0.0.1:' + item.port });
   }
@@ -102,8 +109,10 @@ function readChannel(template, route, profile) {
 export async function probe(template) {
   const ad = await readChannel(template, '/v1/capabilities');
   const family = template.channel === 'jimeng' ? 'channel.cli-video-parameters' : 'channel.minimax-subscription';
+  const expected = template.provider ? ['channel.provider-' + template.provider] : [];
   if (ad?.version !== 1 || !digest(ad.profile) || !Array.isArray(ad.capabilities) ||
-      ![family, 'channel.subscription-connection', 'channel.subscription-settings'].every(id =>
+      ad.capabilities.some(c => c?.id?.startsWith('channel.provider-') && !expected.includes(c.id)) ||
+      ![...expected, family, 'channel.subscription-connection', 'channel.subscription-settings'].every(id =>
         ad.capabilities.some(c => c?.id === id && c.version === 1))) throw Error('incompatible_channel');
   const value = await readChannel(template, '/v1/settings', ad.profile);
   if (value?.version !== 1 || !Array.isArray(value.slots) ||
@@ -146,13 +155,14 @@ export async function launch(stateRoot, id, template) {
   }
   const disconnect = () => { if (child.connected) child.disconnect(); };
   try {
-    const { channel, token, port, concurrency } = template;
+    const { channel, provider, token, port, concurrency } = template;
     const options = { ...template.options };
     if (channel === 'minimax') {
       if (options.tokenFile) privatePath(options.tokenFile, false);
       else options.tokenFile = path.join(dir, 'subscription.token');
     }
-    await command('open', { options: { root, channel, token, options, port, concurrency } });
+    await command('open', { options: { root, channel, provider, token, options, port, concurrency,
+      compatibilityOnly: template.compatibilityOnly } });
   } catch (e) { disconnect(); throw e; }
   return {
     get dead() { return dead; },

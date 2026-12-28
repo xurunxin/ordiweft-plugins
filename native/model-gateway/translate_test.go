@@ -15,8 +15,16 @@ func route(provider, model, kind string) Mapping {
 	}
 	panic("missing mapping: " + provider + "/" + model + "/" + kind)
 }
-func modeInputs(mode string) []string {
-	switch mode {
+func modeInputs(m Mapping) []string {
+	switch m.Key {
+	case "asr-1.0", "music-cover":
+		return []string{"audio"}
+	case "kling-avatar":
+		return []string{"image", "audio"}
+	case "kling-v4-reference":
+		return []string{"image"}
+	}
+	switch m.Mode {
 	case "frames":
 		return []string{"image", "image"}
 	case "reference":
@@ -36,7 +44,7 @@ func TestCatalog(t *testing.T) {
 			t.Fatalf("bad mapping: %+v", m)
 		}
 		seen[id] = true
-		p, err := Translate(m, m, nil, modeInputs(m.Mode))
+		p, err := Translate(m, m, nil, modeInputs(m))
 		if err != nil || m.RouteField != "" && p[m.RouteField] != m.Route {
 			t.Fatalf("%+v: %v %v", m, p, err)
 		}

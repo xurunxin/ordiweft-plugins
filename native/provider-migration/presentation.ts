@@ -8,6 +8,10 @@ export const providerRateUnits:Readonly<Record<string,string>>={
  seedream_low_image:'张低分辨率图',seedream_high_image:'张高分辨率图',
 }
 export const requiresLiveQuote=(unit?:string)=>unit==='MINIMAX_CREDIT'||unit==='JIMENG_CREDIT'
+// These declarations share the published reference syntax and limits only.
+// Never use a reference profile to decide where to send a task or receipt.
+const splitReviewChannels:ReadonlyMap<string,string>=new Map([['jimeng','cli'],['volcengine-ark','api']])
+export const referenceProfileProvider=(provider:string)=>splitReviewChannels.has(provider)?'volcengine':provider
 export const usesManualInputMode=(provider:string)=>provider==='apimart'
 export function pairedFramePolicy(provider:string,model?:string){
  if(provider==='apimart'&&(model==='gemini-omni-1.2-flash-frames'||model==='gemini-omni-1.2-flash-ext-frames')){
@@ -33,7 +37,7 @@ export function checkReferenceOutput(provider:string,parameters:Record<string,un
  if(provider==='gpt-image'&&['svg','gif'].includes(String(parameters.output_format))&&count)throw new Error('SVG 和动画 GIF 仅支持无参考图生成，请移除参考图或更换输出格式')
 }
 export function referenceFormatter(provider:string,model:string,capability:string,referenceSyntax?:string):((kind:string,n:string)=>string)|undefined{
- if(referenceSyntax||provider==='volcengine'){
+ if(referenceSyntax||referenceProfileProvider(provider)==='volcengine'){
   const prefix=(referenceSyntax?referenceSyntax==='cn-at-numbered':capability==='video.generate'&&/seedance-2[.-]5/.test(model))?'@':''
   const imageLabel=referenceSyntax==='cn-short-numbered'?'图':'图片'
   const labels:Record<string,string>={Image:imageLabel,Video:'视频',Audio:'音频'}
@@ -54,9 +58,11 @@ export function imageReviewRoutes(input:{
  const {provider,name,modelId,capability,wallet,model,channel='auto'}=input
  if(capability!=='video.generate'||!/seedance/i.test(modelId))return []
  if(wallet)return [{route:provider,label:(name??provider)+' 素材审核',resolved:true}]
- if(provider!=='volcengine'||!model||model.enabled===false||model.capability!==capability)return []
- const candidates=channel==='auto'?['api','cli']:channel==='api'||channel==='cli'?[channel]:[]
- return candidates.map(route=>({route,label:route==='api'?'方舟素材入库与审核':'即梦素材准备',resolved:channel!=='auto'}))
+ if(referenceProfileProvider(provider)!=='volcengine'||!model||model.enabled===false||model.capability!==capability)return []
+ const fixed=splitReviewChannels.get(provider)
+ const candidates=fixed?channel==='auto'||channel===fixed?[fixed]:[]:
+   channel==='auto'?['api','cli']:channel==='api'||channel==='cli'?[channel]:[]
+ return candidates.map(route=>({route,label:route==='api'?'方舟素材入库与审核':'即梦素材准备',resolved:!!fixed||channel!=='auto'}))
 }
 export function workflowProgressLabel(progress:{stage:string;queuePosition?:number;ahead?:number;nodeLabel?:string},steps?:{value:number;max:number}){
  if(progress.stage==='queued')return 'ComfyUI 排队第 '+(progress.queuePosition??'—')+' 位 · 前方 '+(progress.ahead??0)+' 个任务'

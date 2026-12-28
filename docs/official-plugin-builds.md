@@ -166,6 +166,37 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 ## 渠道服务与宿主链接模块
 
+### 模型网关的四个独立插件
+
+四个新包均为 `ordiweft-migrations` 命名空间下的 1.0.0。每个包各自安装、核对权限并绑定同名渠道服务。旧包 `volcengine/2.2.11`、`minimax/2.2.10` 与旧回执保留原始字节。原账号及任务范围见[完整迁移矩阵](../native/model-gateway/MIGRATION.md)。
+
+| 包名和 provider ID | 固定参数 | 账号与权限 | 可调度模型 | 原任务续作 |
+| --- | --- | --- | ---: | ---: |
+| [jimeng](../plugins/ordiweft-migrations/jimeng/1.0.0/source) | `channel=cli` | 即梦订阅 | 16 | 2 |
+| [volcengine-ark](../plugins/ordiweft-migrations/volcengine-ark/1.0.0/source) | `channel=api` | 方舟 `ark-api` | 13 | 1 |
+| [minimax-design](../plugins/ordiweft-migrations/minimax-design/1.0.0/source) | `access=subscription` | MiniMax Design 订阅 | 24 | 0 |
+| [minimax-api](../plugins/ordiweft-migrations/minimax-api/1.0.0/source) | `access=api` | 视频用 `minimax-video`，其余用 `minimax-image-audio` | 13 | 1 |
+
+插件仅声明 `CHANNEL_URL`、`CHANNEL_TOKEN`。宿主按选定账号注入对应的订阅或 API 连接授权，校验 `channel.provider-<id>`、`channel.gateway-admission` 和该渠道的授权能力。报价、提交、查询和取件均限原渠道。任务体的 `channel` 为固定值，MiniMax 的音频声道参数位于 `parameters.channel`。在缺少授权、身份不匹配、拒绝、断线或回执不确定时，插件结束当前调用。未知结果只查询原回执。续作不声明 `gatewayMappings`，必须沿用原任务身份。
+
+**离线复核 1.0.0**。使用 PowerShell 7、Node 24.20.0 和与新协议配套的受信宿主工具。在仓库外新建复核目录，勿将结果写回历史版本。
+
+```powershell
+$review = Join-Path ([IO.Path]::GetTempPath()) ("ordiweft-check-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $review | Out-Null
+$env:GOWORK = 'off'
+$env:GOPROXY = 'off'
+rtk proxy go -C native/model-gateway run ./cmd/declarations > "$review/declarations.json"
+rtk proxy node scripts/split-channels.mjs "$review/declarations.json" "$review/preview"
+rtk proxy node scripts/registry.mjs check
+rtk proxy node --test tests/dedicated-channels.test.mjs tests/registry.test.mjs
+rtk proxy node scripts/registry.mjs build $env:ORDIWEFT_PLUGIN_CLI $env:ORDIWEFT_PLUGIN_CLI_SHA256 "$review/packed"
+```
+
+先核对 `ORDIWEFT_PLUGIN_CLI` 绝对路径及独立确认的 SHA-256，再执行需要该工具的测试和打包。生成脚本读取配方锁定的旧版源码与审核后的声明，拒绝覆盖已有输出。配方记录转换脚本和规范化映射的摘要。将预览与四个 1.0.0 目录逐文件比较。变更已发布的内容时使用新版本和独立配方。
+
+只有独立测试会运行适配器并通过合成标准输入输出帧验证原始回执。目录检查和打包仅校验预建文件。检查 `build-proof.json` 及各 ZIP 摘要，保留未签名结果供审核。签名、启用、部署和真实账号验收须另行办理。
+
 托管与外接服务见[订阅渠道实例管理](channel-manager.md)。模型网关使用 [native/model-gateway](../native/model-gateway/README.md) 中已核对的版本和映射。插件声明模型、输入模式、参数与渠道，宿主根据已启用的模型、账户授权、预算和管理员策略筛选。新增映射时核对原始发行清单，执行 `rtk proxy go test -C native/model-gateway -mod=readonly -count=1 ./...` 和 `rtk proxy node scripts/registry.mjs check`。更新宿主配对的模块与锁文件，保留旧包及原任务回执。
 
 `ark-jimeng-channel` 0.5.28 与 `minimax-channel` 0.4.15 新增 `channel.gateway-admission@1`。调用方先协商渠道能力和 profile，再对 `POST /v1/quotes` 发送 `X-Ordiweft-Gateway-Admission: 1`，指定账户、模型与具体渠道。该请求只做报价和可用性检查。普通报价维持原协议，任务提交接口拒绝携带此请求头。

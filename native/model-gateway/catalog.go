@@ -18,13 +18,19 @@ type Mapping struct {
 	Mode       string `json:"mode,omitempty"`
 }
 
-var mappings = buildCatalog()
+var mappings, initialMappings = buildCatalog()
+
+// Established identifies only exact mappings shipped before split channels.
+func Established(m Mapping) bool {
+	m.Label = ""
+	return initialMappings[m]
+}
 
 // Catalog returns a private copy. Inclusion does not imply installation,
 // enablement, authorization or a currently usable account.
 func Catalog() []Mapping { return slices.Clone(mappings) }
 
-func buildCatalog() []Mapping {
+func buildCatalog() ([]Mapping, map[Mapping]bool) {
 	var out []Mapping
 	versions := map[string]string{"volcengine": "2.2.11", "minimax": "2.2.10", "apimart": "1.5.1", "dashscope": "1.4.0"}
 	fields := map[string]string{"volcengine": "channel", "minimax": "access"}
@@ -67,5 +73,20 @@ func buildCatalog() []Mapping {
 		mini("speech-"+v+"-hd", "MiniMax Speech "+v+" HD", "speech.generate")
 		mini("speech-"+v+"-turbo", "MiniMax Speech "+v+" Turbo", "speech.generate")
 	}
-	return out
+	initial := make(map[Mapping]bool, len(out))
+	for _, m := range out {
+		m.Label = ""
+		initial[m] = true
+	}
+	addSecondBatch(add, mini)
+	// Preserve legacy ordering for pricing and history. Multiple public aliases
+	// can point to one physical target; never duplicate the target or its quota.
+	seen := map[Mapping]bool{}
+	for _, old := range out {
+		if target, ok := physicalMapping(old); ok && !seen[target] {
+			out = append(out, target)
+			seen[target] = true
+		}
+	}
+	return out, initial
 }

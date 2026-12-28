@@ -177,7 +177,7 @@ function videoFailure(error){
  if(match)Object.assign(failure,{contentIndex:Number(match[1]),referenceKind:match[2].toLowerCase(),httpStatus:Number(match[3])});
  return {metadata:{failure}};
 }
-export function officialDriver({imageAudioKey='',videoKey='',regenerationSource='base_video',fetcher=fetch}={}){
+export function officialDriver({imageAudioKey='',videoKey='',regenerationSource='base_video',retryRateLimit=true,fetcher=fetch}={}){
  if(!['base_video','task_id'].includes(regenerationSource))throw new ChannelError('regeneration_source_invalid');
  const keys={image:imageAudioKey,speech:imageAudioKey,music:imageAudioKey,voice:imageAudioKey,transcription:imageAudioKey,video:videoKey};
  const identity=hash(canonical({imageAudio:hash(imageAudioKey),video:hash(videoKey)}));
@@ -218,7 +218,7 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    let initialRateLimit;
    if(video&&refusal?.errorCode==='official_rate_limited'){
     refusal.receipt=videoRate.throttled(refusal.receipt);
-    if(refusal.confirmedRateLimit&&Date.now()<=deadline&&await videoRate.reserve(deadline)){
+    if(retryRateLimit&&refusal.confirmedRateLimit&&Date.now()<=deadline&&await videoRate.reserve(deadline)){
      initialRateLimit=refusal.receipt;
      try{
       reply=await calls.video('POST',path,body,headers,240000);

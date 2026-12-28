@@ -1,6 +1,14 @@
 # 织序模型网关映射
 
-此模块只使用 Go 标准库。宿主读取 `Catalog()`，按已安装插件的供应商、版本、模型 ID 与能力核对后，才可将映射加入统一目录。清单不授权账户、启用模型或提交任务。不得按显示名、前缀或价格猜测等价关系。
+此模块只使用 Go 标准库。宿主读取 `Catalog()`，按已安装插件的供应商、版本、模型 ID 与能力核对后，才可将映射加入统一目录。清单不授权账户、启用模型或提交任务。不得按显示名、前缀或价格猜测等价关系。完整目标和受限模式见 [59 项迁移对照](MIGRATION.md)。
+
+### 独立渠道与旧范围
+
+在本目录执行 `rtk proxy go run ./cmd/declarations` 可将四包的 `gatewayMappings` 数据输出为 JSON。每项由具体模型 ID 指向 `key`、`channelId`、`converter=v1` 及 `receipt=channel-v1`。生成器只读取本地标准目录。宿主须独立校验可信来源、映射审批、用途授权、价格与原回执兼容性。完成兼容性校验后传入原始基线 Mapping，实际发布和版本仍由宿主记录。
+
+从已保存节点读取 `LegacyRoutes(provider, model, params)`。结果是旧范围允许的物理渠道上限，仍需与授权、策略及当前参数取交集。返回 false 时跳过升级并列出原因。对旧目录中的具体路由调用 `PhysicalMapping` 可得到新 ID 和物理渠道。新包强制 `channel` 或 `access` 为单一值，不触发包内自动切换。旧模型 ID 不因读取画布自动改写。
+
+### 一期兼容条目
 
 | 标准目录 | 可比较的实现 | 必须区分 |
 | --- | --- | --- |
@@ -28,4 +36,4 @@ rtk proxy go vet -C native/model-gateway ./...
 rtk proxy node scripts/registry.mjs check
 ```
 
-仅复制 Go 模块时，`TestPinnedManifests` 会跳过。请在完整插件仓库中执行该测试。
+仅复制 Go 模块时，`TestPinnedManifests` 和 `TestMigrationCoverage` 会跳过。请在完整插件仓库中执行两项测试。

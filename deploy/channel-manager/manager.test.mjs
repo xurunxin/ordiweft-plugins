@@ -169,6 +169,34 @@ test('new Design instance waits for its own account without accepting an unrelat
   } finally { await service.close(); }
 });
 
+test('single-provider templates retain their own profiles and cannot be converted into combined services', async t => {
+  const { config, auth, request, managed, secret } = await fixture(t);
+  const { template, token } = await managed('design');
+  delete template.channel;
+  template.provider = 'minimax-design';
+  const jimeng = key();
+  config.templates.push({ name: 'cli', mode: 'managed', provider: 'jimeng', bearerFile: secret(jimeng),
+    port: await reservedPort(), options: { executable: path.join(config.stateRoot, 'nonexistent-cli'),
+      isolatedHomeVerified: true, digest: '0'.repeat(64), teamId: '0' } });
+  let service = await start(config, auth);
+  try {
+    for (const [spec, credential] of [[template, token], [config.templates[1], jimeng]]) {
+      const result = await request({ action: 'create', id: spec.name, template: spec.name, operationId: key() });
+      assert.equal(result.instance.state, spec === template ? 'ready' : 'awaiting_login');
+      const ad = await fetch(result.instance.origin + '/v1/capabilities', {
+        headers: { authorization: 'Bearer ' + credential }
+      }).then(r => r.json());
+      assert.ok(ad.capabilities.some(c => c.id === 'channel.provider-' + spec.provider));
+      assert.equal(ad.capabilities.some(c => c.id === 'channel.api-connection-grants'), false);
+    }
+    await service.close();
+    delete template.provider;
+    template.channel = 'minimax';
+    service = await start(config, auth);
+    assert.equal((await request({ action: 'refresh', id: 'design', operationId: key() })).error, 'template_changed');
+  } finally { await service.close(); }
+});
+
 test('Jimeng starts unbound and restores an intentionally drained environment after child exit', async t => {
   const { config, auth, secret } = await fixture(t);
   const token = key();

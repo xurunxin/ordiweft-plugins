@@ -42,5 +42,30 @@
   "gpt-image": {
     "imageTokens": true,
     "svgAuthor": "gpt-6.2-sol"
+  },
+  "jimeng": {
+    "imageTiers": true,
+    "frameTokens": true,
+    "videoDubbing": "doubao-seed-audio-1-5-261128"
+  },
+  "volcengine-ark": {
+    "imageTiers": true,
+    "frameTokens": true,
+    "videoDubbing": "doubao-seed-audio-1-5-261128"
+  },
+  "minimax-design": {
+    "patchImages": [
+      "MiniMax-H3-Image",
+      "MiniMax-H3-Image-Highspeed"
+    ],
+    "singleVideoCredit": "MINIMAX_CREDIT",
+    "creditReason": "人民币秒价已配置，仍需核实本次 MiniMax Design 积分报价"
+  },
+  "minimax-api": {
+    "patchImages": [
+      "MiniMax-H3-Image",
+      "MiniMax-H3-Image-Highspeed"
+    ],
+    "audioDuration": "asr-1.0"
   }
 }
