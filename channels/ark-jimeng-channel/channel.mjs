@@ -3,7 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {canonical,channelVersion,compactReaderRequirement,cliOnlyVideo,klingPreviewModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
-import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
+import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,tighterCapacity} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -94,13 +94,19 @@ export class Channel {
     }finally{clearTimeout(timer);}
   }
   apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}
+  apiCapacity(request){
+    const account={active:this.apiActive(),limit:this.subscriptionSettings.get().apiConcurrency};
+    if(request.model!==seedAudio15Model)return account;
+    const audio=[...this.records.values()].filter(task=>task.request.model===seedAudio15Model);
+    return tighterCapacity(account,{active:activeChannelSlots(audio,'api',this.pending),limit:5});
+  }
   async reserveDispatch(record,route,reason,account) {
     const change={state:'dispatching',route,selectionReason:reason,account,submission:'unknown'};
     if(route!=='api')return this.save(record,change);
     const previous=this.apiSerial;let unlock;this.apiSerial=new Promise(resolve=>{unlock=resolve;});await previous;
     try {
-      if(this.apiActive()>=this.subscriptionSettings.get().apiConcurrency)throw new ChannelError('api_capacity');
-      if(record.request.model===seedAudio15Model&&activeChannelSlots([...this.records.values()].filter(task=>task.request.model===seedAudio15Model),'api',this.pending)>=5)throw new ChannelError('api_capacity');
+      const {active,limit}=this.apiCapacity(record.request);
+      if(active>=limit)throw new ChannelError('api_capacity');
       return await this.save(record,change);
     } finally { unlock(); }
   }
@@ -206,17 +212,21 @@ export class Channel {
     await this.observe(id,actor);
     return this.readCompletedVideo(id,actor);
   }
-  async quote(request) {
+  async quote(request,admission) {
     if(!request||!/^([a-f0-9]{64})$/.test(request.actor??''))throw new ChannelError('invalid_request');
     let route=request.channel??'auto';
     if(!['auto','cli','api'].includes(route))throw new ChannelError('invalid_channel');
+    if(admission)admission.state='unavailable';
     const unknown=(route,reason)=>({supported:true,known:false,route,reason,observedAt:Date.now()});
     if(cliOnlyVideo(request.model)){
       if(route==='api')return unknown('api','api_model_unconfigured');
       route='cli';
     }
-    if(request.model===seedAudioModel||request.model===seedAudio15Model&&route!=='cli')return unknown('api',this.driverFor('api',request.model)?.supports(request)?
-      'audio_duration_unknown':'api_channel_unavailable');
+    if(request.model===seedAudioModel||request.model===seedAudio15Model&&route!=='cli'){
+      const supported=await this.driverFor('api',request.model)?.supports(request);
+      if(admission&&supported&&route==='api')admission.state='ready';
+      return unknown('api',supported?'audio_duration_unknown':'api_channel_unavailable');
+    }
     // Final quotation creates a remote node. A display refresh must never do so.
     if(request.sourceJob){
       const source=this.records.get(request.sourceJob);
@@ -235,20 +245,23 @@ export class Channel {
       const api=this.drivers.api;
       if(!api||!await api.supports(request)||!api.quote)return unknown('api','api_quote_unavailable');
       const q=await api.quote(request);
+      if(admission)admission.state='ready';
       if(!q?.known||q.currency!=='CNY'||!Number.isFinite(q.amount)||q.amount<0||!Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now())return unknown('api','api_quote_unavailable');
       return {supported:true,known:true,route:'api',amount:q.amount,currency:q.currency,source:q.source,observedAt:Date.now(),expiresAt:Math.min(q.expiresAt,Date.now()+60000)};
     };
     if(route==='api')return apiQuote();
     const driver=this.drivers.cli;
     if(!driver)return unknown('cli','cli_quote_unavailable');
-    if(request.model===klingPreviewModel){
+    if(request.model===klingPreviewModel&&!admission){
       try{await driver.supports(request,{explain:true});}
       catch(error){if(error instanceof ChannelError)return unknown('cli',error.code);throw error;}
     }else if(!await driver.supports(request))return unknown('cli','cli_quote_unavailable');
+    if(admission)admission.state='unknown';
     const quote=await driver.quote(request);
     if(request.model===seedAudio15Model&&quote?.arkTariffFallback===true)return unknown('cli','ark_audio_tariff');
     if(quote?.known!==true||typeof quote.affordable!=='boolean'||!Number.isFinite(quote.estimatedCredits)||quote.estimatedCredits<0||quote.expiresAt!==undefined&&(!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()))return unknown('cli','cli_quote_unavailable');
     if(route==='auto'&&!quote.affordable)return autoApiFallback?apiQuote():unknown('cli','cli_credits');
+    if(admission)admission.state=quote.affordable?'ready':'balance';
     return {supported:true,known:true,route:'cli',amount:quote.estimatedCredits,currency:'JIMENG_CREDIT',source:'credit.estimate',observedAt:Date.now(),expiresAt:Math.min(quote.expiresAt??Infinity,Date.now()+60000)};
   }
   async submit(request, acknowledge) {

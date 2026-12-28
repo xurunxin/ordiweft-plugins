@@ -88,6 +88,25 @@ test('legacy Design 451 journals project the denial without rewriting the record
  assert.deepEqual(f.channel.db.prepare('SELECT body,digest FROM observations WHERE job=? ORDER BY sequence').all(r.jobId),original);
 });
 
+test('task ID regeneration keeps the original official account and never falls back to Design',async t=>{
+ const f=await fixture(t,{autoApiFallback:true});
+ f.drivers.api.regenerationSource='task_id';
+ const draft={...request('api-draft'),channel:'api'};
+ draft.parameters.regeneration_draft=true;
+ await f.channel.submit(draft);await f.channel.observe(draft.jobId);
+ const final={jobId:'api-final',sourceJob:draft.jobId,model:'MiniMax-H3-Regeneration',actor:draft.actor,prompt:'',parameters:{},inputs:{}};
+ const calls=[];
+ f.drivers.api.submit=async r=>{calls.push(r.regeneration);return {receipt:{id:'final-ticket'}};};
+ await f.channel.submit(final);await f.channel.observe(final.jobId);
+ await f.restart();await f.channel.submit(final);
+ f.drivers.api.identity='different';
+ const rejected=await f.channel.submit({...final,jobId:'api-final-other'});
+ assert.equal(rejected.errorCode,'original_account_unavailable');
+ assert.equal(rejected.submission,'not_submitted');
+ assert.deepEqual(calls,[{source_task_id:'api-original'}]);
+ assert.equal(f.calls.some(call=>call.startsWith('subscription:')),false);
+});
+
 test('regeneration reconstructs all original subscription references and submits once',async t=>{
  const f=await fixture(t),source=request('draft');source.parameters.regeneration_draft=true;
  f.drivers.subscription.submit=async()=>({receipt:{id:'source-ticket',input:{

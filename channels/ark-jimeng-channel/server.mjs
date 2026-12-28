@@ -3,7 +3,7 @@ import {timingSafeEqual} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
 import {ChannelError} from './channel.mjs';
 import {channelAdvertisement,seedAudioModel} from './contract.mjs';
-import {applyChannelAccount,applySubscriptionGrant,serveSubscriptionSettings} from '../subscription-settings.mjs';
+import {validGatewayProbe,gatewayQuote,applyChannelAccount,applySubscriptionGrant,serveSubscriptionSettings} from '../subscription-settings.mjs';
 const equal=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 export async function startServer({channel,token,port=0}){
  if(typeof token!=='string'||token.length<32||!Number.isSafeInteger(port)||port<0||port>65535)throw new ChannelError('invalid_server_configuration');
@@ -11,6 +11,8 @@ export async function startServer({channel,token,port=0}){
   const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
   if(!equal(req.headers.authorization??'','Bearer '+token)){send(401,{errorCode:'unauthorized'});return;}
   try{
+   const gateway=req.headers['x-ordiweft-gateway-admission']!==undefined;
+   if(gateway&&(req.method!=='POST'||req.url!=='/v1/quotes'))throw new ChannelError('gateway_quote_required');
    if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,channelAdvertisement);return;}
    const negotiated=req.url?.startsWith('/v1/');
    if(negotiated&&(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==channelAdvertisement.profile)){send(409,{errorCode:'channel_negotiation_required'});return;}
@@ -102,6 +104,10 @@ export async function startServer({channel,token,port=0}){
     const request=applyChannelAccount(req,channel,payload,'cli');
     if(request===null){send(409,{errorCode:req.headers['x-ordiweft-api-connection']===undefined?'subscription_connection_changed':'channel_connection_changed'});return;}
     if(req.headers['x-ordiweft-job']!==request.jobId)throw new ChannelError('original_job_mismatch');
+    if(gateway){
+     if(!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
+     send(200,await gatewayQuote(channel,request));return;
+    }
     if(req.url==='/v1/quotes'){send(200,await channel.quote(request));return;}
     if(!negotiated&&!channel.records.has(request.jobId)){send(409,{errorCode:'channel_negotiation_required'});return;}
     await channel.submit(request,record=>send(202,record));return;

@@ -62,6 +62,28 @@ function officialErrorCode(data){
  return match?Number(match[1]):undefined;
 }
 
+// Only an unambiguous refusal can justify a second, potentially paid POST.
+// A nested task, output or conflicting code makes the original outcome unknown.
+function plainRefusal({data,requestId}){
+ if(!data||typeof data!=='object'||Array.isArray(data))return false;
+ const scalar=x=>x==null||typeof x==='string'||Number.isSafeInteger(x);
+ const allowed=['error_code','error_msg','message','request_id','requestId','trace_id'];
+ const detail=['code','status_code','message','msg','type','param','status_msg','request_id','requestId'];
+ const codes=[data.error_code],ids=[requestId,data.request_id,data.requestId];
+ for(const [name,value] of Object.entries(data)){
+  if(name==='data'&&(value==null||Array.isArray(value)&&!value.length))continue;
+  if(['error','base','base_resp'].includes(name)){
+   if(scalar(value))continue;
+   if(typeof value!=='object'||Array.isArray(value))return false;
+   if(!Object.entries(value).every(([k,v])=>detail.includes(k)&&scalar(v)))return false;
+   codes.push(value.code,value.status_code);
+   ids.push(value.request_id,value.requestId);
+  }else if(!allowed.includes(name)||!scalar(value))return false;
+ }
+ const consistent=values=>new Set(values.filter(x=>x!=null).map(String)).size<=1;
+ return !codes.some(code=>code===0||code==='0')&&consistent(codes)&&consistent(ids);
+}
+
 function officialRejection(reply){
  const data=reply.data;
  if(reply.status>=500||reply.status===408)return;
@@ -72,6 +94,7 @@ function officialRejection(reply){
  const confirmedRateLimit=reply.status===429&&(code===1002||rateLimitType)||reply.status===200&&code===1002;
  const errorCode=officialRejectionCodes[code]??officialHTTPRejections[reply.status];
  if(!errorCode)return;
+ if(!plainRefusal(reply))throw new ChannelError('submission_unconfirmed');
  const requestId=data?.request_id??reply.requestId;
  const retryAfter=reply.headers.get('retry-after');
  const retryAt=retryAfter&&(/^\d{1,10}$/.test(retryAfter)?Date.now()+Number(retryAfter)*1000:Date.parse(retryAfter));
@@ -94,6 +117,11 @@ function officialVideoRateWindow(){
   return Math.max(cooldownUntil,windowEnd);
  }
  return {
+  retryAt(){
+   // Ignore old starts without consuming a token or advancing the window.
+   const last=starts[starts.length-videoRequestsPerMinute];
+   return Math.max(cooldownUntil,last===undefined?0:last+videoRateWindowMs);
+  },
   throttled(receipt){
    const now=Date.now();
    readyAt(now);
@@ -166,6 +194,7 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
   ],
   accountPurpose:r=>capability(r)==='video'?'minimax-video':'minimax-image-audio',
   observationIntervalMs:r=>capability(r)==='video'?10_000:0,
+  retryAt:r=>capability(r)==='video'?videoRate.retryAt():undefined,
   quote:officialQuote,
   supports(r){return !designModel(modelID(r))&&!!keys[capability(r)]&&voiceScope(r,'api',identityFor(r),identity)&&r.parameters?.input_mode!=='extend'&&r.parameters?.generate_audio!==false;},
   async validate(r){
@@ -449,7 +478,10 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',
    if(safeID(taskID))return {receipt:{id:taskID,kind,queryPath:queryPath(kind,model),endpoint:subscriptionPath(kind,model),...preparedLyrics?{preparedLyrics}:{},...kind==='video'?{input:body}:{}}};
    const blocked=reply.status===451;
    const rejected=blocked?null:rejection(reply);
-   if(rejected)return {priorEffect,submission:'not_submitted',errorCode:rejected,receipt:{...preparedLyrics?{preparedLyrics}:{},status:reply.status,responseDigest:hash(canonical(reply.data)),requestId:reply.data?.request_id,code:reply.data?.base?.code??reply.data?.base_resp?.status_code??reply.data?.error_code??reply.data?.error?.code}};
+   if(rejected){
+    if(!plainRefusal(reply)||![200,400,402,422,429].includes(reply.status))throw new ChannelError('submission_unconfirmed');
+    return {priorEffect,submission:'not_submitted',errorCode:rejected,receipt:{...preparedLyrics?{preparedLyrics}:{},status:reply.status,responseDigest:hash(canonical(reply.data)),requestId:reply.data?.request_id,code:reply.data?.base?.code??reply.data?.base_resp?.status_code??reply.data?.error_code??reply.data?.error?.code}};
+   }
    const failure=rejectedObservation(reply,kind,body);
    if(failure)return blocked?{...failure,submission:'unknown'}:failure;
    const out=ok(reply);

@@ -27,6 +27,13 @@ export function applySubscriptionGrant(req, channel, request, route){
 
 export function applyChannelAccount(req, channel, request, subscriptionRoute){
  const grant=req.headers['x-ordiweft-api-connection'];
+ // A receipt-bound operation must not override a host grant by replaying
+ // a parent from another route in this channel's shared journal.
+ if(request?.sourceJob&&req.headers['x-ordiweft-gateway-admission']===undefined&&(grant!==undefined||req.headers['x-ordiweft-subscription-connection']!==undefined)){
+  const route=grant===undefined?subscriptionRoute:'api';
+  if(channel.records?.get(request.sourceJob)?.route!==route)return null;
+  if(route==='subscription'&&request.model==='MiniMax-H3-Regeneration')return null;
+ }
  if(grant===undefined)return applySubscriptionGrant(req,channel,request,subscriptionRoute);
  if(typeof grant!=='string'||req.headers['x-ordiweft-subscription-connection']!==undefined)return null;
  const api=channel.drivers.api;
@@ -35,6 +42,51 @@ export function applyChannelAccount(req, channel, request, subscriptionRoute){
  const route=request?.channel??'auto';
  if(!validConnection(identity)||grant!==purpose+':'+identity||route!=='auto'&&route!=='api')return null;
  return {...request,channel:'api'};
+}
+
+// Resolve the grant before checking the route. Never let a draft or an
+// unpinned auto request choose a different account during a probe.
+export function validGatewayProbe(req,channel,request){
+ return req.headers['x-ordiweft-gateway-admission']==='1'&&req.url==='/v1/quotes'&&
+  [channel.subscriptionRoute,'api'].includes(request.channel)&&
+  typeof request.jobId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(request.jobId)&&
+  validConnection(request.actor)&&typeof request.model==='string'&&request.model.length>0&&
+  !request.sourceJob&&!request.originalDraft&&!request.finalNode&&!request.regeneration;
+}
+
+export function tighterCapacity(account,model){
+ return model.limit-model.active<account.limit-account.active?model:account;
+}
+
+export async function gatewayQuote(channel,request){
+ const route=request.channel,admission={state:'unknown'};
+ const unknown={supported:true,route,known:false,observedAt:Date.now()};
+ let quote=unknown;
+ try{
+  const result=await channel.quote(request,admission);
+  if(result.route!==route)admission.state='unavailable';
+  else if(result.known===true&&Number.isFinite(result.amount)&&result.amount>=0&&result.expiresAt>Date.now()){
+   // The host measures the 60s maximum from observedAt, even when two
+   // adjacent clock reads in a price adapter straddle a millisecond.
+   quote={...result,expiresAt:Math.min(result.expiresAt,result.observedAt+60000)};
+  }
+ }catch(error){
+  // Provider errors may contain account information. Return only a bounded
+  // admission decision. An observation failure is never evidence of low funds.
+  const code=error?.code;
+  if(code==='cli_credits')admission.state='balance';
+  else if(['subscription_login_expired','cli_account_changed','cli_watermark_changed','model_unsupported'].includes(code))admission.state='unavailable';
+  else admission.state='unknown';
+ }
+ if(admission.state==='unknown'||admission.state==='unavailable')return {...quote,gatewayAdmission:{state:admission.state}};
+ const account=route==='api'?channel.apiCapacity(request):
+  {active:channel.subscriptionActive(),limit:channel.subscriptionSettings.get().concurrency};
+ const capacity=admission.capacity?tighterCapacity(account,admission.capacity):account;
+ const retryAt=route==='api'?channel.drivers.api?.retryAt?.(request):undefined;
+ const cooling=retryAt>Date.now();
+ let state=admission.state;
+ if(state==='ready'&&(capacity.active>=capacity.limit||cooling))state='capacity';
+ return {...quote,gatewayAdmission:{state,...capacity,...cooling?{retryAt}:{}}};
 }
 
 export class SubscriptionBalances {

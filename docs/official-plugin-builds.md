@@ -166,6 +166,12 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 ## 渠道服务与宿主链接模块
 
+托管与外接服务见[订阅渠道实例管理](channel-manager.md)。模型网关使用 [native/model-gateway](../native/model-gateway/README.md) 中已核对的版本和映射。插件声明模型、输入模式、参数与渠道，宿主根据已启用的模型、账户授权、预算和管理员策略筛选。新增映射时核对原始发行清单，执行 `rtk proxy go test -C native/model-gateway -mod=readonly -count=1 ./...` 和 `rtk proxy node scripts/registry.mjs check`。更新宿主配对的模块与锁文件，保留旧包及原任务回执。
+
+`ark-jimeng-channel` 0.5.28 与 `minimax-channel` 0.4.15 新增 `channel.gateway-admission@1`。调用方先协商渠道能力和 profile，再对 `POST /v1/quotes` 发送 `X-Ordiweft-Gateway-Admission: 1`，指定账户、模型与具体渠道。该请求只做报价和可用性检查。普通报价维持原协议，任务提交接口拒绝携带此请求头。
+
+读 `gatewayAdmission.state` 时区分可用（`ready`）、容量或冷却限制（`capacity`）、余额不足（`balance`）、不可用（`unavailable`）和未确认（`unknown`）。报价已知和有空闲容量须分别检查。缺少能力、查询失败或未知结果不能推断为余额不足。原任务续作、已接单和提交状态不明的请求按原回执恢复，禁止通过新渠道重发。使用合成数据执行 `rtk proxy node --test channels/ark-jimeng-channel/*.test.mjs channels/minimax-channel/*.test.mjs`，检查能力协商、只读报价、容量和回执恢复。
+
 方舟渠道 0.5.27 的同步图片输出审核失败使用 `failed/accepted` 与 `output_moderation_blocked`。宿主需校验原渠道任务回执，保留结算状态。不得按提交前拒绝处理。
 
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。

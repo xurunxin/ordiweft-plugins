@@ -1,7 +1,7 @@
 import http from 'node:http';
 import {timingSafeEqual} from 'node:crypto';
 import {advertisement,ChannelError} from './contract.mjs';
-import {applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
+import {validGatewayProbe,gatewayQuote,applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
 const equal=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 function statusView({id,state,route,errorCode,submission,metadata}){
  if(route==='api'&&state==='failed'&&submission==='accepted'&&errorCode==='original_task_failed'&&metadata?.failure){
@@ -22,6 +22,8 @@ export async function startServer({channel,token,port=0}){
   const send=(status,body)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(body));};
   if(!equal(req.headers.authorization??'','Bearer '+token)){send(401,{errorCode:'unauthorized'});return;}
   try{
+   const gateway=req.headers['x-ordiweft-gateway-admission']!==undefined;
+   if(gateway&&(req.method!=='POST'||req.url!=='/v1/quotes'))throw new ChannelError('gateway_quote_required');
    if(req.method==='GET'&&req.url==='/v1/capabilities'){send(200,advertisement);return;}
    if(req.headers['x-ordiweft-channel-protocol']!=='1'||req.headers['x-ordiweft-channel-profile']!==advertisement.profile){send(409,{errorCode:'channel_negotiation_required'});return;}
    if(req.method==='GET'&&req.url==='/v1/wan-catalog'){
@@ -42,6 +44,10 @@ export async function startServer({channel,token,port=0}){
     const request=applyChannelAccount(req,channel,JSON.parse(Buffer.concat(chunks)),'subscription');
     if(request===null){send(409,{errorCode:req.headers['x-ordiweft-api-connection']===undefined?'subscription_connection_changed':'channel_connection_changed'});return;}
     if(req.headers['x-ordiweft-job']!==request.jobId)throw new ChannelError('original_job_mismatch');
+    if(gateway){
+     if(!validGatewayProbe(req,channel,request))throw new ChannelError('gateway_channel_required');
+     send(200,await gatewayQuote(channel,request));return;
+    }
     if(req.url==='/v1/quotes'){send(200,await channel.quote(request));return;}
     await channel.submit(request,original=>send(202,statusView(original)));return;
    }

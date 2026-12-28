@@ -5,7 +5,7 @@ import {hash,canonical,ChannelError,terminal,capability,httpsURL,modelID} from '
 import {subscriptionQuote} from './pricing.mjs';
 import {denialCode} from './moderation.mjs';
 import {designModel} from './design-models.mjs';
-import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,occupiesSubscriptionSlot} from '../subscription-settings.mjs';
+import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,occupiesSubscriptionSlot,tighterCapacity} from '../subscription-settings.mjs';
 import {appendRecord,draftLifetimeMS,expireDrafts,openJournal,readPayload,readRecords} from './journal.mjs';
 
 const accountFor=(driver,request)=>driver.identityFor?.(request)??driver.identity;
@@ -13,6 +13,11 @@ const matchesAccount=(driver,account,request)=>driver.matchesAccount?.(account,r
 const quotaBlock=code=>code==='subscription_credits'||code==='subscription_capacity';
 const quotaRejection=code=>code==='insufficient_balance'||code==='concurrency_limit';
 const officialVideoConcurrency=30;
+function confirmedDesignLimits(q){
+ if(q?.available===false)return typeof q.reason==='string'&&q.reason.length>0;
+ if(q?.available!==true||!Number.isFinite(q.balance)||q.balance<0||!Number.isFinite(q.cost)||q.cost<0)return false;
+ return q.limit===null||Number.isSafeInteger(q.limit)&&q.limit>=0&&Number.isSafeInteger(q.used)&&q.used>=0;
+}
 function requestDigest(request,encoded){
  // Preserve the historical ASR digest so old recordings still deduplicate.
  if(capability(request)!=='transcription')return hash(encoded);
@@ -100,30 +105,50 @@ export class Channel{
  async subscriptionBalance(expected){return this.subscriptionBalances.observe(()=>this.drivers.subscription,'MINIMAX_CREDIT',expected);}
  subscriptionActive(){return activeChannelSlots(this.records.values(),'subscription',this.pending,id=>this.subscriptionSettings.released(id));}
  apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}
- checkApiCapacity(request){
-  if(this.apiActive()>=this.subscriptionSettings.get().apiConcurrency)throw new ChannelError('api_capacity');
-  if(capability(request)==='video'){
-   const videos=this.records.values().filter(record=>capability(record.request)==='video');
-   if(activeChannelSlots(videos,'api',this.pending)>=officialVideoConcurrency)throw new ChannelError('api_capacity');
-  }
+ apiCapacity(request){
+  const account={active:this.apiActive(),limit:this.subscriptionSettings.get().apiConcurrency};
+  if(capability(request)!=='video')return account;
+  const videos=this.records.values().filter(record=>capability(record.request)==='video');
+  return tighterCapacity(account,{active:activeChannelSlots(videos,'api',this.pending),limit:officialVideoConcurrency});
  }
- subscriptionBlockReason(quote){
+ checkApiCapacity(request){
+  const {active,limit}=this.apiCapacity(request);
+  if(active>=limit)throw new ChannelError('api_capacity');
+ }
+ subscriptionBlockReason(quote,admission){
   if(!quote.available)return quote.reason??'subscription_unavailable';
+  const local=[...this.records.values()].filter(r=>r.route==='subscription'&&r.modelBucket===quote.bucket&&!this.subscriptionSettings.released(r.id)&&occupiesSubscriptionSlot(r,this.pending));
+  if(admission&&quote.limit!=null)admission.capacity={active:Math.max(quote.used,local.length),limit:quote.limit};
   if(Math.max(0,quote.balance-this.subscriptionReserved())<quote.cost)return 'subscription_credits';
   if(this.subscriptionActive()>=this.subscriptionSettings.get().concurrency)return 'subscription_capacity';
-  const local=[...this.records.values()].filter(r=>r.route==='subscription'&&r.modelBucket===quote.bucket&&!this.subscriptionSettings.released(r.id)&&occupiesSubscriptionSlot(r,this.pending));
   return quote.limit!=null&&Math.max(quote.used,local.length)>=quote.limit?'subscription_capacity':null;
  }
- async quote(request){
+ async quote(request,admission){
   const unknown=route=>({supported:true,known:false,route});
   capability(request);let route=request.channel??'auto';
   if(!['auto','api','subscription'].includes(route))throw new ChannelError('invalid_channel');
+  if(admission){
+   admission.state='unavailable';
+   if(modelID(request)==='MiniMax-H3-Regeneration')return unknown(route);
+  }
   if(route!=='api'){
    const sub=this.drivers.subscription;
    if(!sub)return unknown('subscription');
-   let q;try{q=await sub.preflight(request,{knownVoiceIDs:this.knownVoiceIDs(request)});}catch{return unknown('subscription');}
-   const reason=this.subscriptionBlockReason(q);
-   if(!reason){
+   let q;try{q=await sub.preflight(request,{knownVoiceIDs:this.knownVoiceIDs(request)});}catch(error){
+    if(admission)throw error;
+    return unknown('subscription');
+   }
+   if(admission&&!confirmedDesignLimits(q)){
+    admission.state='unknown';return unknown('subscription');
+   }
+   const reason=this.subscriptionBlockReason(q,admission);
+   if(admission){
+    if(reason==='subscription_credits')admission.state='balance';
+    else if(reason==='subscription_capacity')admission.state='capacity';
+    else if(!reason)admission.state='ready';
+    else if(reason.endsWith('_unknown'))admission.state='unknown';
+   }
+   if(!reason||admission&&q.available===true&&quotaBlock(reason)){
     const p=request.parameters??{};
     if(modelID(request)==='music-3.0'&&!p.is_instrumental&&!p.lyrics?.trim()&&p.lyrics_optimizer)return unknown('subscription');
     if(modelID(request)==='elevenlabs-music-v2'&&p.duration==null){
@@ -139,6 +164,7 @@ export class Channel{
   const api=this.drivers.api;
   if(!api||!api.quote||!await api.supports(request))return unknown('api');
   const q=await api.quote(request);
+  if(admission)admission.state='ready';
   return q?.known?{supported:true,...q,route:'api',observedAt:Date.now(),expiresAt:Date.now()+60000}:unknown('api');
  }
  async usesAPI(route,reason,request){
@@ -214,6 +240,7 @@ export class Channel{
   try{
    let result=await this.drivers[record.route].submit(request);
    if(result?.submission==='not_submitted'){
+    if(!result.receipt)throw new ChannelError('submission_unconfirmed');
     if(result.priorEffect)return this.save(record,{state:'unknown',submission:'unknown',receipt:result.receipt,errorCode:'lyrics_prepared_music_rejected'});
     record=this.save(record,{state:'rejected',submission:'not_submitted',receipt:result.receipt,errorCode:result.errorCode});
     const fallback=record.autoApiFallback&&record.route==='subscription'&&quotaRejection(result.errorCode);
