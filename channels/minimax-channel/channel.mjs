@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {bindJournal,acceptsRequest,accountGrant,ambiguousRefusal} from '../dedicated.mjs';
+import {eligibleIntent,localQuota,rejectionEvidence,rejectionView} from '../gateway-rejection.mjs';
 import {hash,canonical,ChannelError,terminal,capability,httpsURL,modelID} from './contract.mjs';
 import {subscriptionQuote} from './pricing.mjs';
 import {denialCode} from './moderation.mjs';
@@ -76,6 +77,8 @@ export class Channel{
   return media.map(({dataRef,...item})=>dataRef?{...item,data:readPayload(this.db,dataRef)}:item);
  }
  view(r){
+  const rejection=rejectionView(this,r);
+  if(rejection)return rejection;
   // A duplicate original command can arrive while an official fallback is
   // still being validated. Keep the provisional Design rejection private.
   const checkingFallback=r.state==='rejected'&&r.route==='subscription'&&r.autoApiFallback&&quotaRejection(r.errorCode)&&this.pending.has(r.id);
@@ -129,7 +132,7 @@ export class Channel{
  }
  checkApiCapacity(request){
   const {active,limit}=this.apiCapacity(request);
-  if(active>=limit)throw new ChannelError('api_capacity');
+  if(active>=limit)throw localQuota(new ChannelError('api_capacity'));
  }
  subscriptionBlockReason(quote,admission){
   if(!quote.available)return quote.reason??'subscription_unavailable';
@@ -202,7 +205,8 @@ export class Channel{
   }
   request=JSON.parse(encoded);
   const record=this.save({id:request.jobId,digest,request,...(this.provider?{provider:this.provider.id,
-   implementationVersion:this.provider.advertisement.implementationVersion,grant:accountGrant(this,request),route:this.provider.route}:{})},{state:'prepared',createdAt:Date.now(),submission:'not_submitted'});
+   implementationVersion:this.provider.advertisement.implementationVersion,grant:accountGrant(this,request),
+   reselectionEligible:eligibleIntent(request),route:this.provider.route}:{})},{state:'prepared',createdAt:Date.now(),submission:'not_submitted'});
   const prepared=this.prepare(request,record).finally(()=>this.preparing.delete(prepared));
   this.preparing.add(prepared);
   acknowledge?.(this.view(record));
@@ -228,7 +232,10 @@ export class Channel{
     record=this.save(record,{quote,modelBucket:quote.bucket});
     const blocked=this.subscriptionBlockReason(quote);
     if(blocked){
-     if(!await this.usesAPI(route,blocked,request))throw new ChannelError(blocked);
+     if(!await this.usesAPI(route,blocked,request)){
+      const refusal=new ChannelError(blocked);
+      throw quote.available===true&&confirmedDesignLimits(quote)&&quotaBlock(blocked)?localQuota(refusal):refusal;
+     }
      route='api';reason=blocked;
     }else{
      route='subscription';reason='subscription_preferred';
@@ -253,7 +260,11 @@ export class Channel{
    record=this.save(record,{state:'dispatching',route,account:accountFor(driver,request),selectionReason:reason,submission:'unknown',autoApiFallback,...designCreditQuote?{designCreditQuote}:{}});
    const dispatch=this.dispatch(record,request).finally(()=>this.pending.delete(record.id));this.pending.set(record.id,dispatch);
    return this.view(record);
-  }catch(e){if(record?.state==='prepared')return this.view(this.save(record,{state:'rejected',submission:'not_submitted',errorCode:e.code??'preflight_unavailable'}));throw e;}
+  }catch(e){
+   if(record?.state==='prepared')return this.view(this.save(record,{state:'rejected',submission:'not_submitted',
+    errorCode:e.code??'preflight_unavailable',...rejectionEvidence(this,record,e)}));
+   throw e;
+  }
   finally{unlock?.();}
  }
  async dispatch(record,request){
@@ -265,7 +276,8 @@ export class Channel{
      return this.save(record,{state:'unknown',submission:'unknown',receipt:result.receipt,errorCode:'submission_unconfirmed'});
     }
     if(result.priorEffect)return this.save(record,{state:'unknown',submission:'unknown',receipt:result.receipt,errorCode:'lyrics_prepared_music_rejected'});
-    record=this.save(record,{state:'rejected',submission:'not_submitted',receipt:result.receipt,errorCode:result.errorCode});
+    record=this.save(record,{state:'rejected',submission:'not_submitted',receipt:result.receipt,errorCode:result.errorCode,
+     ...rejectionEvidence(this,record,result)});
     const fallback=record.autoApiFallback&&record.route==='subscription'&&quotaRejection(result.errorCode);
     const api=this.drivers.api;
     if(!fallback||!api||!await api.supports(request))return;

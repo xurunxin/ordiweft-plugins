@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
 import {bindJournal,acceptsRequest,accountGrant,ambiguousRefusal} from '../dedicated.mjs';
+import {eligibleIntent,localQuota,rejectionEvidence,rejectionView} from '../gateway-rejection.mjs';
 import {canonical,channelVersion,compactReaderRequirement,cliOnlyVideo,klingPreviewModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
 import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,tighterCapacity} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
@@ -109,7 +110,7 @@ export class Channel {
     const previous=this.apiSerial;let unlock;this.apiSerial=new Promise(resolve=>{unlock=resolve;});await previous;
     try {
       const {active,limit}=this.apiCapacity(record.request);
-      if(active>=limit)throw new ChannelError('api_capacity');
+      if(active>=limit)throw localQuota(new ChannelError('api_capacity'));
       return await this.save(record,change);
     } finally { unlock(); }
   }
@@ -190,6 +191,8 @@ export class Channel {
     this.mutex.close();
   }
   view(record) {
+    const rejection=rejectionView(this,record);
+    if(rejection)return rejection;
     return {id:record.id,state:record.state,route:record.route,selectionReason:record.selectionReason,submission:record.submission,
       media:record.media??[],draft:record.draft??null,metadata:record.metadata??{},errorCode:record.errorCode??null};
   }
@@ -289,7 +292,8 @@ export class Channel {
       }
       request=JSON.parse(encoded);
       const accepted=this.save({id,digest,request,implementationVersion:this.provider?.advertisement.implementationVersion??channelVersion,
-        ...(this.provider?{provider:this.provider.id,grant:accountGrant(this,request)}:{})},{state:'prepared',submission:'not_submitted',route:this.provider?.route??null});
+        ...(this.provider?{provider:this.provider.id,grant:accountGrant(this,request),reselectionEligible:eligibleIntent(request)}:{})},
+        {state:'prepared',submission:'not_submitted',route:this.provider?.route??null});
       const prepared=this.prepare(request,accepted).finally(()=>this.admitting.delete(id));
       admission={digest,accepted,prepared};
       this.admitting.set(id,admission);
@@ -344,13 +348,19 @@ export class Channel {
         if(!this.drivers.cli)throw new ChannelError('cli_not_configured');
         if(!await this.drivers.cli.supports(request,{explain:true}))throw new ChannelError('cli_requested_mode_unsupported');
         await this.waitForCLIObservation();
-        if(this.subscriptionActive()>=this.limit) throw new ChannelError('cli_capacity');
+        if(this.subscriptionActive()>=this.limit) throw localQuota(new ChannelError('cli_capacity'));
         const quote=await this.drivers.cli.quote(request);
         record=await this.save(record,{quote});
         if(quote?.finalNode)record=await this.save(record,{route:'cli',account:this.drivers.cli.identity,finalNode:quote.finalNode});
         if(this.provider||request.model!==seedAudio15Model||quote?.arkTariffFallback!==true){
           if(quote?.known!==true || typeof quote.affordable!=='boolean')throw new ChannelError('cli_quote_unknown');
-          if(!quote.affordable)throw new ChannelError('cli_credits');
+          if(!quote.affordable){
+            const refusal=new ChannelError('cli_credits');
+            const confirmed=Number.isFinite(quote.availableCredits)&&quote.availableCredits>=0&&
+              Number.isFinite(quote.estimatedCredits)&&quote.estimatedCredits>quote.availableCredits&&
+              (quote.expiresAt===undefined||quote.expiresAt>Date.now());
+            throw confirmed?localQuota(refusal):refusal;
+          }
         }
         request={...request,cliQuote:quote};
         if(quote.finalNode) {
@@ -376,7 +386,11 @@ export class Channel {
       this.pending.set(record.id,dispatch);
       return this.view(record);
     } catch(error) {
-      if(record?.state==='prepared') {record=await this.save(record,{state:'rejected',errorCode:error.code??'preflight_unavailable',submission:'not_submitted'});await this.reviews?.release(record.id);}
+      if(record?.state==='prepared') {
+        record=await this.save(record,{state:'rejected',errorCode:error.code??'preflight_unavailable',
+          submission:'not_submitted',...rejectionEvidence(this,record,error)});
+        await this.reviews?.release(record.id);
+      }
       if(record) return this.view(record);
       throw error;
     } finally { unlock?.(); }
@@ -392,7 +406,8 @@ export class Channel {
         if(this.provider&&result.submission==='not_submitted'&&ambiguousRefusal(result.receipt,result.observation)){
           await this.save(record,{receipt:result.receipt,submission:'unknown',state:'unknown',errorCode:'submission_unconfirmed'});return;
         }
-        await this.save(record,{receipt:result.receipt,submission:result.submission,state:result.submission==='not_submitted'?'rejected':'unknown',errorCode:result.errorCode});return;
+        await this.save(record,{receipt:result.receipt,submission:result.submission,state:result.submission==='not_submitted'?'rejected':'unknown',
+          errorCode:result.errorCode,...rejectionEvidence(this,record,result)});return;
       }
       // A synchronous refusal has no task to poll. Persist the accepted
       // receipt and its terminal observation in one journal entry.

@@ -26,6 +26,46 @@
 5. 提交使用 `POST /v1/tasks`，移除预检头。渠道先持久化意图。按 `GET /v1/tasks/<jobId>` 查询原任务，MiniMax 可另外查询 `/v1/status/<jobId>`。原任务、成片校验和音频读取需要原账号授权与匹配的任务号。成片校验还须提供原调用者 `X-Ordiweft-Actor`。发生超时、结果未知或任务号与错误并存时，仅按原记录核验，禁止重发。账号不符则恢复原连接。
 6. 登录、余额、凭据更新、审核、成片或媒体接口仅按声明能力开放。即梦素材审核只接受 CLI 路线，方舟审核只接受 API 路线。MiniMax 音色归属使用对应独立 provider 和原账户，兼容型号不含旧自动后缀。
 
+## 允许网关重选的未受理证明
+
+新版独立服务在实际能力公告中额外提供 `channel.gateway-rejection@1`。原安装包的最低要求不变。缺少这个能力、当前授权不匹配或原任务没有完整证明时，宿主不得因错误码单独重发。升级前已落盘的拒绝记录不会在重启后补发证明。
+
+首次提交返回 HTTP 202 和 `prepared`，表示原意图已落盘。此时的 `not_submitted` 没有重选效力。宿主通过原任务的查询操作读取 HTTP 200 终态，即梦和方舟用 `/v1/tasks/<jobId>`，MiniMax 用 `/v1/status/<jobId>`。遇到明确拒绝时，服务将证明与终态写入同一条记录。读取原结果或幂等复查相同命令时，返回相同证明。以下示例中的摘要仅用于说明字段格式。
+
+```json
+{
+  "id": "fixture-42",
+  "state": "rejected",
+  "route": "subscription",
+  "submission": "not_submitted",
+  "errorCode": "subscription_credits",
+  "media": [],
+  "gatewayRejection": {
+    "version": 1,
+    "provider": "minimax-design",
+    "stage": "preflight",
+    "reason": "balance",
+    "grantDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}
+```
+
+`grantDigest` 为原账号请求头完整值的 UTF-8 字节经 SHA-256 计算的小写十六进制摘要。官方渠道包含用途前缀和分隔冒号。宿主须核对实际公告、原任务、原连接、账号、路由、响应摘要和账本。重选前还要复查取消状态、最高费用和管理策略。
+
+| 服务 | 阶段 | 容量不足 `capacity` | 余额不足 `balance` |
+| --- | --- | --- | --- |
+| jimeng | preflight | `cli_capacity` | `cli_credits` |
+| volcengine-ark | preflight | `api_capacity` | — |
+| volcengine-ark | provider | — | `ark_payment_required` |
+| minimax-design | preflight | `subscription_capacity` | `subscription_credits` |
+| minimax-design | provider | `concurrency_limit` | `insufficient_balance` |
+| minimax-api | preflight | `api_capacity`、`api_rate_capacity` | — |
+| minimax-api | provider | `official_concurrency_limited`、`official_rate_limited` | `official_insufficient_balance` |
+
+`preflight` 仅涵盖服务本地在提交生成前确认的额度、并发和限速窗口。供应商明确拒绝时，`provider` 仅接受方舟的 `AccountOverdueError`、Design 的余额或并发结构化错误、MiniMax API 的 1008、1045 或 1002 结构化代码，并校验对应 HTTP 状态和响应形状。单独的 HTTP 429、日志文字、同名异常、重复 JSON 键、冲突错误码、上游任务或用量、已产生歌词等先行操作均不提供证明。仅用于诊断的拒绝跟踪号留在本地。
+
+超时、断连或传输取消后按原任务核查。取消任务本身由宿主处理，渠道不会因取消自动改投其他账号。私有音色、草稿和原任务续作保留原绑定。
+
 ## 隔离、恢复与切换
 
 - 新实例不接管非空的旧组合日志。每个状态目录受 SQLite 写锁和 `channel-provider.json` 保护。恢复时核对原发布目标、路线和账号。Design 可写令牌旁另有 SQLite 写锁，防止不同日志并行续写同一凭据。预留足够磁盘空间，勿手工删除标记、回执或锁文件。

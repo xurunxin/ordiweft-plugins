@@ -4,7 +4,8 @@ import {timingSafeEqual} from 'node:crypto';
 import {advertisement,ChannelError} from './contract.mjs';
 import {validGatewayProbe,gatewayQuote,applyChannelAccount,serveSubscriptionSettings} from '../subscription-settings.mjs';
 const equal=(a,b)=>Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
-function statusView({id,state,route,errorCode,submission,metadata}){
+function statusView({id,state,route,errorCode,submission,metadata,gatewayRejection}){
+ if(gatewayRejection)return {id,state,route,submission,errorCode,media:[],gatewayRejection};
  if(route==='api'&&state==='failed'&&submission==='accepted'&&errorCode==='original_task_failed'&&metadata?.failure){
   const {providerCode,referenceKind,httpStatus,contentIndex}=metadata.failure;
   const failure={};

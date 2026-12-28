@@ -168,6 +168,8 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 ### 模型网关的四个独立插件
 
+四个 1.0.0 插件继续使用原有的提交和等待协议。支持派发后重选的渠道服务必须在实际协商中声明 `channel.gateway-rejection@1`，并保存带原账号摘要的明确拒绝证明。宿主仅在原执行退出、任务和计费证据都通过校验后才可重选一次。旧服务、旧日志、超时和含有上游任务信息的结果都不授予重选权限。详见[独立渠道拒绝协议](../channels/dedicated.md)。可在插件仓运行 `rtk proxy node --test channels/gateway-rejection.test.mjs` 核对四个原始安装包的轮询行为。
+
 四个新包均为 `ordiweft-migrations` 命名空间下的 1.0.0。每个包各自安装、核对权限并绑定同名渠道服务。旧包 `volcengine/2.2.11`、`minimax/2.2.10` 与旧回执保留原始字节。原账号及任务范围见[完整迁移矩阵](../native/model-gateway/MIGRATION.md)。
 
 | 包名和 provider ID | 固定参数 | 账号与权限 | 可调度模型 | 原任务续作 |

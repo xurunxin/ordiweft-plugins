@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-const common = ['tasks', 'explicit-rejection', 'readonly-quote', 'gateway-admission'];
+const common = ['tasks', 'explicit-rejection', 'readonly-quote', 'gateway-admission', 'gateway-rejection'];
 const generation = ['original-command', 'pinned-results', 'journal', 'immutable-draft',
   'default-parameters', 'image-review', 'completed-video-receipt', 'completed-video-refresh', 'seed-audio-1-5'];
 const audio = ['voice-scope', 'audio-reference'];

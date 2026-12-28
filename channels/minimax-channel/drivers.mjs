@@ -6,6 +6,7 @@ import {isHappyWan,designModel,validateDesignRequest,designBody,designTask} from
 import {reviewReason} from './moderation.mjs';
 import {officialQuote} from './pricing.mjs';
 import {transcriptionInput,submitTranscription,transcriptionObservation} from './transcription.mjs';
+import {checkedRefusal,unambiguousDocument} from '../gateway-rejection.mjs';
 
 const safeID=value=>typeof value==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(value);
 const refs=r=>r.inputs??{image:[],video:[],audio:[]};
@@ -13,10 +14,15 @@ function voice(r){return r.voices?.[0];}
 function selectedVoice(r){return voice(r)?.id??r.parameters?.voice_id??'male-qn-qingse';}
 function bodyParameters(r){const p={...r.parameters,aigc_watermark:r.parameters?.aigc_watermark??false};delete p.access;delete p.regeneration_draft;return p;}
 
+const verifiedDocuments=new WeakSet();
 async function responseJSON(response){
  let size=0;const parts=[];
  for await(const part of response.body??[]){size+=part.length;if(size>64<<20)throw new ChannelError('provider_response_oversize');parts.push(part);}
- try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)));}catch{throw new ChannelError('provider_response_unknown');}
+ try{
+  const text=new TextDecoder('utf-8',{fatal:true}).decode(Buffer.concat(parts)),data=JSON.parse(text);
+  if(unambiguousDocument(text,data,response.headers))verifiedDocuments.add(data);
+  return data;
+ }catch{throw new ChannelError('provider_response_unknown');}
 }
 function transport(origin,headers,fetcher,commonParameters={}){return async(method,path,body,extra={},timeout=120000)=>{
  const url=new URL(origin+path);for(const [key,value]of Object.entries(commonParameters))url.searchParams.set(key,value);
@@ -65,7 +71,7 @@ function officialErrorCode(data){
 // Only an unambiguous refusal can justify a second, potentially paid POST.
 // A nested task, output or conflicting code makes the original outcome unknown.
 function plainRefusal({data,requestId}){
- if(!data||typeof data!=='object'||Array.isArray(data))return false;
+ if(!verifiedDocuments.has(data))return false;
  const scalar=x=>x==null||typeof x==='string'||Number.isSafeInteger(x);
  const allowed=['error_code','error_msg','message','request_id','requestId','trace_id'];
  const detail=['code','status_code','message','msg','type','param','status_msg','request_id','requestId'];
@@ -212,7 +218,8 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    const kind=capability(r),body=officialBody(r),path=modelID(r)==='MiniMax-H3-Regeneration'?'/v2/video_regeneration':kind==='video'?'/v2/video_generation':kind==='image'?(refs(r).image?.length?'/v1/images/edits':'/v1/images/generations'):kind==='voice'?'/v1/voice_design':kind==='speech'?'/v1/t2a_v2':'/v1/music_generation';
    const headers={'X-Submission-Id':r.jobId};
    const video=kind==='video',deadline=Date.now()+videoRateWindowMs;
-   if(video&&!await videoRate.reserve(deadline))return {submission:'not_submitted',receipt:{reason:'local_rate_window'},errorCode:'api_rate_capacity'};
+   if(video&&!await videoRate.reserve(deadline))return checkedRefusal('minimax-api',
+    {submission:'not_submitted',receipt:{reason:'local_rate_window'},errorCode:'api_rate_capacity'});
    let reply=await calls[kind]('POST',path,body,headers,video?240000:undefined);
    let refusal=officialRejection(reply);
    let initialRateLimit;
@@ -232,7 +239,15 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    const retry=initialRateLimit?{initialRateLimit}:{};
    const taskID=reply.data?.task_id??reply.data?.task?.id;
    if(video&&safeID(taskID))return {receipt:{id:taskID,kind,input:body,...retry}};
-   if(refusal)return {submission:'not_submitted',receipt:{...refusal.receipt,...retry},errorCode:refusal.errorCode};
+   if(refusal){
+    const result={submission:'not_submitted',receipt:{...refusal.receipt,...retry},errorCode:refusal.errorCode};
+    // Do not authorize another request from an HTTP status, a bare
+    // rate_limit_error type or a number extracted from free-form prose.
+    const code=reply.data?.base_resp?.status_code??reply.data?.error?.code;
+    const statuses={1008:[200,400,402],1045:[200,400,429],1002:[200,429]};
+    return !initialRateLimit&&Object.hasOwn(statuses,code)&&statuses[code].includes(reply.status)
+      ?checkedRefusal('minimax-api',result):result;
+   }
    const out=ok(reply);
    if(kind==='video'){
     const id=out.task_id??out.task?.id;
@@ -480,7 +495,10 @@ export function subscriptionDriver({token,userID,groupID,clientVersion='4.0.24',
    const rejected=blocked?null:rejection(reply);
    if(rejected){
     if(!plainRefusal(reply)||![200,400,402,422,429].includes(reply.status))throw new ChannelError('submission_unconfirmed');
-    return {priorEffect,submission:'not_submitted',errorCode:rejected,receipt:{...preparedLyrics?{preparedLyrics}:{},status:reply.status,responseDigest:hash(canonical(reply.data)),requestId:reply.data?.request_id,code:reply.data?.base?.code??reply.data?.base_resp?.status_code??reply.data?.error_code??reply.data?.error?.code}};
+    const result={priorEffect,submission:'not_submitted',errorCode:rejected,receipt:{...preparedLyrics?{preparedLyrics}:{},status:reply.status,responseDigest:hash(canonical(reply.data)),requestId:reply.data?.request_id,code:reply.data?.base?.code??reply.data?.base_resp?.status_code??reply.data?.error_code??reply.data?.error?.code}};
+    const statuses=rejected==='insufficient_balance'?[200,400,402,422]:[200,400,422,429];
+    return !priorEffect&&!refs(r).image?.length&&!refs(r).audio?.length&&statuses.includes(reply.status)
+     ?checkedRefusal('minimax-design',result):result;
    }
    const failure=rejectedObservation(reply,kind,body);
    if(failure)return blocked?{...failure,submission:'unknown'}:failure;
