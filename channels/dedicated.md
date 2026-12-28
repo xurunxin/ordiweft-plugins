@@ -62,7 +62,7 @@
 | minimax-api | preflight | `api_capacity`、`api_rate_capacity` | — |
 | minimax-api | provider | `official_concurrency_limited`、`official_rate_limited` | `official_insufficient_balance` |
 
-`preflight` 仅涵盖服务本地在提交生成前确认的额度、并发和限速窗口。供应商明确拒绝时，`provider` 仅接受方舟的 `AccountOverdueError`、Design 的余额或并发结构化错误、MiniMax API 的 1008、1045 或 1002 结构化代码，并校验对应 HTTP 状态和响应形状。单独的 HTTP 429、日志文字、同名异常、重复 JSON 键、冲突错误码、上游任务或用量、已产生歌词等先行操作均不提供证明。仅用于诊断的拒绝跟踪号留在本地。
+`preflight` 仅涵盖服务本地在提交生成前确认的额度、并发和限速窗口。供应商明确拒绝时，`provider` 仅接受方舟的 `AccountOverdueError`、Design 的余额或并发结构化错误、MiniMax API 的 1008、1045 或 1002 结构化代码，并校验对应 HTTP 状态和响应形状。单独的 HTTP 429、日志文字、同名异常、重复 JSON 键、冲突错误码、上游任务或用量、已产生歌词等先行操作均不提供证明。响应头包含操作地址、上游任务号、用量、扣费信息或重复的请求标识时，即使正文是余额或并发拒绝，也不能据此重发。仅用于诊断的拒绝跟踪号留在本地。
 
 超时、断连或传输取消后按原任务核查。取消任务本身由宿主处理，渠道不会因取消自动改投其他账号。私有音色、草稿和原任务续作保留原绑定。
 

@@ -394,3 +394,21 @@ test('expired official rates remain unknown',t=>{
  t.mock.method(Date,'now',()=>Date.parse('2026-12-15T00:00:00+08:00'));
  assert.deepEqual(officialQuote(request()),{known:false});
 });
+
+test('legacy H3 does not replay ambiguous or contradictory rate errors',async()=>{
+ for(const [status,data] of [
+  [200,{error:{message:'request interrupted (1002)'}}],
+  [429,{error:{message:'request interrupted (1002)'}}],
+  [429,{error:{type:'rate_limit_error',status_code:1008}}],
+  [429,{error_code:2056,error:{type:'rate_limit_error',message:'slow down (1002)'}}],
+  [429,{base_resp:{status_code:1002},error:{message:'plan exhausted (2056)'}}],
+ ]){
+  let calls=0;
+  const driver=officialDriver({videoKey:'synthetic',fetcher:async()=>{
+   calls++;
+   return Response.json(data,{status,headers:{'Retry-After':'0'}});
+  }});
+  await assert.rejects(driver.submit(request()),{code:'submission_unconfirmed'});
+  assert.equal(calls,1);
+ }
+});

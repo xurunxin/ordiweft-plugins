@@ -36,9 +36,12 @@ export function checkedRefusal(provider, result) {
 // the decoded object. Large documents and deeper shapes cannot establish a refusal.
 export function unambiguousDocument(text, data, headers) {
   if (text.length > 16384 || !data || typeof data !== 'object' || Array.isArray(data)) return false;
-  for (const name of ['location', 'content-location', 'x-job-id', 'x-task-id', 'x-run-id', 'x-thread-id',
-    'x-upstream-task-id', 'x-usage', 'x-cost', 'x-billing', 'x-charged', 'x-credits-used']) {
-    if (headers?.get(name) != null) return false;
+  // A proxy may return a quota error alongside an accepted operation or
+  // billing receipt. Fetch joins duplicate request IDs with a comma.
+  if (headers?.get('x-request-id')?.includes(',')) return false;
+  for (const name of headers?.keys() ?? []) {
+    if (/^(?:operation-location|location|content-location|retry-location|azure-asyncoperation)$/i.test(name) ||
+        /^(?:x-)?(?:upstream-)?(?:(?:job|task|run|thread|operation|generation|receipt|submission)-id|usage|cost|charge|charged|billing|billed-amount|credits-used)$/i.test(name)) return false;
   }
   let fields = Object.keys(data).length;
   for (const child of Object.values(data)) {

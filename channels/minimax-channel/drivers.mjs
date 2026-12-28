@@ -64,18 +64,22 @@ function officialErrorCode(data){
  const code=data?.base_resp?.status_code??data?.error?.code;
  if(Number.isSafeInteger(code))return code;
  if(typeof code==='string'&&/^\d{4}$/.test(code))return Number(code);
+ return officialMessageCode(data);
+}
+
+function officialMessageCode(data){
  const match=typeof data?.error?.message==='string'&&data.error.message.match(/\((\d{4})\)\s*$/);
  return match?Number(match[1]):undefined;
 }
 
 // Only an unambiguous refusal can justify a second, potentially paid POST.
 // A nested task, output or conflicting code makes the original outcome unknown.
-function plainRefusal({data,requestId}){
+function plainRefusal({data,requestId},expectedCode){
  if(!verifiedDocuments.has(data))return false;
  const scalar=x=>x==null||typeof x==='string'||Number.isSafeInteger(x);
  const allowed=['error_code','error_msg','message','request_id','requestId','trace_id'];
  const detail=['code','status_code','message','msg','type','param','status_msg','request_id','requestId'];
- const codes=[data.error_code],ids=[requestId,data.request_id,data.requestId];
+ const codes=[expectedCode,data.error_code,officialMessageCode(data)],ids=[requestId,data.request_id,data.requestId];
  for(const [name,value] of Object.entries(data)){
   if(name==='data'&&(value==null||Array.isArray(value)&&!value.length))continue;
   if(['error','base','base_resp'].includes(name)){
@@ -96,11 +100,17 @@ function officialRejection(reply){
  const accepted=data?.task_id||data?.task?.id||data?.voice_id||data?.trial_audio||data?.data?.audio||Array.isArray(data?.data)&&data.data.length;
  if(accepted)return;
  const code=officialErrorCode(data),type=data?.error?.type;
- const rateLimitType=type==='rate_limit_error'&&code===undefined;
- const confirmedRateLimit=reply.status===429&&(code===1002||rateLimitType)||reply.status===200&&code===1002;
+ // Text-derived codes are diagnostics only. Never replay a POST solely
+ // because its message happens to end with a rate-limit number.
+ const rawCode=data?.base_resp?.status_code??data?.error?.code;
+ const explicitRate=rawCode===1002||rawCode==='1002';
+ const typedRate=type==='rate_limit_error'&&rawCode==null&&(code===undefined||code===1002);
+ const confirmedRateLimit=reply.status===429&&(explicitRate||typedRate)||reply.status===200&&explicitRate;
  const errorCode=officialRejectionCodes[code]??officialHTTPRejections[reply.status];
  if(!errorCode)return;
- if(!plainRefusal(reply))throw new ChannelError('submission_unconfirmed');
+ // A second status field or message may contradict the apparent refusal.
+ const proseOnly=rawCode==null&&code!==undefined&&!(reply.status===429&&type==='rate_limit_error');
+ if(proseOnly||!plainRefusal(reply,confirmedRateLimit?1002:code))throw new ChannelError('submission_unconfirmed');
  const requestId=data?.request_id??reply.requestId;
  const retryAfter=reply.headers.get('retry-after');
  const retryAt=retryAfter&&(/^\d{1,10}$/.test(retryAfter)?Date.now()+Number(retryAfter)*1000:Date.parse(retryAfter));

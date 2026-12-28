@@ -179,6 +179,10 @@ for (const provider of ['minimax-design', 'minimax-api', 'volcengine-ark']) {
     const ark = provider === 'volcengine-ark';
     const rejected = ark ? { error: { code: 'AccountOverdueError' } } : { base_resp: { status_code: 1008 } };
     for (const [id, make] of [
+      ['operation', () => Response.json(rejected, { status: 400, headers: { 'operation-location': '/tasks/accepted' } })],
+      ['billing', () => Response.json(rejected, { status: 400, headers: { 'x-billed-amount': '27' } })],
+      ['upstream', () => Response.json(rejected, { status: 400, headers: { 'x-upstream-job-id': 'accepted' } })],
+      ['duplicate-id', () => Response.json(rejected, { status: 400, headers: [['x-request-id','one'],['x-request-id','two']] })],
       ['usage', () => reply({ ...rejected, usage: { credits: 2 } }, 400)],
       ['ticket', () => Response.json(rejected, { status: 400, headers: { 'x-task-id': 'possible' } })],
       ['task', () => reply({ ...rejected, task_id: 'original-task' }, 400)],
@@ -192,7 +196,7 @@ for (const provider of ['minimax-design', 'minimax-api', 'volcengine-ark']) {
       f.cloud.reply = make;
       assert.equal((await f.submit(id)).gatewayRejection, undefined, id);
     }
-    assert.equal(f.cloud.submissions, 8);
+    assert.equal(f.cloud.submissions, 12);
   });
 }
 
