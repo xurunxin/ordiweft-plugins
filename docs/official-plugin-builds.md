@@ -203,6 +203,10 @@ rtk proxy node scripts/registry.mjs build $env:ORDIWEFT_PLUGIN_CLI $env:ORDIWEFT
 
 `ark-jimeng-channel` 0.5.28 与 `minimax-channel` 0.4.15 新增 `channel.gateway-admission@1`。调用方先协商渠道能力和 profile，再对 `POST /v1/quotes` 发送 `X-Ordiweft-Gateway-Admission: 1`，指定账户、模型与具体渠道。该请求只做报价和可用性检查。普通报价维持原协议，任务提交接口拒绝携带此请求头。
 
+方舟与即梦的历史素材审核在插件仓运行 `rtk proxy node --test channels/ark-jimeng-channel/image-reviews.test.mjs`。同一账号和素材并发提交时，即使首次入库的响应丢失，也只创建一份资产。重启后按原回执核对，不重新上传。
+
+跨仓检查使用隔离的 PostgreSQL、合成应答和本地 Docker 镜像。按 `repository/npm-releases.json` 核对 `ordiweft-migrations/volcengine` 2.2.11 的插件 ZIP。将绝对路径和清单摘要分别传入 `ORDIWEFT_ARK_JIMENG_BUNDLE` 和 `ORDIWEFT_ARK_JIMENG_BUNDLE_SHA256`，将本机 Node 沙箱镜像的完整 ID 传入 `ORDIWEFT_PLUGIN_SANDBOX_IMAGE`。按宿主测试说明设置 `ORDIWEFT_MIGRATION_TEST_DSN` 后，在宿主仓运行 `rtk proxy go test -v -count=1 ./internal/httpapi -run '^TestChannelImageReviewNegotiatedInstalledChannel$'`。核对用例本身显示 PASS，缺少镜像或归档会跳过该测试。
+
 发布前另运行 `rtk proxy node --test channels/gateway-rejection.test.mjs channels/minimax-channel/drivers.test.mjs`，核对结构化未受理证明、冲突响应头和重启后的原回执。旧版组合渠道的 H3 视频请求也不得仅凭错误文本中的限流编号重发。独立渠道不在驱动内重发，由宿主按[未受理证明](../channels/dedicated.md#允许网关重选的未受理证明)判断能否重选。
 
 读 `gatewayAdmission.state` 时区分可用（`ready`）、容量或冷却限制（`capacity`）、余额不足（`balance`）、不可用（`unavailable`）和未确认（`unknown`）。报价已知和有空闲容量须分别检查。缺少能力、查询失败或未知结果不能推断为余额不足。原任务续作、已接单和提交状态不明的请求按原回执恢复，禁止通过新渠道重发。使用合成数据执行 `rtk proxy node --test channels/ark-jimeng-channel/*.test.mjs channels/minimax-channel/*.test.mjs`，检查能力协商、只读报价、容量和回执恢复。
