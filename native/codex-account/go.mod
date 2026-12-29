@@ -2,7 +2,7 @@ module gitea.nkit.top/xurx/Ordiweft/pkg/channels/codexaccount
 
 go 1.27.0
 
-require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a
+require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h9e476c0264a2e7d544e23356
 
 require (
 	github.com/google/jsonschema-go v0.4.3 // indirect

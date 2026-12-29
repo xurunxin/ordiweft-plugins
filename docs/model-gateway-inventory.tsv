@@ -286,6 +286,17 @@ fish-audio	1.2.0	s2.1-pro	speech.generate	new	s2.1-pro	api
 fish-audio	1.2.0	s2.1-pro-free	speech.generate	new	s2.1-pro	free
 fish-audio	1.2.0	voice-design-1	voice.design	new	voice-design-1	api
 fish-audio	1.2.0	voice-clone	voice.design	new	voice-clone	api
+gpt-image	1.1.7	gpt-image-2.6-flare	image.generate	new	gpt-image-2.6-flare	api
+gpt-image	1.1.7	gpt-image-2.6-sunburst	image.generate	new	gpt-image-2.6-sunburst	api
+gpt-image	1.1.7	gpt-image-2.5-flare	image.generate	new	gpt-image-2.5-flare	api
+gpt-image	1.1.7	gpt-image-2.5-sunburst	image.generate	new	gpt-image-2.5-sunburst	api
+gpt-image	1.1.7	gpt-image-2	image.generate	new	gpt-image-2	api
+gpt-image	1.1.7	gpt-image-1.5	image.generate	new	gpt-image-1.5	api
+gpt-image	1.1.7	gpt-image-1-mini	image.generate	new	gpt-image-1-mini	api
+gpt-image	1.1.7	gpt-image-2.5-flare-2026-09-08	image.generate	new	gpt-image-2.5-flare-2026-09-08	api
+gpt-image	1.1.7	gpt-image-2.5-sunburst-2026-09-08	image.generate	new	gpt-image-2.5-sunburst-2026-09-08	api
+gpt-image	1.1.7	gpt-image-2-2026-04-21	image.generate	new	gpt-image-2-2026-04-21	api
+gpt-image	1.1.7	chatgpt-image-latest	image.generate	new	chatgpt-image-latest	api
 higgsfield	1.1.0	alibaba/happy-horse/image-to-video	video.generate	disabled	-	-
 higgsfield	1.1.0	alibaba/happy-horse/reference-to-video	video.generate	disabled	-	-
 higgsfield	1.1.0	alibaba/happy-horse/text-to-video	video.generate	disabled	-	-

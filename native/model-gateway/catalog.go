@@ -4,6 +4,15 @@ package gatewaycatalog
 
 import "slices"
 
+// PackageID pins one reviewed namespace per provider, including the
+// independently shipped GPT Image package. Never match a package by suffix.
+func PackageID(provider string) string {
+	if provider == "gpt-image" {
+		return "ordiweft-examples/gpt-image"
+	}
+	return "ordiweft-migrations/" + provider
+}
+
 // Mapping identifies an exact plugin declaration and a single concrete route.
 // Mode is set when a provider splits one model into several model IDs by intent.
 type Mapping struct {

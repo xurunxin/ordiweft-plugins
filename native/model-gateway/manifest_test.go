@@ -27,7 +27,7 @@ func TestPinnedManifests(t *testing.T) {
 	cache := map[string]map[string]model{}
 	specs := map[Mapping]model{}
 	for _, route := range Catalog() {
-		path := filepath.Join(root, route.Provider, route.Version, "source", "release.json")
+		path := filepath.Join(filepath.Dir(root), PackageID(route.Provider), route.Version, "source", "release.json")
 		if _, ok := cache[path]; !ok {
 			raw, err := os.ReadFile(path)
 			if err != nil {

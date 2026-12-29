@@ -18,7 +18,8 @@ import (
 )
 
 var pins = map[string]string{
-	"apimart": "1.5.1", "dashscope": "1.4.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.0.0", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
+	"gpt-image": "1.1.7",
+	"apimart":   "1.5.1", "dashscope": "1.4.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.0.0", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
 	"higgsfield": "1.1.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0", "minimax-api": "1.0.0", "minimax-design": "1.0.0", "volcengine": "2.2.11", "minimax": "2.2.10",
 	"tapnow": "1.1.0", "tapnow-web": "1.1.0", "comfyui": "1.0.0", "mediatrack": "1.6.0", "morpheus-models": "1.0.0", "product-skills": "1.4.0",
 }
@@ -136,7 +137,7 @@ func generate(root string) ([]byte, []byte) {
 	}
 	for _, p := range slices.Sorted(maps.Keys(pins)) {
 		v := pins[p]
-		raw, err := os.ReadFile(filepath.Join(root, p, v, "source", "release.json"))
+		raw, err := os.ReadFile(filepath.Join(filepath.Dir(root), catalog.PackageID(p), v, "source", "release.json"))
 		must(err)
 		var release struct {
 			PackageID, Version string
@@ -146,7 +147,7 @@ func generate(root string) ([]byte, []byte) {
 			}
 		}
 		must(json.Unmarshal(raw, &release))
-		if release.PackageID != "ordiweft-migrations/"+p || release.Version != v || len(release.Generation.Models) > 0 && release.Generation.ID != p {
+		if release.PackageID != catalog.PackageID(p) || release.Version != v || len(release.Generation.Models) > 0 && release.Generation.ID != p {
 			panic(p)
 		}
 		if len(release.Generation.Models) == 0 {

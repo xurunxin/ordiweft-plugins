@@ -77,14 +77,49 @@ func (d *additionalSpec) accepts(m media) bool {
 // The only cross-route pairs here are explicitly reviewed API variants.
 func additional(from, to Mapping, p parameters, m media) error {
 	d := additionalByMapping[to]
-	if d == nil || !Additional(from) || from.Provider != to.Provider || from.Capability != to.Capability {
+	if d == nil || !Additional(from) || from.Capability != to.Capability {
 		return ErrMapping
+	}
+	if from.Provider != to.Provider {
+		// Only reviewed fields of identical GPT operations may cross providers.
+		if !(from.Provider == "gpt-image" && to.Provider == "apimart" || from.Provider == "apimart" && to.Provider == "gpt-image") || (from.Model != to.Model && to.Key != "gpt-image-2" && to.Key != "gpt-image-1.5") {
+			return ErrMapping
+		}
+		if m.image > 16 {
+			return ErrInputs
+		}
+		// Do not confuse a provider aspect ratio with an explicit pixel size.
+		if size, has := p["size"]; has && size != "auto" {
+			return ErrParameters
+		}
+		if n, ok := p.integer("n", 1); !ok || n < 1 || n > 4 {
+			return ErrParameters
+		}
+		if err := p.only("quality size n background output_format output_compression moderation"); err != nil {
+			return err
+		}
 	}
 	if !d.accepts(m) {
 		return ErrInputs
 	}
 	if p["official_fallback"] == true {
 		return ErrParameters
+	}
+	if to.Provider == "gpt-image" {
+		if n, ok := p.integer("n", 1); !ok || n < 1 || n > 10 || from.Provider != to.Provider && n > 4 {
+			return ErrParameters
+		}
+		if m.total() > 0 && (p["output_format"] == "svg" || p["output_format"] == "gif") {
+			return ErrInputs
+		}
+		if p["edit_overlay"] == "mask" || p["edit_overlay"] == "markup" {
+			if m.image < 2 || m.image > 17 {
+				return ErrInputs
+			}
+		} else if m.image > 16 {
+			return ErrInputs
+		}
+		return p.only(d.fields)
 	}
 	switch to.Key {
 	case "s2.1-pro":
@@ -110,7 +145,7 @@ func additional(from, to Mapping, p parameters, m media) error {
 		}
 		lockPhysicalRoute(to, p)
 	default:
-		if from != to {
+		if from != to && from.Provider == to.Provider {
 			return ErrMapping
 		}
 	}

@@ -3,8 +3,8 @@ module gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a
-	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h2975ea51647e98d1125d2ee3
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h9e476c0264a2e7d544e23356
+	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h6eb466a64c0378f0b8f44d9a
 	golang.org/x/sys v0.49.0
 )
 

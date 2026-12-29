@@ -33,6 +33,17 @@ func TestAdditionalOperations(t *testing.T) {
 			if dest.Key != m.Key || m == dest || PricingMode(m) == "" {
 				continue
 			}
+			// Only these four identical products share the existing APIMart tariff.
+			switch m.Key {
+			case "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
+				if m.Model == m.Key && dest.Model == m.Model && m.Route == "api" && dest.Route == "api" &&
+					(m.Provider == "gpt-image" && dest.Provider == "apimart" || dest.Provider == "gpt-image" && m.Provider == "apimart") {
+					if _, err := Translate(m, dest, nil, nil); err != nil || PricingMode(m) != m.Model || PricingMode(dest) != m.Model {
+						t.Errorf("broken shared product %v -> %v: %v", m, dest, err)
+					}
+					continue
+				}
+			}
 			if PricingMode(m) == PricingMode(dest) {
 				t.Errorf("%s and %s share an incompatible pricing mode", m.Model, dest.Model)
 			}
