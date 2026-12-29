@@ -16,7 +16,16 @@ export const gatewayPackages = new Map([
   ['ordiweft-migrations/minimax-api', '1.0.0']
 ])
 
-export function reviewedCandidate(id, version, digest, candidates, catalog) {
+const packages = JSON.parse(readFileSync(join(root, 'repository.json'), 'utf8')).packages
+
+// Missing or contradictory dispatch inputs must never select npm staging.
+export function gatewayIntent(verify, stage) {
+  assert((verify === 'true' && stage === 'false') || (verify === 'false' && stage === 'true'),
+    'Select exactly one of verify_oidc and stage_gateway')
+}
+
+export function reviewedCandidate(id, version, digest, candidates, catalog, registry = packages) {
+  assert.equal(registry.filter(key => key === id + '/' + version).length, 1, 'Missing or duplicate repository registration')
   assert(gatewayPackages.get(id) === version && /^\d+\.\d+\.\d+$/.test(version), 'Unknown gateway release')
   assert(candidates.repositoryId === 'ordiweft-official-npm' && catalog.repositoryId === candidates.repositoryId)
   const selected = candidates.entries.filter(e => e.packageId === id && e.version === version)
@@ -57,6 +66,9 @@ async function verifyRegistry(entry) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [mode, id, version, digest, output] = process.argv.slice(2)
   assert(mode === 'check' || mode === 'catalog' && output, 'Use check or catalog with a new output file')
+  if (process.env.GATEWAY_DISPATCH === 'true') {
+    gatewayIntent(process.env.VERIFY_OIDC, process.env.STAGE_GATEWAY)
+  }
   const catalog = read('npm-releases.json')
   const entry = reviewedCandidate(id, version, digest, read('npm-candidates.json'), catalog)
   if (mode === 'catalog') {

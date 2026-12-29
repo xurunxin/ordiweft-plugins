@@ -6,12 +6,22 @@ import {signingRequest} from './npm-gateway-review-signing.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {gatewayPackages, reviewedCandidate, propose} from './npm-gateway-review.mjs'
+import {gatewayPackages, reviewedCandidate, propose, gatewayIntent} from './npm-gateway-review.mjs'
 import {plan} from './npm-auto-release.mjs'
 const text = file => readFileSync(new URL('../' + file, import.meta.url),'utf8')
 const candidates = JSON.parse(text('repository/npm-candidates.json'))
 const published = JSON.parse(text('repository/npm-releases.json'))
 const workflow = text('.github/workflows/npm-release.yml').replaceAll('\r\n','\n')
+test('gateway dispatch requires distinct identity-only or approved stage intent', () => {
+  for (const [verify,stage] of [['true','false'],['false','true']]) gatewayIntent(verify,stage)
+  for (const args of [['true','true'],['false','false'],['true'],[],['false','1']]) {
+    assert.throws(() => gatewayIntent(...args))
+  }
+  assert(workflow.includes("GATEWAY_DISPATCH: 'true'"))
+  assert(workflow.includes('VERIFY_OIDC: ${{ inputs.verify_oidc }}'))
+  assert(workflow.includes('STAGE_GATEWAY: ${{ inputs.stage_gateway }}'))
+  assert.match(workflow,/stage_gateway:[^]+?default: false/)
+})
 for (const [id, version] of gatewayPackages) {
   test('manual onboarding ' + id, async () => {
     assert(workflow.includes('          - ' + id + '\n'))
@@ -19,6 +29,10 @@ for (const [id, version] of gatewayPackages) {
     const check = (items, catalog) => reviewedCandidate(id, version, entry.sha256, {...candidates,entries:items}, catalog)
     const initial = {...published, entries:published.entries.filter(e => e.packageId !== id || e.version !== version)}
     assert.equal(check(candidates.entries, initial), entry)
+    const key = id + '/' + version
+    for (const registration of [[], [key, key]]) {
+      assert.throws(() => reviewedCandidate(id, version, entry.sha256, candidates, initial, registration), /registration/)
+    }
     assert(workflow.includes('node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256"'))
     const other = {...entry, version:'99.0.0', target:entry.target.replace('/'+version+'/', '/99.0.0/')}
     assert.throws(() => reviewedCandidate(id,other.version,entry.sha256,{...candidates,entries:[other]},initial))
