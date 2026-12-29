@@ -46,7 +46,7 @@ export async function releaseReview(dir, paths, pins) {
   const guard = JSON.parse(proof)
   assert.equal(guard.host, reviewed.host)
   assert.equal(guard.platform, 'linux/amd64')
-  assert.equal(guard.base, '7fa3aea7a3fb8fb3c0fe747f788c8a28608b0507')
+  assert.equal(guard.base, '2ce62d59b553c59a4925592a929fb16398dcee31')
   assert.equal(guard.signing, 'not_run')
   for (const field of ['accountingSHA256','binarySHA256','regressionSHA256']) {
     assert.match(guard[field], /^[a-f0-9]{64}$/)
