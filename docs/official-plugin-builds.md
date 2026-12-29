@@ -338,3 +338,30 @@ TapNow MCP 向创作目录和 MCP 工具目录提供服务时检查现有访问�
 `native/model-gateway` 以 `ordiweft-examples/gpt-image/1.1.7/source/release.json` 为目录来源，精确校验命名空间及 11 个具体型号。宿主另行校验实际激活版本的映射摘要、权限、凭据和平台定价，管理员审核并单模型切流后才接收网关任务。不能用本地目录版本代替现场发行证据。原插件制品保持不可变。
 
 更新时在该模块执行 `go generate .` 和 `go test ./...`，并从宿主运行配对校验。跨 APIMart 仅限已审查的同款映射及共同字段。保留日期版、latest、蒙版、编辑、输出数量及尺寸限制。没有等价映射时留在原渠道或拒绝，不静默删除参数。迟到回执按原任务和原账号恢复。宿主的 `TestGatewayGPTImageRollbackPending` 使用合成执行描述验证暂停、回退、改价与重复回填，未访问真实供应商。
+
+## 网关五包的人工发行
+
+仅适用于 `ordiweft-examples/gpt-image` 1.1.7，以及 `ordiweft-migrations` 下的 `jimeng`、`volcengine-ark`、`minimax-design` 和 `minimax-api` 1.0.0。候选不代表已发布。后续版本须重新审查版本、候选和摘要。保留组合包供历史任务恢复。
+
+1. 独立核对审核记录中的包名、版本、ZIP 字节数、SHA-256、releaseDigest 和目标路径。在干净检出运行以下离线检查。每个包使用新的输出目录。摘要从审核记录取得，禁止用刚构建出的摘要自批。
+2. 合入后由获准的维护者核对官方仓库 main 提交、npm 包归属、受信发布者和 `npm-release` 环境审批。仅手动选择单包和版本，填入 `reviewed_sha256`，关闭 `reconcile_automatic`。**首次明确勾选 `verify_oidc`**，仅验证身份。该选项默认关闭，关闭时会提交暂存。未获发布批准不得触发暂存。
+3. 批准后再单包暂存，查原工作流和 npm 回执，完成 npm 人工审批。请求超时、同版本已存在或状态不明时停止，禁止重发。勿把五包加入自动发行请求。
+4. 版本公开后才可运行下方目录提案命令。它回读精确版本，校验 tarball 来源、SHA-512、文件清单、包元数据及 ZIP，独占创建完整目录提案文件。基于最新正式目录逐包递增修订，核对只增加目标条目。每次审完一份并更新基线再生成下一份，禁止并排生成后相互覆盖。
+5. 单独提交目录审核。按原正式签发流程核验签名、受信根、有效期和可回滚旧包。未通过前不得替换正式目录、启用插件或迁移账号。发行后若异常，冻结新增授权，保留原包及原任务证据，按目录撤回流程递增修订，禁止覆盖相同版本。
+
+离线核验示例使用已审核的环境变量和空目录。
+
+```sh
+node scripts/registry.mjs check
+node --test scripts/npm-auto-release.test.mjs scripts/npm-gateway-review.test.mjs
+node scripts/npm-auto-release.mjs check
+node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256"
+go run scripts/npm-pack.go "plugins/$PACKAGE_ID/$VERSION/source" "$TMP/plugin.zip"
+node scripts/npm-release.mjs "$PACKAGE_ID" "$VERSION" "$TMP/plugin.zip" "$TMP/npm-plugin"
+```
+
+仅在 npm 审批并公开后生成目录提案。
+
+```sh
+node scripts/npm-gateway-review.mjs catalog "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" "$TMP/proposed.json"
+```

@@ -415,6 +415,51 @@
       "target": "packages/ordiweft-migrations/product-skills/1.4.0/e09400245657af108ed4cba322ba8e76bd7ad48ce33f0e802a5075c2b00ae890.zip",
       "sha256": "672cc9a221dee6edce51bad2b0e1d21f889eda41dbfdb332b39f9a526c02290f",
       "bytes": 174420
+    },
+    {
+      "packageId": "ordiweft-examples/gpt-image",
+      "version": "1.1.7",
+      "releaseDigest": "8d4c8af7f99d8ba1d6dac3a8ed9e4d1ee1cab4b8aee49b378b2915ca2dd4ec99",
+      "target": "packages/ordiweft-examples/gpt-image/1.1.7/8d4c8af7f99d8ba1d6dac3a8ed9e4d1ee1cab4b8aee49b378b2915ca2dd4ec99.zip",
+      "sha256": "0476c797616ffa168d1e22737687b2d6bc43f8e81d6191fd358b42b3b809fe2f",
+      "bytes": 4803176,
+      "npmPackage": "@daoxialiuren/ordiweft-gpt-image"
+    },
+    {
+      "packageId": "ordiweft-migrations/jimeng",
+      "version": "1.0.0",
+      "releaseDigest": "547307e86eb8fd1fcc8bfdf170d1f574cc05ec0aabfef1bff2cf9f1fe6f41ebb",
+      "target": "packages/ordiweft-migrations/jimeng/1.0.0/547307e86eb8fd1fcc8bfdf170d1f574cc05ec0aabfef1bff2cf9f1fe6f41ebb.zip",
+      "sha256": "1f623c0d86b88cd791f6e0024f455c03ee1e812c805469ace33aba660ddf149d",
+      "bytes": 33861,
+      "npmPackage": "@daoxialiuren/ordiweft-jimeng"
+    },
+    {
+      "packageId": "ordiweft-migrations/minimax-api",
+      "version": "1.0.0",
+      "releaseDigest": "2d95541e51f842a4b0d985cb921be39c16b6852be07e444f2ab0406351d8ceb9",
+      "target": "packages/ordiweft-migrations/minimax-api/1.0.0/2d95541e51f842a4b0d985cb921be39c16b6852be07e444f2ab0406351d8ceb9.zip",
+      "sha256": "75582ba82d735078c2799c14665fd0ac06451c5d03f6475e040c4324972ebe85",
+      "bytes": 29103,
+      "npmPackage": "@daoxialiuren/ordiweft-minimax-api"
+    },
+    {
+      "packageId": "ordiweft-migrations/minimax-design",
+      "version": "1.0.0",
+      "releaseDigest": "ec4ceb3461755a666ed4ae75405ce143bd05687fa65678d3967d1fd7f0f162fa",
+      "target": "packages/ordiweft-migrations/minimax-design/1.0.0/ec4ceb3461755a666ed4ae75405ce143bd05687fa65678d3967d1fd7f0f162fa.zip",
+      "sha256": "35c9bc9c617f221929fb42517259251e343fdf4406a3add164712c9939cb1627",
+      "bytes": 30282,
+      "npmPackage": "@daoxialiuren/ordiweft-minimax-design"
+    },
+    {
+      "packageId": "ordiweft-migrations/volcengine-ark",
+      "version": "1.0.0",
+      "releaseDigest": "4b47d2368053cf7508b7fc46b1c5b135e87437c3e2937c47168de434b2768022",
+      "target": "packages/ordiweft-migrations/volcengine-ark/1.0.0/4b47d2368053cf7508b7fc46b1c5b135e87437c3e2937c47168de434b2768022.zip",
+      "sha256": "615f9bb3a8a52afbb4feee9d67de79277ce8ae4c6f729fa62313be62a249c6e2",
+      "bytes": 33212,
+      "npmPackage": "@daoxialiuren/ordiweft-volcengine-ark"
     }
   ],
   "revision": null

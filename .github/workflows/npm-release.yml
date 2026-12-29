@@ -6,6 +6,8 @@ on:
       - .github/workflows/npm-release.yml
       - repository/npm-auto-release-requests.json
       - scripts/npm-auto-release*
+      - repository/npm-candidates.json
+      - scripts/npm-gateway-review*
       - scripts/npm-catalog-pr.sh
   push:
     branches: [main]
@@ -34,6 +36,15 @@ on:
           - ordiweft-migrations/mediatrack
           - ordiweft-migrations/volcengine
           - ordiweft-migrations/minimax
+          - ordiweft-examples/gpt-image
+          - ordiweft-migrations/jimeng
+          - ordiweft-migrations/minimax-api
+          - ordiweft-migrations/minimax-design
+          - ordiweft-migrations/volcengine-ark
+      reviewed_sha256:
+        description: Required for gateway packages, SHA-256 of the reviewed ZIP
+        type: string
+        required: false
       version:
         description: Reviewed release version
         type: string
@@ -71,7 +82,7 @@ jobs:
       - name: Check publish selection and negative controls without OIDC
         run: |
           node scripts/registry.mjs check
-          node --test scripts/npm-auto-release.test.mjs
+          node --test scripts/npm-auto-release.test.mjs scripts/npm-gateway-review.test.mjs
           node scripts/npm-auto-release.mjs check
           bash -n scripts/npm-catalog-pr.sh
 
@@ -98,10 +109,15 @@ jobs:
         env:
           PACKAGE_ID: ${{ inputs.package_id }}
           VERSION: ${{ inputs.version }}
+          REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
         run: |
           set -euo pipefail
           [[ "$PACKAGE_ID" =~ ^[a-z0-9-]+/[a-z0-9-]+$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           node scripts/registry.mjs check
+          case "$PACKAGE_ID" in
+            ordiweft-examples/gpt-image|ordiweft-migrations/jimeng|ordiweft-migrations/minimax-api|ordiweft-migrations/minimax-design|ordiweft-migrations/volcengine-ark)
+              node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" ;;
+          esac
           go run scripts/npm-pack.go "plugins/$PACKAGE_ID/$VERSION/source" "$RUNNER_TEMP/plugin.zip"
           node scripts/npm-release.mjs "$PACKAGE_ID" "$VERSION" "$RUNNER_TEMP/plugin.zip" "$RUNNER_TEMP/npm-plugin"
       - name: Verify npm OIDC authentication
