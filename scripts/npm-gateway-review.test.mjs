@@ -88,17 +88,23 @@ test('unsigned handoff rejects untrusted build, missing or altered entries and b
 test('offline handoff rejects stale or swapped recovery evidence', async t => {
   const dir = mkdtempSync(join(tmpdir(),'gateway-pair-'))
   t.after(() => rmSync(dir,{recursive:true,force:true}))
-  const paths = {candidate:join(dir,'new'),recovery:join(dir,'rollback')}
+  const paths = {candidate:join(dir,'new'),recovery:join(dir,'rollback'), router:join(dir,'ingress')}
   const hash = bytes => createHash('sha256').update(bytes).digest('hex')
-  const pins = {candidate:hash('new'), recovery:hash('rollback'), repository:'ordiweft-official-npm',
+  const pins = {candidate:hash('new'), recovery:hash('rollback'), router:hash('ingress'),
+    routerSource:'b'.repeat(40), repository:'ordiweft-official-npm',
     reviewID:'review-2',expiresAt:'2030-01-02T00:00:00.000Z'}
-  for (const [role,path] of Object.entries(paths)) writeFileSync(path,role==='candidate'?'new':'rollback')
+  for (const [role,path] of Object.entries(paths)) writeFileSync(path,{candidate:'new',recovery:'rollback',router:'ingress'}[role])
   const verify = (change={}) => reviewPair(paths,{...pins,...change},Date.parse('2030-01-01T00:00:00Z'))
   assert.deepEqual(await verify(),pins)
-  for (const change of [{repository:'other'},{reviewID:''},{reviewID:undefined},{expiresAt:'invalid'},
+  for (const change of [{router:undefined},{router:pins.candidate},{routerSource:undefined},
+    {routerSource:'short'},{repository:'other'},{reviewID:''},{reviewID:undefined},{expiresAt:'invalid'},
     {expiresAt:'2030-01-01T00:00:00.000Z'},{candidate:pins.recovery,recovery:pins.candidate}]) {
     await assert.rejects(verify(change))
   }
+  writeFileSync(paths.router,'new')
+  await assert.rejects(verify(),/Mismatched router/)
+  await assert.rejects(verify({router:pins.candidate}),/Router archive must be distinct/)
+  writeFileSync(paths.router,'ingress')
   writeFileSync(paths.recovery,'new')
   await assert.rejects(verify(),/Mismatched recovery/)
   await assert.rejects(verify({recovery:pins.candidate}),/distinct/)

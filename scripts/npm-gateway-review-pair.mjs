@@ -21,7 +21,8 @@ export async function reviewPair(paths, pins, now = Date.now()) {
   assert(Number.isFinite(expires) && new Date(expires).toISOString() === pins.expiresAt && expires > now,
     'A future UTC review deadline is required')
   const hashes = {}
-  for (const role of ['candidate', 'recovery']) {
+  assert.match(pins.routerSource, /^[a-f0-9]{40}$/, 'Expected the reviewed router commit')
+  for (const role of ['candidate', 'recovery', 'router']) {
     const file = paths[role]
     const stat = lstatSync(file)
     assert(stat.isFile() && stat.size > 0, 'Expected non-empty archive')
@@ -31,7 +32,8 @@ export async function reviewPair(paths, pins, now = Date.now()) {
     assert.equal(hashes[role], pins[role], 'Mismatched ' + role)
   }
   assert.notEqual(hashes.candidate, hashes.recovery, 'Rollback must be distinct')
-  return {...hashes, repository:pins.repository, reviewID:pins.reviewID, expiresAt:pins.expiresAt}
+  assert(![hashes.candidate, hashes.recovery].includes(hashes.router), 'Router archive must be distinct')
+  return {...hashes, routerSource:pins.routerSource, repository:pins.repository, reviewID:pins.reviewID, expiresAt:pins.expiresAt}
 }
 
 export async function releaseReview(dir, paths, pins) {
@@ -44,21 +46,21 @@ export async function releaseReview(dir, paths, pins) {
   const guard = JSON.parse(proof)
   assert.equal(guard.host, reviewed.host)
   assert.equal(guard.platform, 'linux/amd64')
-  assert.equal(guard.base, 'db570fcaa697f039ace5ac96455e21837f187a8d')
+  assert.equal(guard.base, '7fa3aea7a3fb8fb3c0fe747f788c8a28608b0507')
   assert.equal(guard.signing, 'not_run')
   for (const field of ['accountingSHA256','binarySHA256','regressionSHA256']) {
     assert.match(guard[field], /^[a-f0-9]{64}$/)
   }
   const pair = await reviewPair(paths, pins)
-  return {kind:'unsigned-gateway-release-review',version:1,...pair,request:pins.request,
+  return {kind:'unsigned-gateway-release-review',version:2,...pair,request:pins.request,
     proof:pins.proof,host:reviewed.host,plugins:reviewed.plugins,baseline:reviewed.baselineSHA256,
     targets:reviewed.entries.map(({npmPackage,version,target,sha256}) => ({npmPackage,version,target,sha256})),
     publisherApproval:'required',signing:'not_run',publication:'not_run'}
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [dir,candidate,recovery,pinFile,out] = process.argv.slice(2)
-  assert(out && process.argv.length === 7, 'Expected directory candidate recovery pins new-output')
-  const review = await releaseReview(dir,{candidate,recovery},JSON.parse(read(pinFile)))
+  const [dir,candidate,recovery,router,pinFile,out] = process.argv.slice(2)
+  assert(out && process.argv.length === 8, 'Expected directory candidate recovery router pins new-output')
+  const review = await releaseReview(dir,{candidate,recovery,router},JSON.parse(read(pinFile)))
   writeFileSync(out, JSON.stringify(review,null,2)+'\n',{flag:'wx'})
 }

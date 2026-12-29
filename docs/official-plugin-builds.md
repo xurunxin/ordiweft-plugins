@@ -378,10 +378,10 @@ node scripts/npm-gateway-review-signing.mjs "$DIR" "$TOOL_SHA256" "$BUILD_SHA256
 
 ### 绑定宿主候选和受保护回滚包
 
-审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery` 分别使用工具、构建证明、原始申请、回滚证明和两份归档的 SHA-256。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
+审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery`、`router` 分别使用工具、构建证明、原始申请、回滚证明、候选、回滚和独立入口镜像归档的 SHA-256。`routerSource` 为入口构建的完整宿主提交号。三份归档必须独立，审核输出为 v2。回滚源码基线固定为 `7fa3aea7a3fb8fb3c0fe747f788c8a28608b0507`。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
 
 ```sh
-node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$PINS" "$NEW_REVIEW"
+node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$ROUTER" "$PINS" "$NEW_REVIEW"
 ```
 
-每次交接都重新核对目录基线、五包内容、截止时间和两份归档。输出始终待审批，审核单号仅用于关联记录。签发前必须另核保护版镜像确实在回滚归档中、受信构建来源、有效期和两名审核人的独立批准。任何制品、目录或提交变化都要重做。不得将本地自算的摘要视作独立批准。
+每次交接都重新核对目录基线、五包内容、截止时间和三份归档。还须独立复核入口源码、镜像与演练记录一致，核对前后端分组、撤流及旧入口状态格式兼容性。输出始终待审批，审核单号仅用于关联记录。签发前必须另核保护版镜像确实在回滚归档中、受信构建来源、有效期和两名审核人的独立批准。任何制品、目录或提交变化都要重做。不得将本地自算的摘要视作独立批准。
