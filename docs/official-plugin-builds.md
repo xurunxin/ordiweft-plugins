@@ -365,3 +365,13 @@ node scripts/npm-release.mjs "$PACKAGE_ID" "$VERSION" "$TMP/plugin.zip" "$TMP/np
 ```sh
 node scripts/npm-gateway-review.mjs catalog "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" "$TMP/proposed.json"
 ```
+
+### 离线签发交接
+
+将五个 ZIP、原始 `build-proof.json` 和 `proposal.json` 放在同一受控目录。审批人从独立构建记录核准宿主打包工具摘要、构建证明摘要及两仓完整提交号。在插件仓库生成一份新的未签名申请。
+
+```sh
+node scripts/npm-gateway-review-signing.mjs "$DIR" "$TOOL_SHA256" "$BUILD_SHA256" "$HOST_COMMIT" "$PLUGIN_COMMIT" "$NEW_REQUEST"
+```
+
+工具核对五包候选与原始证明、完整版本、运行镜像、构建配方、来源、内容、长度及正式目录基线。两仓提交号由调用者提供，签发方须独立核验其与构建记录一致。目录变更后重新生成申请。文件已存在、混入正式状态、缺包、重复、软链接或内容漂移都应停止。交接包须同时绑定宿主、回滚包、签发目标、有效期和审批记录。签发方使用独立受信角色执行并由另一验收人复核。该脚本不读取密钥、不签名、不联网、不修改目录。
