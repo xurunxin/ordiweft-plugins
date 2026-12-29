@@ -378,7 +378,7 @@ node scripts/npm-gateway-review-signing.mjs "$DIR" "$TOOL_SHA256" "$BUILD_SHA256
 
 ### 绑定宿主候选和受保护回滚包
 
-审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery`、`router` 分别使用工具、构建证明、原始申请、回滚证明、候选、回滚和独立入口镜像归档的 SHA-256。`routerSource` 为入口构建的完整宿主提交号。三份归档必须独立，审核输出为 v2。回滚源码基线固定为 `2ce62d59b553c59a4925592a929fb16398dcee31`。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
+审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery`、`router` 分别使用工具、构建证明、原始申请、回滚证明、候选、回滚和独立入口镜像归档的 SHA-256。`routerSource` 为入口构建的完整宿主提交号。三份归档必须独立，审核输出为 v2。回滚源码基线固定为 `9c9536d55fc4e5cb44d88ad3bb0fa4413e409767`。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
 
 ```sh
 node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$ROUTER" "$PINS" "$NEW_REVIEW"
