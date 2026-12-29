@@ -2,7 +2,7 @@ module github.com/xurunxin/ordiweft-plugins/native/apimart-status
 
 go 1.27.0
 
-require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h0d4eb1978eb16c993f952afc
+require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a
 
 require (
 	github.com/google/jsonschema-go v0.4.3 // indirect

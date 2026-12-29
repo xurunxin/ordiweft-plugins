@@ -4,6 +4,7 @@ package main
 
 import (
 	"encoding/json"
+	"flag"
 	"log"
 	"os"
 
@@ -11,9 +12,20 @@ import (
 )
 
 func main() {
+	additional := flag.Bool("additional", false, "print only the additional reviewed declarations, instead of the four split channels")
+	flag.Parse()
+	if err := json.NewEncoder(os.Stdout).Encode(declarations(*additional)); err != nil {
+		log.Fatal(err)
+	}
+}
+
+func declarations(additional bool) map[string]map[string]map[string]string {
 	out := map[string]map[string]map[string]string{}
 	for _, m := range catalog.Catalog() {
 		target, ok := catalog.PhysicalMapping(m)
+		if additional {
+			target, ok = m, catalog.Additional(m)
+		}
 		if !ok {
 			continue
 		}
@@ -26,7 +38,5 @@ func main() {
 		}
 		rows[target.Model] = map[string]string{"key": target.Key, "channelId": target.Provider + "/" + target.Route, "converter": "v1", "receipt": "channel-v1"}
 	}
-	if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
-		log.Fatal(err)
-	}
+	return out
 }

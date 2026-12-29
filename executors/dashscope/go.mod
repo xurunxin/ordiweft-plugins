@@ -3,8 +3,8 @@ module gitea.nkit.top/xurx/Ordiweft/executors/dashscope
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h0d4eb1978eb16c993f952afc
-	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h6e0ed6280313e0c2be6a7008
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a
+	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hd7ca9225cf9a907b12da8e8e
 )
 
 require (

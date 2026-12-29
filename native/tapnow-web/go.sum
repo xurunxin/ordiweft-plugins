@@ -1,7 +1,7 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h0d4eb1978eb16c993f952afc h1:7DXLwTtmBPzeXMKiJ0BOY/05ES8qbMTJ7/Y3m7XX+PA=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h0d4eb1978eb16c993f952afc/go.mod h1:169PWfHn40LHU8S8YuCJsDu9Xyj58H7NFbp9jN/pqsQ=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h448d30ca7698ead717dedb7d h1:wEayCS5NKe3Gkyoab1PeiqWSe3+EGPetA0LLYElCGZw=
-gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h448d30ca7698ead717dedb7d/go.mod h1:Yj19EsDYzeuWzc5RvY9fMeNiZgbd8pht9zAgfVWBMSA=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a h1:i/scqgaL2FnoVLhTMzFIVB2cVcgEdxC53zSpSZ+DsO8=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h1175701eecc812e6e6d7dc8a/go.mod h1:169PWfHn40LHU8S8YuCJsDu9Xyj58H7NFbp9jN/pqsQ=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h2975ea51647e98d1125d2ee3 h1:4kcivogIlCqNt28QxKFxVZiDMeWS3K/1L4OoK7DDzk0=
+gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow v0.0.0-platform.h2975ea51647e98d1125d2ee3/go.mod h1:WyHWygG1DSNUgOc2VWEgrXSSmwpT3LNO+MOcJciTPOw=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=

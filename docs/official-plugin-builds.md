@@ -26,6 +26,7 @@
 - [离线风景 1.1.0](../plugins/example/offline-image/README.md) 提供一键隔离演示、无网络执行器、可查看的 PNG 和只读回执。开发用例不需要供应商账号。
 - [Codex 生图 2.0.1](../examples/plugin-go/codex-image/README.md) 需要 `connections.credential-provider` 与 `connections.prompt-format`。核对生成及编辑两份策略摘要，先验证 2.0.0 原任务，再启用新连接。配套构建通过[受信账号模块](../native/codex-account/README.md)绑定授权范围、登录身份与旧任务回执。禁止将同名 API Key 作为替代。
 - [TapNow MCP 1.1.0](../plugins/ordiweft-migrations/tapnow/1.1.0/source) 与 [TapNow Web 1.1.0](../plugins/ordiweft-migrations/tapnow-web/1.1.0/source) 使用 `sdk-controller-v1`。部署必须包含对应公开 SDK 控制器。ZIP 只含声明、授权说明和文档，无法安装任意原生代码。旧版 1.0.0 的 `tapnow-host-v1` 仍可核对原绑定。详见[控制器配套构建](../native/controllers.md)。
+- [TapNow Web 控制器](../native/tapnow-web/README.md) 的织序积分模式依赖宿主配套的 `AdmissionRequest.WalletPoints` 与队列钱包上限。升级配套二进制后，管理员需先配置平台价再切换。独立 TapNow MCP 和原生积分历史任务保持原协议。
 - [实时语音](../channels/dashscope-asr.md) 与 [模型目录](../plugins/ordiweft-migrations/morpheus-models/README.md) 需要同时激活数据包并授权对应的发行摘要。目录不分发 Morpheus 服务程序。
 - [Agent 媒体指南和诊断](../deploy/agent-media-guides.md) 与[计价目录](../native/receipt-rules/media-tariffs.json) 是供管理员审核的部署输入。计价档案通过 `ORDIWEFT_PLUGIN_TARIFFS` 显式指定。保留在途任务的计费快照，升级前后核对币种、单位、条件和舍入。
 
@@ -165,6 +166,10 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 百炼完整渠道的首帧、首尾帧和多图参考制作及消费顺序见[适配器说明](../native/dashscope/README.md#wan-视频参考制作)。配合支持参考制作计划的宿主使用时，最终校验以活动版本和当前输入模式为准。
 
 ## 渠道服务与宿主链接模块
+
+### 网关创作模型盘点
+
+[固定版本清单](model-gateway-inventory.tsv)按插件和模型 ID 列出 523 条声明，另列动态目录与内容包。修改映射前按[全量创作目录](../native/model-gateway/README.md#全量创作目录)核对模式、媒体角色、账号范围和续作依赖。新增映射仅作为审核草案，不能覆盖已发布版本。宿主需独立审批、设置用户积分定价和渠道策略，并保留原任务回执。
 
 ### 模型网关的四个独立插件
 

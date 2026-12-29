@@ -609,6 +609,10 @@ func (c *Client) Produce(ctx context.Context, id, owner, localCanvasID string, r
 		finish("rejected")
 		return nil, Ticket{}, e
 	}
+	if !r.matchesWallet(identity) {
+		finish("rejected")
+		return nil, Ticket{}, errors.New("TapNow Web wallet reservation no longer matches")
+	}
 	if e = r.checkDraftAccount(accountRevision); e != nil || isDraftFinal(r) && r.UseEstimatedCost {
 		finish("rejected")
 		if e == nil {

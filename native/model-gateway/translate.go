@@ -30,7 +30,7 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 	if boundTask(params) {
 		return nil, ErrMapping
 	}
-	from, to = parameterSchema(from), parameterSchema(to)
+
 	var m media
 	for _, v := range inputs {
 		switch v {
@@ -56,6 +56,13 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 			}
 		}
 	}
+	if Additional(from) || Additional(to) {
+		if err := additional(from, to, p, m); err != nil {
+			return nil, err
+		}
+		return p, nil
+	}
+	from, to = parameterSchema(from), parameterSchema(to)
 	var err error
 	switch from.Key {
 	case "happywan", "happywan-prime":

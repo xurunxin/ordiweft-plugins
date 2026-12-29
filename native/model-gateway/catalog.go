@@ -88,5 +88,8 @@ func buildCatalog() ([]Mapping, map[Mapping]bool) {
 			seen[target] = true
 		}
 	}
+	for _, d := range additions {
+		out = append(out, d.Mapping)
+	}
 	return out, initial
 }

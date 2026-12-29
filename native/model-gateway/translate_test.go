@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -16,6 +17,23 @@ func route(provider, model, kind string) Mapping {
 	panic("missing mapping: " + provider + "/" + model + "/" + kind)
 }
 func modeInputs(m Mapping) []string {
+	if d := additionalByMapping[m]; d != nil {
+		var result []string
+		for i, n := range d.minKinds {
+			for range n {
+				result = append(result, [3]string{"image", "video", "audio"}[i])
+			}
+		}
+		for _, k := range []string{"image", "video", "audio"} {
+			if len(result) >= d.minInputs {
+				break
+			}
+			if slices.Contains(strings.Fields(d.kinds), k) {
+				result = append(result, k)
+			}
+		}
+		return result
+	}
 	switch m.Key {
 	case "asr-1.0", "music-cover":
 		return []string{"audio"}
