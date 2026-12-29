@@ -375,3 +375,13 @@ node scripts/npm-gateway-review-signing.mjs "$DIR" "$TOOL_SHA256" "$BUILD_SHA256
 ```
 
 工具核对五包候选与原始证明、完整版本、运行镜像、构建配方、来源、内容、长度及正式目录基线。两仓提交号由调用者提供，签发方须独立核验其与构建记录一致。目录变更后重新生成申请。文件已存在、混入正式状态、缺包、重复、软链接或内容漂移都应停止。交接包须同时绑定宿主、回滚包、签发目标、有效期和审批记录。签发方使用独立受信角色执行并由另一验收人复核。该脚本不读取密钥、不签名、不联网、不修改目录。
+
+### 绑定宿主候选和受保护回滚包
+
+审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery` 分别使用工具、构建证明、原始申请、回滚证明和两份归档的 SHA-256。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
+
+```sh
+node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$PINS" "$NEW_REVIEW"
+```
+
+每次交接都重新核对目录基线、五包内容、截止时间和两份归档。输出始终待审批，审核单号仅用于关联记录。签发前必须另核保护版镜像确实在回滚归档中、受信构建来源、有效期和两名审核人的独立批准。任何制品、目录或提交变化都要重做。不得将本地自算的摘要视作独立批准。
