@@ -11,6 +11,14 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 
 function requireValue(test,message){if(!test)throw Error(message)}
 const dedicatedRoutes=new Map([['jimeng','cli'],['volcengine-ark','api'],['minimax-design','subscription'],['minimax-api','api']])
+// Pin the reviewed 1.0.0 model schemas and mappings independently of the
+// candidate's recipe, including follow-ups which must have no mapping.
+const reviewedDeclarations=new Map([
+ ['jimeng','4a7fcd8766ce8f0dc1e7e5408970e7009a36e3c349c551ed997edbd8e1d90628'],
+ ['volcengine-ark','980ec638d30bd75a8215dbccf5c09f078acdc89f3f3d496a7b7981cc9b064e85'],
+ ['minimax-api','fd8b352de53b8697827ad350928ea078a9a66126d8b49c797c201f89871da076'],
+ ['minimax-design','36b08e57b7f93c62126ee7854f20753b4980f1cd5037e63a925e195995f5683b']
+])
 function sorted(value){
  if(Array.isArray(value))return value.map(sorted)
  if(!value||typeof value!=='object')return value
@@ -32,13 +40,16 @@ async function checkDedicatedChannel(key,name,recipe,descriptor){
   ['provider-'+name,'gateway-admission',grants].every(part=>required?.capabilities?.some(x=>x.id==='channel.'+part&&x.version===1)),
   'Dedicated channel permissions differ')
  const mappings=descriptor.gatewayMappings
- requireValue(g.models.length>0&&Object.keys(mappings).length===g.models.filter(m=>!m.fromDraft).length,'Dedicated channel model count differs')
+ requireValue(g.models.length>0&&new Set(g.models.map(m=>m.id)).size===g.models.length&&
+  Object.keys(mappings).length===g.models.filter(m=>!m.fromDraft).length,'Dedicated channel model count differs')
  for(const model of g.models){
-  const field=model.fields?.[mini?'access':'channel'],mapping=mappings[model.id]
+  const field=model.fields?.[mini?'access':'channel'],mapping=Object.hasOwn(mappings,model.id)?mappings[model.id]:undefined
   requireValue(!model.id.endsWith('-auto')&&field?.default===route&&field.enum?.length===1&&field.enum[0]===route&&
    (model.fromDraft?!mapping:mapping?.channelId===name+'/'+route&&mapping.key&&mapping.converter==='v1'&&mapping.receipt==='channel-v1'),
    'Dedicated channel binding differs')
  }
+ requireValue(sha(JSON.stringify(sorted({models:g.models,mappings})))===reviewedDeclarations.get(name),
+  'Dedicated channel declarations differ from review')
  const base='plugins/'+key+'/source/'
  for(const file of descriptor.files){
   const bytes=await regular(await anchored(base+file.path))

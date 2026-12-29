@@ -185,6 +185,16 @@ test('official preflight errors preserve the confirmed reason without following 
  }
 });
 
+test('H3 typed authentication failures retain their diagnosis without retry',async()=>{
+ let calls=0;
+ const driver=officialDriver({videoKey:'synthetic',fetcher:async()=>{
+  calls++;
+  return reply({error:{code:1004,type:'authentication_error'}},401);
+ }});
+ assert.equal((await driver.submit(request())).errorCode,'official_authentication_failed');
+ assert.equal(calls,1);
+});
+
 test('H3 retries a confirmed 429 once after Retry-After with the same command and retains its diagnostics',async t=>{
  t.mock.timers.enable({apis:['Date','setTimeout']});
  const calls=[];
@@ -395,11 +405,27 @@ test('expired official rates remain unknown',t=>{
  assert.deepEqual(officialQuote(request()),{known:false});
 });
 
+test('legacy H3 does not replay once its rate wait overshoots the deadline',async t=>{
+ t.mock.timers.enable({apis:['Date','setTimeout']});
+ let calls=0;
+ const driver=officialDriver({videoKey:'synthetic',fetcher:async()=>{
+  calls++;
+  return Response.json({base_resp:{status_code:1002}},{status:429,headers:{'Retry-After':'2'}});
+ }});
+ const pending=driver.submit(request());
+ await new Promise(setImmediate);
+ t.mock.timers.tick(61000);
+ assert.equal((await pending).errorCode,'official_rate_limited');
+ assert.equal(calls,1);
+});
+
 test('legacy H3 does not replay ambiguous or contradictory rate errors',async()=>{
  for(const [status,data] of [
   [200,{error:{message:'request interrupted (1002)'}}],
   [429,{error:{message:'request interrupted (1002)'}}],
   [429,{error:{type:'rate_limit_error',status_code:1008}}],
+  [429,{base_resp:{status_code:1002},error:{type:'authentication_error'}}],
+  [429,{base_resp:{status_code:1002},error:'possible receipt'}],
   [429,{error_code:2056,error:{type:'rate_limit_error',message:'slow down (1002)'}}],
   [429,{base_resp:{status_code:1002},error:{message:'plan exhausted (2056)'}}],
  ]){

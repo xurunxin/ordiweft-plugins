@@ -178,7 +178,13 @@ for (const provider of ['minimax-design', 'minimax-api', 'volcengine-ark']) {
     const f = await fixture(t, provider);
     const ark = provider === 'volcengine-ark';
     const rejected = ark ? { error: { code: 'AccountOverdueError' } } : { base_resp: { status_code: 1008 } };
-    for (const [id, make] of [
+    const cases = [
+      ...['x-generation-task-id','X-Task_Id','x-upstream-receipt','X-Provider-JobId','X-Credits-Consumed',
+        'X-Transaction-Id','X-Request-Cost','X-Token-Usage','X-Billable-Units','X-Operation-Token',
+        'x-upstream-request-id'].map(name => [name, () => Response.json(rejected,
+          { status: 400, headers: { 'x-request-id': 'one', [name]: 'two' } })]),
+      ['type', () => reply({ error: { code: ark ? 'AccountOverdueError' : 1008, type: 'authentication_error' } }, 400)],
+      ['wrong-status', () => reply(rejected, 429)],
       ['operation', () => Response.json(rejected, { status: 400, headers: { 'operation-location': '/tasks/accepted' } })],
       ['billing', () => Response.json(rejected, { status: 400, headers: { 'x-billed-amount': '27' } })],
       ['upstream', () => Response.json(rejected, { status: 400, headers: { 'x-upstream-job-id': 'accepted' } })],
@@ -192,11 +198,12 @@ for (const provider of ['minimax-design', 'minimax-api', 'volcengine-ark']) {
       ['message', () => reply({ error: { message: 'balance (1008)' } }, 400)],
       ['duplicate', () => new Response(ark ? '{"error":{"code":"invalid","code":"AccountOverdueError"}}' :
         '{"base_resp":{"status_code":0,"status_code":1008}}', { status: 400 })]
-    ]) {
+    ];
+    for (const [id, make] of cases) {
       f.cloud.reply = make;
       assert.equal((await f.submit(id)).gatewayRejection, undefined, id);
     }
-    assert.equal(f.cloud.submissions, 12);
+    assert.equal(f.cloud.submissions, cases.length);
   });
 }
 
@@ -214,10 +221,21 @@ for (const provider of ['minimax-design', 'minimax-api']) {
   });
 }
 
+test('a bare API 429 remains unresolved on restart and cannot authorize a replay', async t => {
+  const f = await fixture(t, 'minimax-api');
+  f.cloud.reply = () => reply({}, 429);
+  const first = await f.submit('bare');
+  assert.equal(first.submission, 'unknown');
+  assert.equal(first.gatewayRejection, undefined);
+  await f.start();
+  assert.equal((await f.request('bare')).submission, 'unknown');
+  assert.equal(f.cloud.submissions, 1);
+});
+
 test('a confirmed API cooldown prevents a second provider request during the local admission window', async t => {
   const f = await fixture(t, 'minimax-api');
   f.cloud.reply = () => Response.json({ base_resp: { status_code: 1002 } },
-    { status: 429, headers: { 'retry-after': '180' } });
+    { status: 429, headers: { 'retry-after': '30' } });
   assert.deepEqual(await f.submit('first'), f.expect('first', 'official_rate_limited', 'provider', 'capacity'));
   assert.deepEqual(await f.submit('blocked'), f.expect('blocked', 'api_rate_capacity', 'preflight', 'capacity'));
   assert.equal(f.cloud.submissions, 1);

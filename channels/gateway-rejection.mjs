@@ -38,15 +38,28 @@ export function unambiguousDocument(text, data, headers) {
   if (text.length > 16384 || !data || typeof data !== 'object' || Array.isArray(data)) return false;
   // A proxy may return a quota error alongside an accepted operation or
   // billing receipt. Fetch joins duplicate request IDs with a comma.
-  if (headers?.get('x-request-id')?.includes(',')) return false;
   for (const name of headers?.keys() ?? []) {
-    if (/^(?:operation-location|location|content-location|retry-location|azure-asyncoperation)$/i.test(name) ||
-        /^(?:x-)?(?:upstream-)?(?:(?:job|task|run|thread|operation|generation|receipt|submission)-id|usage|cost|charge|charged|billing|billed-amount|credits-used)$/i.test(name)) return false;
+    // Proxies add prefixes and translate separators. Only the canonical
+    // request ID is compared with the IDs in the provider document.
+    const compact = name.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (compact.endsWith('requestid') && (name !== 'x-request-id' || !/^[A-Za-z0-9_.:-]{1,128}$/.test(headers.get(name)))) return false;
+    if (/(?:location|operation|generation|submission|transaction|receipt|usage|charge|cost|credit|billing|billed|billable|payment|debit)/.test(compact) ||
+        /(?:task|job|run|thread)(?:id|status|token|url|uuid|key|state|number)$/.test(compact)) return false;
   }
-  let fields = Object.keys(data).length;
-  for (const child of Object.values(data)) {
-    if (child && typeof child === 'object') fields += Object.keys(child).length;
+  return uniqueMembers(text, data, 1);
+}
+
+// Quota snapshots can also contain arrays of per-model rows. An overwritten
+// balance, usage or limit is no safer than a duplicate on the POST itself.
+export function uniqueMembers(text, data, depth) {
+  let fields = 0;
+  function visit(value, remaining) {
+    if (!value || typeof value !== 'object') return true;
+    if (remaining < 0) return false;
+    if (!Array.isArray(value)) fields += Object.keys(value).length;
+    return Object.values(value).every(item => visit(item, remaining - 1));
   }
+  if (!visit(data, depth)) return false;
   let count = 0;
   for (const token of text.matchAll(/"(?:[^"\\]|\\.)*"|:/g)) if (token[0] === ':') count++;
   return fields === count;

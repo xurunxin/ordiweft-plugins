@@ -186,6 +186,10 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 插件仅声明 `CHANNEL_URL`、`CHANNEL_TOKEN`。宿主按选定账号注入对应的订阅或 API 连接授权，校验 `channel.provider-<id>`、`channel.gateway-admission` 和该渠道的授权能力。报价、提交、查询和取件均限原渠道。任务体的 `channel` 为固定值，MiniMax 的音频声道参数位于 `parameters.channel`。在缺少授权、身份不匹配、拒绝、断线或回执不确定时，插件结束当前调用。未知结果只查询原回执。续作不声明 `gatewayMappings`，必须沿用原任务身份。
 
+四个 1.0.0 包的模型定义和映射摘要独立固定在 `scripts/registry.mjs`。复核时同时检查物理模型 ID 唯一性、逐项绑定与已审核摘要。即使候选发布说明和转换配方同时变化，同名新模型、未知转换器或修改过上游范围的续作也不能沿用原审批。新版本须独立复核。
+
+运行 `rtk proxy node --test tests/content-version-references.test.mjs` 可离线检查全部历史内容包。测试逐版核对文件长度和摘要，为每个旧版与后续版本比较审片服务、MCP 工具、技能及模型标签。模型目录与示例资产只读本包引用。Higgsfield 仅核对离线清单中的禁用标记。
+
 **离线复核 1.0.0**。使用 PowerShell 7、Node 24.20.0 和与新协议配套的受信宿主工具。在仓库外新建复核目录，勿将结果写回历史版本。
 
 ```powershell

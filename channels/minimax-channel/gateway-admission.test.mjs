@@ -87,6 +87,7 @@ async function h3Fixture(t){
  const posts=[];
  const cloud={balance:90,used:0,design:()=>Response.json({task_id:'design-original'}),official:()=>Response.json({task_id:'api-original'})};
  const subscription=subscriptionDriver({token:'synthetic',userID:'mock',fetcher:async(url,init)=>{
+  if(new URL(url).pathname===cloud.faultPath)return new Response(cloud.fault);
   switch(new URL(url).pathname){
    case '/api/v1/models/config':return Response.json({videoModels:[{id:'MiniMax-H3',backend:'minimax_v3'}]});
    case '/api/v1/credit/balance':return Response.json({total_credit:cloud.balance});
@@ -104,6 +105,21 @@ async function h3Fixture(t){
   return cloud.official();
  }});
  return {...await gatewayFixture(t,{Channel,startServer,drivers:{subscription,api},model,apiPurpose:'minimax-video'}),cloud,posts};
+}
+
+for(const [path,fault] of [
+ ['credit/balance','{"total_credit":90,"total_credit":0}'],
+ ['credit/calculate-cost','{"estimated_credits":200,"error_code":401}'],
+ ['models/concurrency/limits','{"items":[{"model":"MiniMax-H3","total_concurrency":5,"total_concurrency":0}]}'],
+ ['models/concurrency/usage','{"items":[{"model":"MiniMax-H3","used_concurrency":0,"used_concurrency":1}]}'],
+]){
+ test('H3 ambiguous '+path+' cannot cause a paid auto fallback',async t=>{
+  const {cloud,posts,probe,submitAndReplay}=await h3Fixture(t);
+  Object.assign(cloud,{faultPath:'/api/v1/'+path,fault});
+  assert.equal((await probe(subscriptionGrant,h3)).gatewayAdmission.state,'unknown');
+  assert.equal((await submitAndReplay({},h3)).submission,'not_submitted');
+  assert.deepEqual(posts,[]);
+ });
 }
 
 for(const [state,values] of [['capacity',{used:1}],['balance',{balance:2}],['unknown',{balance:null}]]){
@@ -146,6 +162,10 @@ for(const [name,reply] of [
  ['unavailable with quota code',rejected({error_code:'concurrency_limit'},503)],
  ['nested task and quota code',rejected({error_code:'concurrency_limit',data:{task_id:'issued'}})],
  ['conflicting codes',rejected({error_code:1045,base_resp:{status_code:1008}})],
+ ['wrong balance status',rejected({error_code:1008},429)],
+ ['wrong capacity status',rejected({error_code:1045},402)],
+ ['scalar error',rejected({error_code:1045,error:'possible receipt'},429)],
+ ['incompatible error type',rejected({error_code:1045,error:{type:'authentication_error'}},429)],
  ['inconsistent request IDs',rejected({error_code:1045,requestId:'one',request_id:'two'})],
 ]){
  test('H3 ambiguous Design '+name+' does not cross to a paid account on dispatch or replay',async t=>{
