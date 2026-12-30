@@ -48,6 +48,15 @@
       "bytes": 3291914
     },
     {
+      "packageId": "ordiweft-migrations/dashscope",
+      "version": "1.4.1",
+      "npmPackage": "@daoxialiuren/ordiweft-dashscope",
+      "releaseDigest": "8d8aa3c099d175604c7f06abb7c52d36df57185935f6606381d140917c841503",
+      "target": "packages/ordiweft-migrations/dashscope/1.4.1/8d8aa3c099d175604c7f06abb7c52d36df57185935f6606381d140917c841503.zip",
+      "sha256": "cd8f17617ceb14c7a502625acf2ffa6fad7a9a69479545ed87bba288392fdc4f",
+      "bytes": 3371240
+    },
+    {
       "packageId": "ordiweft-examples/doubao-audio",
       "version": "1.0.3",
       "npmPackage": "@daoxialiuren/ordiweft-doubao-audio",

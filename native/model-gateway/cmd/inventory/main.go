@@ -19,7 +19,7 @@ import (
 
 var pins = map[string]string{
 	"gpt-image": "1.1.7",
-	"apimart":   "1.5.2", "dashscope": "1.4.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.0.0", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
+	"apimart":   "1.5.2", "dashscope": "1.4.1", "fish-audio": "1.2.0", "breeze-tts-api": "1.0.0", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
 	"higgsfield": "1.1.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0", "minimax-api": "1.0.0", "minimax-design": "1.0.0", "volcengine": "2.2.11", "minimax": "2.2.10",
 	"tapnow": "1.1.0", "tapnow-web": "1.1.0", "comfyui": "1.0.0", "mediatrack": "1.6.0", "morpheus-models": "1.0.0", "product-skills": "1.4.0",
 }
