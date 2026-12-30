@@ -4,7 +4,7 @@ go 1.27.0
 
 require (
 	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h9e476c0264a2e7d544e23356
-	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hdb418346bc82663ffc34e30e
+	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hc10e76cdd86712235721e26f
 )
 
 require (

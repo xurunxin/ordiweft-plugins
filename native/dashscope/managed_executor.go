@@ -79,6 +79,15 @@ func (p *Plugin) NewManagedTask(task contract.ManagedTask, request aigc.Request)
 	service.env.Region = parts[1]
 	service.env.Endpoint = authority
 	service.env.Voice = copyBailianVoice(request.Voice)
+	if task.RecoveryID == "" && (task.Model.ID == "qwen3-tts-flash" || (request.Voice != nil && request.Voice.Kind == "official")) {
+		params, err := aigc.NormalizeParameters(task.Model, task.Generation.Parameters)
+		if err != nil || validateVoice(task.Generation, params, request) != nil {
+			return nil, contract.ErrUnavailable
+		}
+		if service.env.Voice == nil {
+			service.env.Voice = &aigc.Voice{ID: text(params["voice"]), Provider: "dashscope", Kind: "official", CompatibleModels: []string{task.Model.ID}}
+		}
+	}
 
 	if IsKlingV4(task.Model.ID) {
 		if len(task.PublicURLs) != len(task.Inputs) {
