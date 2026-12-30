@@ -99,6 +99,11 @@
       "packageId": "ordiweft-migrations/apimart",
       "version": "1.5.1",
       "sha256": "9c98ea3ebfe1d76748d63102e1a3141b0cf2ce438929e333dae13fd75a2c7fbc"
+    },
+    {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.5.2",
+      "sha256": "1b80886011e78dd445be4cf5857514f533eecd3bd36a67c9c60c58c3c70664d7"
     }
   ]
 }
