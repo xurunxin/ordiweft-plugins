@@ -33,12 +33,19 @@ func ReadTaskStatus(ctx context.Context, executable, dir, provider string, relea
 		const limit = 1 << 20
 		raw, err := io.ReadAll(io.LimitReader(pipe, limit+1))
 		if err != nil || len(raw) > limit {
+			readErr := ctx.Err()
 			cancel()
 			_ = pipe.Close()
 			_ = cmd.Wait()
+			if readErr != nil {
+				return nil, readErr
+			}
 			return nil, errStatus
 		}
 		if cmd.Wait() != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
 			return nil, errStatus
 		}
 		return raw, nil

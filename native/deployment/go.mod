@@ -9,7 +9,7 @@ require (
 	gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnowweb v0.0.0-platform.h7b2ab5cfa6bccec73952bba1
 	gitea.nkit.top/xurx/Ordiweft/pkg/comfyui v0.0.0-platform.hbe8999e5a6daf63d1f944c65
 	gitea.nkit.top/xurx/Ordiweft/pkg/fishspeech v0.0.0-platform.hdaa37e57329bc1a211c67fbe
-	github.com/xurunxin/ordiweft-plugins/native/apimart-status v0.0.0-platform.he48ea3d829d773b0c4a7869f
+	github.com/xurunxin/ordiweft-plugins/native/apimart-status v0.0.0-platform.h17035122a9c6a1ffea52fb71
 	github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hdb418346bc82663ffc34e30e
 	github.com/xurunxin/ordiweft-plugins/native/fishaudio v0.0.0-platform.h7285778ae7b907cfeb561532
 	github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h801492f614054a6c6ec6c19f
