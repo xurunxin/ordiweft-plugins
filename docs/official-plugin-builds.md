@@ -26,6 +26,7 @@
 - [离线风景 1.1.0](../plugins/example/offline-image/README.md) 提供一键隔离演示、无网络执行器、可查看的 PNG 和只读回执。开发用例不需要供应商账号。
 - [Codex 生图 2.0.1](../examples/plugin-go/codex-image/README.md) 需要 `connections.credential-provider` 与 `connections.prompt-format`。核对生成及编辑两份策略摘要，先验证 2.0.0 原任务，再启用新连接。配套构建通过[受信账号模块](../native/codex-account/README.md)绑定授权范围、登录身份与旧任务回执。禁止将同名 API Key 作为替代。
 - [TapNow MCP 1.1.0](../plugins/ordiweft-migrations/tapnow/1.1.0/source) 与 [TapNow Web 1.1.0](../plugins/ordiweft-migrations/tapnow-web/1.1.0/source) 使用 `sdk-controller-v1`。部署必须包含对应公开 SDK 控制器。ZIP 只含声明、授权说明和文档，无法安装任意原生代码。旧版 1.0.0 的 `tapnow-host-v1` 仍可核对原绑定。详见[控制器配套构建](../native/controllers.md)。
+- [TapNow Web 控制器](../native/tapnow-web/README.md) 的织序积分模式依赖宿主配套的 `AdmissionRequest.WalletPoints` 与队列钱包上限。升级配套二进制后，管理员需先配置平台价再切换。独立 TapNow MCP 和原生积分历史任务保持原协议。
 - [实时语音](../channels/dashscope-asr.md) 与 [模型目录](../plugins/ordiweft-migrations/morpheus-models/README.md) 需要同时激活数据包并授权对应的发行摘要。目录不分发 Morpheus 服务程序。
 - [Agent 媒体指南和诊断](../deploy/agent-media-guides.md) 与[计价目录](../native/receipt-rules/media-tariffs.json) 是供管理员审核的部署输入。计价档案通过 `ORDIWEFT_PLUGIN_TARIFFS` 显式指定。保留在途任务的计费快照，升级前后核对币种、单位、条件和舍入。
 
@@ -166,6 +167,59 @@ APIMart 1.3.10 还需要支持 `generationMode.familyNote` 的宿主与 Go SDK�
 
 ## 渠道服务与宿主链接模块
 
+### 网关创作模型盘点
+
+[固定版本清单](model-gateway-inventory.tsv)按插件和模型 ID 列出 523 条声明，另列动态目录与内容包。修改映射前按[全量创作目录](../native/model-gateway/README.md#全量创作目录)核对模式、媒体角色、账号范围和续作依赖。新增映射仅作为审核草案，不能覆盖已发布版本。宿主需独立审批、设置用户积分定价和渠道策略，并保留原任务回执。
+
+### 模型网关的四个独立插件
+
+四个 1.0.0 插件继续使用原有的提交和等待协议。支持派发后重选的渠道服务必须在实际协商中声明 `channel.gateway-rejection@1`，并保存带原账号摘要的明确拒绝证明。宿主仅在原执行退出、任务和计费证据都通过校验后才可重选一次。旧服务、旧日志、超时和含有上游任务信息的结果都不授予重选权限。详见[独立渠道拒绝协议](../channels/dedicated.md)。可在插件仓运行 `rtk proxy node --test channels/gateway-rejection.test.mjs` 核对四个原始安装包的轮询行为。
+
+四个新包均为 `ordiweft-migrations` 命名空间下的 1.0.0。每个包各自安装、核对权限并绑定同名渠道服务。旧包 `volcengine/2.2.11`、`minimax/2.2.10` 与旧回执保留原始字节。原账号及任务范围见[完整迁移矩阵](../native/model-gateway/MIGRATION.md)。
+
+| 包名和 provider ID | 固定参数 | 账号与权限 | 可调度模型 | 原任务续作 |
+| --- | --- | --- | ---: | ---: |
+| [jimeng](../plugins/ordiweft-migrations/jimeng/1.0.0/source) | `channel=cli` | 即梦订阅 | 16 | 2 |
+| [volcengine-ark](../plugins/ordiweft-migrations/volcengine-ark/1.0.0/source) | `channel=api` | 方舟 `ark-api` | 13 | 1 |
+| [minimax-design](../plugins/ordiweft-migrations/minimax-design/1.0.0/source) | `access=subscription` | MiniMax Design 订阅 | 24 | 0 |
+| [minimax-api](../plugins/ordiweft-migrations/minimax-api/1.0.0/source) | `access=api` | 视频用 `minimax-video`，其余用 `minimax-image-audio` | 13 | 1 |
+
+插件仅声明 `CHANNEL_URL`、`CHANNEL_TOKEN`。宿主按选定账号注入对应的订阅或 API 连接授权，校验 `channel.provider-<id>`、`channel.gateway-admission` 和该渠道的授权能力。报价、提交、查询和取件均限原渠道。任务体的 `channel` 为固定值，MiniMax 的音频声道参数位于 `parameters.channel`。在缺少授权、身份不匹配、拒绝、断线或回执不确定时，插件结束当前调用。未知结果只查询原回执。续作不声明 `gatewayMappings`，必须沿用原任务身份。
+
+四个 1.0.0 包的模型定义和映射摘要独立固定在 `scripts/registry.mjs`。复核时同时检查物理模型 ID 唯一性、逐项绑定与已审核摘要。即使候选发布说明和转换配方同时变化，同名新模型、未知转换器或修改过上游范围的续作也不能沿用原审批。新版本须独立复核。
+
+运行 `rtk proxy node --test tests/content-version-references.test.mjs` 可离线检查全部历史内容包。测试逐版核对文件长度和摘要，为每个旧版与后续版本比较审片服务、MCP 工具、技能及模型标签。模型目录与示例资产只读本包引用。Higgsfield 仅核对离线清单中的禁用标记。
+
+**离线复核 1.0.0**。使用 PowerShell 7、Node 24.20.0 和与新协议配套的受信宿主工具。在仓库外新建复核目录，勿将结果写回历史版本。
+
+```powershell
+$review = Join-Path ([IO.Path]::GetTempPath()) ("ordiweft-check-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $review | Out-Null
+$env:GOWORK = 'off'
+$env:GOPROXY = 'off'
+rtk proxy go -C native/model-gateway run ./cmd/declarations > "$review/declarations.json"
+rtk proxy node scripts/split-channels.mjs "$review/declarations.json" "$review/preview"
+rtk proxy node scripts/registry.mjs check
+rtk proxy node --test tests/dedicated-channels.test.mjs tests/registry.test.mjs
+rtk proxy node scripts/registry.mjs build $env:ORDIWEFT_PLUGIN_CLI $env:ORDIWEFT_PLUGIN_CLI_SHA256 "$review/packed"
+```
+
+先核对 `ORDIWEFT_PLUGIN_CLI` 绝对路径及独立确认的 SHA-256，再执行需要该工具的测试和打包。生成脚本读取配方锁定的旧版源码与审核后的声明，拒绝覆盖已有输出。配方记录转换脚本和规范化映射的摘要。将预览与四个 1.0.0 目录逐文件比较。变更已发布的内容时使用新版本和独立配方。
+
+只有独立测试会运行适配器并通过合成标准输入输出帧验证原始回执。目录检查和打包仅校验预建文件。检查 `build-proof.json` 及各 ZIP 摘要，保留未签名结果供审核。签名、启用、部署和真实账号验收须另行办理。
+
+托管与外接服务见[订阅渠道实例管理](channel-manager.md)。模型网关使用 [native/model-gateway](../native/model-gateway/README.md) 中已核对的版本和映射。插件声明模型、输入模式、参数与渠道，宿主根据已启用的模型、账户授权、预算和管理员策略筛选。新增映射时核对原始发行清单，执行 `rtk proxy go test -C native/model-gateway -mod=readonly -count=1 ./...` 和 `rtk proxy node scripts/registry.mjs check`。更新宿主配对的模块与锁文件，保留旧包及原任务回执。
+
+`ark-jimeng-channel` 0.5.28 与 `minimax-channel` 0.4.15 新增 `channel.gateway-admission@1`。调用方先协商渠道能力和 profile，再对 `POST /v1/quotes` 发送 `X-Ordiweft-Gateway-Admission: 1`，指定账户、模型与具体渠道。该请求只做报价和可用性检查。普通报价维持原协议，任务提交接口拒绝携带此请求头。
+
+方舟与即梦的历史素材审核在插件仓运行 `rtk proxy node --test channels/ark-jimeng-channel/image-reviews.test.mjs`。同一账号和素材并发提交时，即使首次入库的响应丢失，也只创建一份资产。重启后按原回执核对，不重新上传。
+
+跨仓检查使用隔离的 PostgreSQL、合成应答和本地 Docker 镜像。按 `repository/npm-releases.json` 核对 `ordiweft-migrations/volcengine` 2.2.11 的插件 ZIP。将绝对路径和清单摘要分别传入 `ORDIWEFT_ARK_JIMENG_BUNDLE` 和 `ORDIWEFT_ARK_JIMENG_BUNDLE_SHA256`，将本机 Node 沙箱镜像的完整 ID 传入 `ORDIWEFT_PLUGIN_SANDBOX_IMAGE`。按宿主测试说明设置 `ORDIWEFT_MIGRATION_TEST_DSN` 后，在宿主仓运行 `rtk proxy go test -v -count=1 ./internal/httpapi -run '^TestChannelImageReviewNegotiatedInstalledChannel$'`。核对用例本身显示 PASS，缺少镜像或归档会跳过该测试。
+
+发布前另运行 `rtk proxy node --test channels/gateway-rejection.test.mjs channels/minimax-channel/drivers.test.mjs`，核对结构化未受理证明、冲突响应头和重启后的原回执。旧版组合渠道的 H3 视频请求也不得仅凭错误文本中的限流编号重发。独立渠道不在驱动内重发，由宿主按[未受理证明](../channels/dedicated.md#允许网关重选的未受理证明)判断能否重选。
+
+读 `gatewayAdmission.state` 时区分可用（`ready`）、容量或冷却限制（`capacity`）、余额不足（`balance`）、不可用（`unavailable`）和未确认（`unknown`）。报价已知和有空闲容量须分别检查。缺少能力、查询失败或未知结果不能推断为余额不足。原任务续作、已接单和提交状态不明的请求按原回执恢复，禁止通过新渠道重发。使用合成数据执行 `rtk proxy node --test channels/ark-jimeng-channel/*.test.mjs channels/minimax-channel/*.test.mjs`，检查能力协商、只读报价、容量和回执恢复。
+
 方舟渠道 0.5.27 的同步图片输出审核失败使用 `failed/accepted` 与 `output_moderation_blocked`。宿主需校验原渠道任务回执，保留结算状态。不得按提交前拒绝处理。
 
 方舟和 MiniMax 的服务分别从 [方舟渠道](../channels/ark-jimeng-channel/README.md) 和 [MiniMax 渠道](../channels/minimax-channel/README.md) 启动。部署时一起复制同级的 `subscription-settings.mjs`。保留原状态目录、订阅账户和服务令牌，重启沿用持久化回执。渠道服务及共享订阅模块采用 Apache-2.0。
@@ -278,3 +332,60 @@ TapNow MCP 向创作目录和 MCP 工具目录提供服务时检查现有访问�
 本地账号与控制器通过宿主 SDK 的 `pluginhost.CreationAuthorizationSource` 返回只读状态。该接口只读取现有登录，不执行上游请求或刷新。Codex 使用本地登录的到期声明，无法确认期限时不展示。TapNow MCP 与 Web 复用各自的连接判断，Web 的账号页和模型目录使用相同的到期规则。管理信息、历史工作流、原始身份和任务回执与创作可用性独立。
 
 离线复核时使用与宿主配对的文件代理并设置 `GOWORK=off`。在插件仓执行 `rtk proxy go test -C native/codex-account -mod=readonly -count=1 ./...`，再对 `native/tapnow`、`native/tapnow-web` 和 `native/deployment` 重复执行。在宿主运行 `python scripts/provider-modules.py <插件仓库> <独立代理目录>` 核对 SDK、模块锁与发行归档，运行 `node scripts/verify-provider-pair.mjs <插件仓库>` 检查配对。不覆盖已发布的插件制品。
+
+### GPT Image 网关目录与兼容边界
+
+`native/model-gateway` 以 `ordiweft-examples/gpt-image/1.1.7/source/release.json` 为目录来源，精确校验命名空间及 11 个具体型号。宿主另行校验实际激活版本的映射摘要、权限、凭据和平台定价，管理员审核并单模型切流后才接收网关任务。不能用本地目录版本代替现场发行证据。原插件制品保持不可变。
+
+更新时在该模块执行 `go generate .` 和 `go test ./...`，并从宿主运行配对校验。跨 APIMart 仅限已审查的同款映射及共同字段。保留日期版、latest、蒙版、编辑、输出数量及尺寸限制。没有等价映射时留在原渠道或拒绝，不静默删除参数。迟到回执按原任务和原账号恢复。宿主的 `TestGatewayGPTImageRollbackPending` 使用合成执行描述验证暂停、回退、改价与重复回填，未访问真实供应商。
+
+## 网关五包的人工发行
+
+仅适用于 `ordiweft-examples/gpt-image` 1.1.7，以及 `ordiweft-migrations` 下的 `jimeng`、`volcengine-ark`、`minimax-design` 和 `minimax-api` 1.0.0。候选不代表已发布。后续版本须重新审查版本、候选和摘要。保留组合包供历史任务恢复。
+
+1. 独立核对审核记录中的包名、版本、ZIP 字节数、SHA-256、releaseDigest 和目标路径。在干净检出运行以下离线检查。每个包使用新的输出目录。摘要从审核记录取得，禁止用刚构建出的摘要自批。
+2. 合入后由获准的维护者核对官方仓库 main 提交、npm 包归属、受信发布者和 `npm-release` 环境审批。仅手动选择单包和版本，填入 `reviewed_sha256`，关闭 `reconcile_automatic`。**首次只勾选 `verify_oidc`，保持 `stage_gateway=false`**，仅验证身份。五包同时勾选或都不勾选会在打包前失败。每个版本必须在 `repository.json` 中恰好登记一次，单独执行 registry check 不能证明五包均存在。
+3. 取得独立批准后再以 `verify_oidc=false`、`stage_gateway=true` 单包暂存，查原工作流和 npm 回执，完成 npm 人工审批。请求超时、同版本已存在或状态不明时停止，禁止重发。勿把五包加入自动发行请求。
+4. 版本公开后才可运行下方目录提案命令。它回读精确版本，校验 tarball 来源、SHA-512、文件清单、包元数据及 ZIP，独占创建完整目录提案文件。基于最新正式目录逐包递增修订，核对只增加目标条目。每次审完一份并更新基线再生成下一份，禁止并排生成后相互覆盖。
+5. 单独提交目录审核。按原正式签发流程核验签名、受信根、有效期和可回滚旧包。未通过前不得替换正式目录、启用插件或迁移账号。发行后若异常，冻结新增授权，保留原包及原任务证据，按目录撤回流程递增修订，禁止覆盖相同版本。
+
+离线核验示例使用已审核的环境变量和空目录。
+
+```sh
+node scripts/registry.mjs check
+node --test scripts/npm-auto-release.test.mjs scripts/npm-gateway-review.test.mjs
+node scripts/npm-auto-release.mjs check
+node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256"
+go run scripts/npm-pack.go "plugins/$PACKAGE_ID/$VERSION/source" "$TMP/plugin.zip"
+node scripts/npm-release.mjs "$PACKAGE_ID" "$VERSION" "$TMP/plugin.zip" "$TMP/npm-plugin"
+```
+
+仅在 npm 审批并公开后生成目录提案。
+
+```sh
+node scripts/npm-gateway-review.mjs catalog "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" "$TMP/proposed.json"
+```
+
+### 离线签发交接
+
+将五个 ZIP、原始 `build-proof.json` 和 `proposal.json` 放在同一受控目录。审批人从独立构建记录核准宿主打包工具摘要、构建证明摘要及两仓完整提交号。在插件仓库生成一份新的未签名申请。
+
+```sh
+node scripts/npm-gateway-review-signing.mjs "$DIR" "$TOOL_SHA256" "$BUILD_SHA256" "$HOST_COMMIT" "$PLUGIN_COMMIT" "$NEW_REQUEST"
+```
+
+工具核对五包候选与原始证明、完整版本、运行镜像、构建配方、来源、内容、长度及正式目录基线。两仓提交号由调用者提供，签发方须独立核验其与构建记录一致。目录变更后重新生成申请。文件已存在、混入正式状态、缺包、重复、软链接或内容漂移都应停止。交接包须同时绑定宿主、回滚包、签发目标、有效期和审批记录。签发方使用独立受信角色执行并由另一验收人复核。该脚本不读取密钥、不签名、不联网、不修改目录。
+
+### 绑定宿主候选和受保护回滚包
+
+审核目录下放置 `plugins/`（上一步的五包和构建证明）、`unsigned-request.json` 和宿主回滚构建生成的 `proof.json`。审核人从独立记录提供 JSON，`host`、`plugins` 使用完整提交号，`tool`、`build`、`request`、`proof`、`candidate`、`recovery`、`router` 分别使用工具、构建证明、原始申请、回滚证明、候选、回滚和独立入口镜像归档的 SHA-256。`routerSource` 为入口构建的完整宿主提交号。三份归档必须独立，审核输出为 v2。回滚源码基线固定为 `ca52efbe7a9cc23dbca526fa1eb50009672d7129`。另须填写 `repository`（ordiweft-official-npm）、`reviewID` 和 `expiresAt`（含毫秒的 UTC ISO 时间）。
+
+```sh
+node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$ROUTER" "$PINS" "$NEW_REVIEW"
+```
+
+每次交接都重新核对目录基线、五包内容、截止时间和三份归档。还须独立复核入口源码、镜像与演练记录一致，核对前后端分组、撤流及旧入口状态格式兼容性。输出始终待审批，审核单号仅用于关联记录。签发前必须另核保护版镜像确实在回滚归档中、受信构建来源、有效期和两名审核人的独立批准。任何制品、目录或提交变化都要重做。不得将本地自算的摘要视作独立批准。
+
+### APIMart 原任务查单诊断
+
+宿主使用原发行版的只读 status 接口。单次查单超时保留上下文错误类型，供宿主区分读取超时、任务明确失败和整体等待到期。查单错误不含命令输出或凭据，不改变已发布的插件包。

@@ -10,6 +10,60 @@ const identity=/^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}\/[0-9]+\.[0-9]+\.[0-
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 
 function requireValue(test,message){if(!test)throw Error(message)}
+const dedicatedRoutes=new Map([['jimeng','cli'],['volcengine-ark','api'],['minimax-design','subscription'],['minimax-api','api']])
+// Pin the reviewed 1.0.0 model schemas and mappings independently of the
+// candidate's recipe, including follow-ups which must have no mapping.
+const reviewedDeclarations=new Map([
+ ['jimeng','4a7fcd8766ce8f0dc1e7e5408970e7009a36e3c349c551ed997edbd8e1d90628'],
+ ['volcengine-ark','980ec638d30bd75a8215dbccf5c09f078acdc89f3f3d496a7b7981cc9b064e85'],
+ ['minimax-api','fd8b352de53b8697827ad350928ea078a9a66126d8b49c797c201f89871da076'],
+ ['minimax-design','36b08e57b7f93c62126ee7854f20753b4980f1cd5037e63a925e195995f5683b']
+])
+function sorted(value){
+ if(Array.isArray(value))return value.map(sorted)
+ if(!value||typeof value!=='object')return value
+ return Object.fromEntries(Object.keys(value).sort().map(key=>[key,sorted(value[key])]))
+}
+async function checkDedicatedChannel(key,name,recipe,descriptor){
+ const route=dedicatedRoutes.get(name),mini=name.startsWith('minimax-')
+ const conversion=recipe.conversion,g=descriptor.generation
+ exact(conversion,['generatorSHA256','declarationsSHA256'])
+ requireValue(recipe.source.commit==='14c7da995567f9314387ce0f037c68acb82b9d08'&&
+  recipe.source.repository==='https://github.com/xurunxin/ordiweft-plugins'&&
+  recipe.source.path==='plugins/ordiweft-migrations/'+(mini?'minimax/2.2.10':'volcengine/2.2.11')+'/source'&&
+  conversion.generatorSHA256===sha(await regular(await anchored('scripts/split-channels.mjs')))&&
+  conversion.declarationsSHA256===sha(JSON.stringify(sorted(descriptor.gatewayMappings??{}))),'Dedicated channel conversion differs')
+ const required=descriptor.compatibility?.channel
+ const grants=route==='api'?'api-connection-grants':'subscription-grants'
+ requireValue(descriptor.runtime==='node'&&g?.id===name&&g.version===recipe.releaseVersion&&
+  JSON.stringify(g.secrets)==='["CHANNEL_URL","CHANNEL_TOKEN"]'&&!g.optionalSecrets&&
+  ['provider-'+name,'gateway-admission',grants].every(part=>required?.capabilities?.some(x=>x.id==='channel.'+part&&x.version===1)),
+  'Dedicated channel permissions differ')
+ const mappings=descriptor.gatewayMappings
+ requireValue(g.models.length>0&&new Set(g.models.map(m=>m.id)).size===g.models.length&&
+  Object.keys(mappings).length===g.models.filter(m=>!m.fromDraft).length,'Dedicated channel model count differs')
+ for(const model of g.models){
+  const field=model.fields?.[mini?'access':'channel'],mapping=Object.hasOwn(mappings,model.id)?mappings[model.id]:undefined
+  requireValue(!model.id.endsWith('-auto')&&field?.default===route&&field.enum?.length===1&&field.enum[0]===route&&
+   (model.fromDraft?!mapping:mapping?.channelId===name+'/'+route&&mapping.key&&mapping.converter==='v1'&&mapping.receipt==='channel-v1'),
+   'Dedicated channel binding differs')
+ }
+ requireValue(sha(JSON.stringify(sorted({models:g.models,mappings})))===reviewedDeclarations.get(name),
+  'Dedicated channel declarations differ from review')
+ const base='plugins/'+key+'/source/'
+ for(const file of descriptor.files){
+  const bytes=await regular(await anchored(base+file.path))
+  requireValue(file.bytes===bytes.length&&file.sha256===sha(bytes),'Dedicated channel inventory differs')
+ }
+ const connection=await json(base+'fixtures/connection.json')
+ requireValue(JSON.stringify(connection.negotiation?.required)===JSON.stringify(required),'Dedicated channel negotiation differs')
+ for(const [id,operation] of Object.entries(connection.operations)){
+  if(!operation.jsonPolicy)continue
+  const policy=await json(base+'fixtures/policies/'+id+'.json')
+  requireValue(policy.body.channel===route&&Object.keys(policy.models).every(key=>g.models.some(m=>m.id===key)),
+   'Dedicated channel request policy differs')
+ }
+}
 async function regular(file,max=32<<20){
  const stat=await fs.lstat(file)
  requireValue(stat.isFile()&&!stat.isSymbolicLink()&&stat.size<=max,'Expected bounded regular file')
@@ -44,7 +98,8 @@ async function repository(){
   exact(owner,['version','publisher','repositoryOwner','status'])
   requireValue(owner.version===1&&owner.publisher===publisher&&owner.status==='pending'&&owner.repositoryOwner==='xurunxin','Invalid pending namespace record')
   const recipeBody=await regular(await anchored(`plugins/${key}/recipe.json`),256<<10),recipe=JSON.parse(recipeBody.toString('utf8'))
-  exact(recipe,['version','packageId','releaseVersion','mode','source','runtimeImage'])
+  const dedicated=publisher==='ordiweft-migrations'&&dedicatedRoutes.has(name)&&version==='1.0.0'
+  exact(recipe,['version','packageId','releaseVersion','mode','source','runtimeImage',...(dedicated?['conversion']:[])])
   requireValue(recipe.version===1&&recipe.mode==='portable-pack'&&recipe.packageId===`${publisher}/${name}`&&recipe.releaseVersion===version,'Invalid portable recipe')
   exact(recipe.source,['repository','commit','path'])
   const hostExample=recipe.source.repository===config.hostSource.repository&&typeof recipe.source.path==='string'&&recipe.source.path.startsWith('examples/')&&recipe.source.path.split('/').every(part=>part&&part!=='.'&&part!=='..'&&!part.includes('\\'))
@@ -66,10 +121,11 @@ async function repository(){
   const productSkills = recipe.packageId === 'ordiweft-migrations/product-skills' && (
    maintainedInRepository && recipe.source.path === `plugins/${key}/source` ||
    version === '1.0.0' && recipe.source.repository === config.hostSource.repository && recipe.source.path === 'internal/agentskills/skills')
-  requireValue((reviewApp||productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||nodeChannel)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
+  requireValue((dedicated||reviewApp||productSkills||hostExample||bailianSource||goAdapterSource||channelProfile||comfyLibrary||nodeChannel)&&/^[a-f0-9]{40}$/.test(recipe.source.commit),'Unpinned source recipe')
   const source=await anchored(`plugins/${key}/source`)
   const descriptor=JSON.parse((await regular(path.join(source,'release.json'),1<<20)).toString('utf8'))
   requireValue(descriptor.packageId===recipe.packageId&&descriptor.version===version&&descriptor.license==='Apache-2.0','Recipe and package differ')
+  if(dedicated)await checkDedicatedChannel(key,name,recipe,descriptor)
   if(reviewApp){
    requireValue(descriptor.runtime==='data'&&!descriptor.generation&&descriptor.contributions?.length===1&&descriptor.contributions[0].kind==='content'&&descriptor.contributions[0].id===name,'Canvas app package differs')
    const definition=await json(`plugins/${key}/source/definitions/mediatrack.json`)

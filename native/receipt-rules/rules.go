@@ -35,7 +35,7 @@ func ChannelAccounts() string { return accounts }
 //go:embed media-tariffs.json
 var tariffs string
 
-func MediaTariffs() string { return tariffs }
+func MediaTariffs() string { return channelTariffs() }
 
 //go:embed legacy-accounting.json
 var accounting string

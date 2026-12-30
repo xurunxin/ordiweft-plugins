@@ -27,6 +27,13 @@ export function applySubscriptionGrant(req, channel, request, route){
 
 export function applyChannelAccount(req, channel, request, subscriptionRoute){
  const grant=req.headers['x-ordiweft-api-connection'];
+ // A receipt-bound operation must not override a host grant by replaying
+ // a parent from another route in this channel's shared journal.
+ if(request?.sourceJob&&req.headers['x-ordiweft-gateway-admission']===undefined&&(grant!==undefined||req.headers['x-ordiweft-subscription-connection']!==undefined)){
+  const route=grant===undefined?subscriptionRoute:'api';
+  if(channel.records?.get(request.sourceJob)?.route!==route)return null;
+  if(route==='subscription'&&request.model==='MiniMax-H3-Regeneration')return null;
+ }
  if(grant===undefined)return applySubscriptionGrant(req,channel,request,subscriptionRoute);
  if(typeof grant!=='string'||req.headers['x-ordiweft-subscription-connection']!==undefined)return null;
  const api=channel.drivers.api;
@@ -35,6 +42,51 @@ export function applyChannelAccount(req, channel, request, subscriptionRoute){
  const route=request?.channel??'auto';
  if(!validConnection(identity)||grant!==purpose+':'+identity||route!=='auto'&&route!=='api')return null;
  return {...request,channel:'api'};
+}
+
+// Resolve the grant before checking the route. Never let a draft or an
+// unpinned auto request choose a different account during a probe.
+export function validGatewayProbe(req,channel,request){
+ return req.headers['x-ordiweft-gateway-admission']==='1'&&req.url==='/v1/quotes'&&
+  [channel.subscriptionRoute,'api'].includes(request.channel)&&
+  typeof request.jobId==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(request.jobId)&&
+  validConnection(request.actor)&&typeof request.model==='string'&&request.model.length>0&&
+  !request.sourceJob&&!request.originalDraft&&!request.finalNode&&!request.regeneration;
+}
+
+export function tighterCapacity(account,model){
+ return model.limit-model.active<account.limit-account.active?model:account;
+}
+
+export async function gatewayQuote(channel,request){
+ const route=request.channel,admission={state:'unknown'};
+ const unknown={supported:true,route,known:false,observedAt:Date.now()};
+ let quote=unknown;
+ try{
+  const result=await channel.quote(request,admission);
+  if(result.route!==route)admission.state='unavailable';
+  else if(result.known===true&&Number.isFinite(result.amount)&&result.amount>=0&&result.expiresAt>Date.now()){
+   // The host measures the 60s maximum from observedAt, even when two
+   // adjacent clock reads in a price adapter straddle a millisecond.
+   quote={...result,expiresAt:Math.min(result.expiresAt,result.observedAt+60000)};
+  }
+ }catch(error){
+  // Provider errors may contain account information. Return only a bounded
+  // admission decision. An observation failure is never evidence of low funds.
+  const code=error?.code;
+  if(code==='cli_credits')admission.state='balance';
+  else if(['subscription_login_expired','cli_account_changed','cli_watermark_changed','model_unsupported'].includes(code))admission.state='unavailable';
+  else admission.state='unknown';
+ }
+ if(admission.state==='unknown'||admission.state==='unavailable')return {...quote,gatewayAdmission:{state:admission.state}};
+ const account=route==='api'?channel.apiCapacity(request):
+  {active:channel.subscriptionActive(),limit:channel.subscriptionSettings.get().concurrency};
+ const capacity=admission.capacity?tighterCapacity(account,admission.capacity):account;
+ const retryAt=route==='api'?channel.drivers.api?.retryAt?.(request):undefined;
+ const cooling=retryAt>Date.now();
+ let state=admission.state;
+ if(state==='ready'&&(capacity.active>=capacity.limit||cooling))state='capacity';
+ return {...quote,gatewayAdmission:{state,...capacity,...cooling?{retryAt}:{}}};
 }
 
 export class SubscriptionBalances {
@@ -91,19 +143,34 @@ export class SubscriptionBalances {
 
 function validate(v){if(!v||v.version!==1||!Number.isSafeInteger(v.revision)||v.revision<1||!validConcurrency(v.concurrency)||v.apiConcurrency!==undefined&&!validConcurrency(v.apiConcurrency)||v.autoApiFallback!==undefined&&typeof v.autoApiFallback!=='boolean'||v.released!==undefined&&(!Array.isArray(v.released)||v.released.length>1024||v.released.some(id=>typeof id!=='string'||!/^[A-Za-z0-9_-]{1,128}$/.test(id))))throw Error('invalid_subscription_settings');return v;}
 export class SubscriptionSettings {
- static async open(root,concurrency=3,autoApiFallback=false){
+ static async open(root,concurrency=3,autoApiFallback=false,provider){
   const file=path.join(root,'subscription-settings.json');let value;
   try{if(!(await fs.lstat(file)).isFile()||(await fs.lstat(file)).isSymbolicLink())throw Error('unsafe_subscription_settings');value=validate(JSON.parse(await fs.readFile(file,'utf8')));}catch(e){if(e.code!=='ENOENT')throw e;value=validate({version:1,revision:1,concurrency});}
-  return new SubscriptionSettings(file,{...value,apiConcurrency:value.apiConcurrency??defaultApiConcurrency,autoApiFallback:value.autoApiFallback??autoApiFallback});
+  if(provider&&value.autoApiFallback)throw Error('invalid_subscription_settings');
+  const settings=new SubscriptionSettings(file,{...value,apiConcurrency:value.apiConcurrency??defaultApiConcurrency,autoApiFallback:value.autoApiFallback??autoApiFallback});
+  settings.provider=provider;
+  return settings;
  }
  constructor(file,value){this.file=file;this.value=value;this.serial=Promise.resolve();}
- get(){const {released,...value}=this.value;return {...value};}
+ get(){
+  const {released,...value}=this.value;
+  if(this.provider){
+   delete value.autoApiFallback;
+   if(this.provider.route==='api')delete value.concurrency;
+   else delete value.apiConcurrency;
+  }
+  return value;
+ }
  released(id){return this.value.released?.includes(id)??false;}
  async update(input,releaseID){
   const previous=this.serial;let release;this.serial=new Promise(resolve=>{release=resolve;});await previous;
   try{
    if(!input||Object.keys(input).some(key=>!['revision','concurrency','apiConcurrency','autoApiFallback'].includes(key))||input.revision!==this.value.revision)throw Error('subscription_settings_conflict');
-   if(!releaseID&&!Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
+   if(this.provider&&Object.hasOwn(input,'autoApiFallback'))throw Error('invalid_subscription_settings');
+   if(this.provider&&this.provider.route!=='api'&&Object.hasOwn(input,'apiConcurrency'))throw Error('invalid_subscription_settings');
+   if(this.provider?.route==='api'){
+    if(!Object.hasOwn(input,'apiConcurrency')||Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
+   }else if(!releaseID&&!Object.hasOwn(input,'concurrency'))throw Error('invalid_subscription_settings');
    if(Object.hasOwn(input,'apiConcurrency')&&!validConcurrency(input.apiConcurrency))throw Error('invalid_subscription_settings');
    if(Object.hasOwn(input,'autoApiFallback')&&typeof input.autoApiFallback!=='boolean')throw Error('invalid_subscription_settings');
    const value=validate({...this.value,revision:this.value.revision+1,concurrency:input.concurrency??this.value.concurrency,apiConcurrency:input.apiConcurrency??this.value.apiConcurrency,autoApiFallback:input.autoApiFallback??this.value.autoApiFallback});

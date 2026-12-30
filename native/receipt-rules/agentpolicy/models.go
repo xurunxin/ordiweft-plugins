@@ -32,7 +32,7 @@ const SampleNote = "MiniMax 按每秒 2 帧采样。检查更短的动作可用 
 const MinimumNote = "MiniMax 片段须超过半秒，检查更短的动作可用 focus=frames。"
 
 func ExtendedVideoWait(provider string) bool {
-	return provider == "volcengine" || provider == "minimax"
+	return provider == "volcengine" || provider == "minimax" || provider == "jimeng" || provider == "volcengine-ark" || provider == "minimax-design" || provider == "minimax-api"
 }
 
 const (
@@ -49,5 +49,5 @@ func StudioMedia(provider, model, transport, protocol string) bool {
 	return protocol == ResponsesProtocol && transport == BrowserProvider && provider == BrowserProvider && model == "gpt-6.3-astra"
 }
 func SubscriptionAuthorization(provider string) bool {
-	return provider == "minimax" || provider == "volcengine"
+	return provider == "minimax" || provider == "volcengine" || provider == "minimax-design" || provider == "jimeng"
 }

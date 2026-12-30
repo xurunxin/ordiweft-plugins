@@ -11,7 +11,7 @@ type OriginalTaskPolicy struct {
 
 func OriginalTask(provider string) OriginalTaskPolicy {
 	switch provider {
-	case "volcengine":
+	case "volcengine", "volcengine-ark":
 		return OriginalTaskPolicy{TerminalStates: []string{"succeeded", "failed", "cancelled", "canceled", "expired"}}
 	case "dashscope":
 		return OriginalTaskPolicy{TerminalStates: []string{"SUCCEEDED", "FAILED", "CANCELED"}, LegacyObservationCapability: "video.generate"}

@@ -1,5 +1,17 @@
 # MiniMax 渠道服务
 
+## 0.4.15 统一网关预检
+
+协商 `channel.gateway-admission@1` 后，使用现有 Bearer、协议、profile 和任务头调用 `POST /v1/quotes`，增加 `X-Ordiweft-Gateway-Admission: 1`。显式指定 `channel: "subscription"` 或 `"api"`，或传 `auto` 并用订阅连接头或 API 连接头锁定单一账号。授权冲突返回 409，未锁定、带原草稿或将预检头用于提交均拒绝。不加该头时维持原报价语义。
+
+返回的 `gatewayAdmission.state` 可为 `ready`（通过当前检查）、`capacity`（满载或冷却）、`balance`（已确认积分不足）、`unavailable`（不支持或登录失效）、`unknown`（本次无法确认）。可选 `active` 和 `limit` 对应账号和模型中剩余名额更少的一项。Design 模型占用取本地和服务端用量的较大值，余额扣除本地待确认的预留。官方视频 API 冷却时另给出 `retryAt`（Unix 毫秒），查询不消耗视频请求名额。
+
+满载和积分不足时保留已有有效估价。接单状态与价格独立，`known: false` 不能当作零价，分钟单价不等于总价。官方 API 不据此证明余额充足。预检不占位或提交，实际执行需去掉预检头并固定同一账号与渠道。即使开启本地自动回退，固定的 Design 请求也不会在配额拒绝后再投官方 API。已提交或结果未确认的请求只查询原任务。
+
+Design 的余额、并发拒绝和官方视频接口的限流响应都须先核对原回执。已识别的任务编号沿用原任务。拒绝响应中若同时出现其他位置的任务编号、产物、相互冲突的错误码或请求号，渠道将结果记为 `unknown`，禁止自动重试或转投其他账号。连接中断、超时和缺少回执同样待核实。
+
+## 渠道兼容性
+
 0.4.14 支持 MiniMax Design 订阅令牌自动续期与在线更新。渠道按桌面端 4.0.24 的 `POST https://hailuoai.com/v1/api/user/renewal` 协议，在剩余有效期不超过 7 天时自动续期并原子写回 `subscriptionTokenFile`；续期失败保留旧令牌，不覆盖文件。过期令牌在预检和提交前返回 `subscription_login_expired`，不会误报为上游拒绝或产生未提交结果。连接标识持久化在状态目录 `subscription-identity.json`：同一 Design 账号、`subscriptionUserID` 与 `subscriptionGroupID` 内续期或更换令牌保持原连接标识，已登记的连接与模型授权继续有效；更换账号或空间才改变标识。新增能力 `channel.subscription-credential`：`PUT /v1/subscription-credential`（Bearer 渠道令牌和协商请求头，请求体 `{"token":"..."}`）在校验令牌未过期、账号一致且只读查询余额成功后，原子更新令牌文件并切换内存凭据，无需重启渠道。手动替换同账号令牌文件也会在轮询周期内生效。
 
 0.4.13 将 Design 订阅 HTTP 451 中明确的图片或提示词拒绝原因映射为固定错误码。只有已知完整响应的精确摘要可补充旧回执。缺少或冲突的证据只报告订阅拒绝。费用仍待核实，不回退、不重发，不接入预审。

@@ -143,6 +143,34 @@ test('the authenticated review endpoint separates CLI readiness from Ark approva
  assert.equal((await (await request({route:'api',submit:true,scope:read.scope})).json()).status,'approved');assert.equal(f.creates,1);
 });
 
+test('concurrent review requests recover a lost upload receipt once across HTTP and restart',async t=>{
+ const f=await fixture(t,1);
+ const channel=await Channel.open({root:f.root,drivers:{cli:{identity:'cli'}}});
+ channel.reviews=f.reviews;
+ const token='synthetic-'.repeat(4),service=await startServer({channel,token});
+ t.after(()=>service.close());
+ const request=async(jobId,submit,scope)=>{
+  const response=await fetch(service.url+'/v1/image-review',{method:'POST',
+   headers:{Authorization:'Bearer '+token,'Content-Type':'application/json','X-Ordiweft-Job':jobId,
+    'X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':channelAdvertisement.profile},
+   body:JSON.stringify({...f.input,jobId,route:'api',submit,scope})});
+  assert.equal(response.status,200);
+  return response.json();
+ };
+ const {scope}=await request('initial',false);
+ assert.equal(scope,f.driver.scope);
+ f.lose=true;
+ const attempts=await Promise.all(Array.from({length:8},(_,i)=>request('review-'+i,true,scope)));
+ assert.equal(attempts.filter(row=>row.submission==='unknown').length,1);
+ assert.equal(attempts.filter(row=>row.status==='approved').length,7);
+ assert.equal(f.creates,1);
+ channel.reviews=await ImageReviews.open(f.root,f.driver,{capacity:1});
+ assert.equal((await request('initial',false)).status,'approved');
+ assert.equal((await request('review-0',true,scope)).status,'approved');
+ assert.equal(f.creates,1);
+ assert.deepEqual(f.deleted,[]);
+});
+
 test('a durable queue lease protects approval across expiration and restart until the original task ends',async t=>{
  t.mock.timers.enable({apis:['Date'],now:new Date('2026-11-16T00:00:00Z')});
  const f=await fixture(t,1);await f.reviews.submit(f.input);

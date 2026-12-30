@@ -167,7 +167,7 @@ func (c *Controller) Admission(ctx context.Context, req plugincontrol.AdmissionR
 			return plugincontrol.AdmissionResult{}, plugincontrol.Err(409, "conflict", "this job already has a Web ticket; repeated submission is forbidden")
 		}
 		if p.draftFinal() {
-			if p.UseEstimatedCost && !req.QuoteOnly {
+			if p.UseEstimatedCost && !req.QuoteOnly && !req.WalletPoints {
 				return plugincontrol.AdmissionResult{}, plugincontrol.Err(400, "bad_request", "final draft video requires a confirmed Tapies budget")
 			}
 			who := req.Actor
@@ -212,6 +212,11 @@ func (c *Controller) Run(ctx context.Context, job plugincontrol.RuntimeJob, host
 	}
 	if err := agentCap(&request, p, job.Meta); err != nil {
 		return nil, err
+	}
+	if _, guarded := job.Meta["walletMaxCost"]; guarded || metaString(job.Meta, "walletScope") != "" {
+		if walletCap(&request, job.Meta) != nil {
+			return nil, errors.New("TapNow Web wallet reservation no longer matches")
+		}
 	}
 	canvasID := metaString(job.Meta, "canvasId")
 	if p.draftFinal() {
@@ -295,6 +300,29 @@ func checkpointResult(checkpoint func(json.RawMessage), out runtimeResult) {
 	}
 	raw, _ := json.Marshal(out)
 	checkpoint(raw)
+}
+
+// The host freezes a digest of AccountScope's JSON, never a credential. A
+// queued request must not be paid by a different user or organization.
+func (request Request) matchesWallet(identity Identity) bool {
+	if request.walletScope == "" {
+		return true
+	}
+	raw, err := json.Marshal(identity)
+	return err == nil && identity.User != "" && identity.Org != "" && request.walletScope == fmt.Sprintf("%x", sha256.Sum256(raw))
+}
+
+func walletCap(request *Request, meta map[string]any) error {
+	scope := metaString(meta, "walletScope")
+	cap, ok := meta["walletMaxCost"].(float64)
+	if len(scope) != 64 || !ok || cap <= 0 || math.IsNaN(cap) || math.IsInf(cap, 0) {
+		return errors.New("invalid wallet reservation")
+	}
+	if !request.UseEstimatedCost {
+		cap = math.Min(request.MaxCost, cap)
+	}
+	request.MaxCost, request.UseEstimatedCost, request.walletScope = cap, false, scope
+	return nil
 }
 
 func agentCap(request *Request, p requestPayload, meta map[string]any) error {

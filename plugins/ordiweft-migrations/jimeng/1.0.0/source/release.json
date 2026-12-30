@@ -1,0 +1,4097 @@
+{
+  "formatVersion": 1,
+  "packageId": "ordiweft-migrations/jimeng",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "runtime": "node",
+  "hostProtocol": 1,
+  "compatibility": {
+    "version": 1,
+    "host": [
+      {
+        "id": "runtime.negotiation",
+        "version": 1
+      },
+      {
+        "id": "channel.negotiation",
+        "version": 1
+      },
+      {
+        "id": "generation.output-count",
+        "version": 1
+      },
+      {
+        "id": "media.inspect.mp4",
+        "version": 1
+      },
+      {
+        "id": "media.inspect.transparent",
+        "version": 1
+      },
+      {
+        "id": "generation.quote",
+        "version": 1
+      },
+      {
+        "id": "generation.image-review",
+        "version": 1
+      },
+      {
+        "id": "connections.input-url-fallback",
+        "version": 1
+      },
+      {
+        "id": "outputs.audio-track-name",
+        "version": 1
+      },
+      {
+        "id": "generation.reference-media-limits",
+        "version": 1
+      },
+      {
+        "id": "connections.video-reference-duration",
+        "version": 1
+      }
+    ],
+    "sdk": {
+      "minimumVersion": "0.1.15",
+      "capabilities": [
+        {
+          "id": "invocation.negotiate",
+          "version": 1
+        }
+      ]
+    },
+    "channel": {
+      "version": 1,
+      "minimumVersion": "1.0.0",
+      "capabilities": [
+        {
+          "id": "channel.tasks",
+          "version": 1
+        },
+        {
+          "id": "channel.original-command",
+          "version": 1
+        },
+        {
+          "id": "channel.pinned-results",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-draft-ticket",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-image-wallet",
+          "version": 1
+        },
+        {
+          "id": "channel.explicit-rejection",
+          "version": 1
+        },
+        {
+          "id": "channel.journal",
+          "version": 3
+        },
+        {
+          "id": "channel.cli-video-parameters",
+          "version": 1
+        },
+        {
+          "id": "channel.immutable-draft",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-quote-scope",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-submit-fence",
+          "version": 1
+        },
+        {
+          "id": "channel.readonly-quote",
+          "version": 1
+        },
+        {
+          "id": "channel.default-parameters",
+          "version": 1
+        },
+        {
+          "id": "channel.image-review",
+          "version": 1
+        },
+        {
+          "id": "channel.seed-audio-1-5",
+          "version": 1
+        },
+        {
+          "id": "channel.cli-seed-audio-1-5",
+          "version": 1
+        },
+        {
+          "id": "channel.provider-jimeng",
+          "version": 1
+        },
+        {
+          "id": "channel.gateway-admission",
+          "version": 1
+        },
+        {
+          "id": "channel.subscription-grants",
+          "version": 1
+        }
+      ]
+    }
+  },
+  "contributions": [
+    {
+      "id": "jimeng",
+      "kind": "provider"
+    }
+  ],
+  "requirements": [
+    {
+      "service": "connections",
+      "version": 1,
+      "operations": [
+        "request"
+      ]
+    },
+    {
+      "service": "assets",
+      "version": 1,
+      "operations": [
+        "read",
+        "release"
+      ]
+    },
+    {
+      "service": "jobs",
+      "version": 1,
+      "operations": [
+        "wait",
+        "checkpoint"
+      ]
+    },
+    {
+      "service": "transfers",
+      "version": 1,
+      "operations": [
+        "download"
+      ]
+    },
+    {
+      "service": "outputs",
+      "version": 1,
+      "operations": [
+        "stage"
+      ]
+    },
+    {
+      "service": "media",
+      "version": 1,
+      "operations": [
+        "inspect"
+      ]
+    }
+  ],
+  "generation": {
+    "apiVersion": 2,
+    "id": "jimeng",
+    "name": "即梦",
+    "version": "1.0.0",
+    "runtime": "process",
+    "auth": "api-key",
+    "secrets": [
+      "CHANNEL_URL",
+      "CHANNEL_TOKEN"
+    ],
+    "nodes": [
+      {
+        "id": "image",
+        "label": "即梦图片生成",
+        "capability": "image.generate",
+        "model": "doubao-seedream-5-5-261028"
+      },
+      {
+        "id": "video",
+        "label": "即梦视频生成",
+        "capability": "video.generate",
+        "model": "doubao-seedance-2-5-260628"
+      },
+      {
+        "id": "audio",
+        "label": "Seed Audio 音频生成",
+        "capability": "music.generate",
+        "model": "doubao-seed-audio-1-5-261128"
+      }
+    ],
+    "models": [
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": false
+        },
+        "id": "doubao-seedream-5-5-261028",
+        "label": "Seedream 5.5",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 10,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "background": {
+            "optionLabels": {
+              "auto": "跟随渠道",
+              "opaque": "不透明",
+              "transparent": "透明"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "透明背景",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "opaque",
+              "transparent"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "layer_decomposition": {
+            "description": "须连接一张图片；一次请求返回底图与独立图层，按顺序保存为版本。",
+            "type": "boolean",
+            "label": "图层拆分",
+            "default": false
+          },
+          "layer_decomposition_options": {
+            "properties": {
+              "max_images": {
+                "type": "integer",
+                "label": "最多输出图片（含底图）",
+                "default": 16,
+                "minimum": 2,
+                "maximum": 100
+              },
+              "text_recognition": {
+                "type": "boolean",
+                "label": "富文本 OCR",
+                "default": false
+              }
+            },
+            "visibleWhen": {
+              "layer_decomposition": true
+            },
+            "type": "object",
+            "label": "拆层配置",
+            "default": {
+              "max_images": 16,
+              "text_recognition": false
+            }
+          },
+          "layer_size": {
+            "optionLabels": {
+              "auto": "自动"
+            },
+            "visibleWhen": {
+              "layer_decomposition": true
+            },
+            "type": "string",
+            "label": "拆层尺寸",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "1K",
+              "1.5K",
+              "2K"
+            ]
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "png",
+              "jpeg"
+            ],
+            "optionLabels": {
+              "auto": "跟随渠道"
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "1K",
+              "1.5K",
+              "2K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "layer_decomposition": true
+            },
+            "parameter": "layer_decomposition_options.max_images",
+            "maximum": 100
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": false
+        },
+        "id": "doubao-seedream-5-0-pro-260628",
+        "label": "Seedream 5.0 Pro",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 10,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "background": {
+            "optionLabels": {
+              "opaque": "不透明",
+              "transparent": "透明",
+              "auto": "跟随渠道"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "透明背景",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "opaque",
+              "transparent"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "layer_decomposition": {
+            "description": "须连接一张图片；一次请求返回底图与独立图层，按顺序保存为版本。",
+            "type": "boolean",
+            "label": "图层拆分",
+            "default": false
+          },
+          "layer_size": {
+            "optionLabels": {
+              "auto": "自动"
+            },
+            "visibleWhen": {
+              "layer_decomposition": true
+            },
+            "type": "string",
+            "label": "拆层尺寸",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "1K",
+              "1.5K",
+              "2K"
+            ]
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "fast": "快速",
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard",
+                  "fast"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "png",
+              "jpeg"
+            ],
+            "optionLabels": {
+              "auto": "跟随渠道"
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "1K",
+              "1.5K",
+              "2K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "layer_decomposition": true
+            },
+            "maximum": 17
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": false
+        },
+        "id": "doubao-seedream-5-0-flash-260915",
+        "label": "Seedream 5.0 Flash",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 10,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "background": {
+            "optionLabels": {
+              "opaque": "不透明",
+              "transparent": "透明",
+              "auto": "跟随渠道"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "透明背景",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "opaque",
+              "transparent"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "layer_decomposition": {
+            "description": "须连接一张图片；一次请求返回底图与独立图层，按顺序保存为版本。",
+            "type": "boolean",
+            "label": "图层拆分",
+            "default": false
+          },
+          "layer_size": {
+            "optionLabels": {
+              "auto": "自动"
+            },
+            "visibleWhen": {
+              "layer_decomposition": true
+            },
+            "type": "string",
+            "label": "拆层尺寸",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "1K",
+              "1.5K",
+              "2K"
+            ]
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "png",
+              "jpeg"
+            ],
+            "optionLabels": {
+              "auto": "跟随渠道"
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "visibleWhen": {
+              "layer_decomposition": false
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "1K",
+              "1.5K",
+              "2K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "layer_decomposition": false,
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "layer_decomposition": true
+            },
+            "maximum": 17
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": true
+        },
+        "id": "doubao-seedream-5-0-260128",
+        "label": "Seedream 5.0 · 即梦",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 14,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "png",
+              "jpeg"
+            ],
+            "optionLabels": {
+              "auto": "跟随渠道"
+            }
+          },
+          "sequential_image_generation": {
+            "optionLabels": {
+              "auto": "自动",
+              "disabled": "关闭"
+            },
+            "type": "string",
+            "label": "组图模式",
+            "default": "disabled",
+            "enum": [
+              "disabled",
+              "auto"
+            ]
+          },
+          "sequential_image_generation_options": {
+            "properties": {
+              "max_images": {
+                "type": "integer",
+                "label": "最多生成图片",
+                "default": 1,
+                "minimum": 1,
+                "maximum": 15
+              }
+            },
+            "visibleWhen": {
+              "sequential_image_generation": "auto"
+            },
+            "type": "object",
+            "label": "组图配置",
+            "default": {
+              "max_images": 1
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "2K",
+              "3K",
+              "4K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "web_search": {
+            "type": "boolean",
+            "label": "联网搜索",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "sequential_image_generation": "auto"
+            },
+            "parameter": "sequential_image_generation_options.max_images",
+            "maximum": 15
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": true
+        },
+        "id": "doubao-seedream-4-5-251128",
+        "label": "Seedream 4.5",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 14,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "sequential_image_generation": {
+            "optionLabels": {
+              "auto": "自动",
+              "disabled": "关闭"
+            },
+            "type": "string",
+            "label": "组图模式",
+            "default": "disabled",
+            "enum": [
+              "disabled",
+              "auto"
+            ]
+          },
+          "sequential_image_generation_options": {
+            "properties": {
+              "max_images": {
+                "type": "integer",
+                "label": "最多生成图片",
+                "default": 1,
+                "minimum": 1,
+                "maximum": 15
+              }
+            },
+            "visibleWhen": {
+              "sequential_image_generation": "auto"
+            },
+            "type": "object",
+            "label": "组图配置",
+            "default": {
+              "max_images": 1
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "2K",
+              "4K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "sequential_image_generation": "auto"
+            },
+            "parameter": "sequential_image_generation_options.max_images",
+            "maximum": 15
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "image"
+        ],
+        "prompt": {
+          "label": "图片描述",
+          "required": true
+        },
+        "id": "doubao-seedream-4-0-250828",
+        "label": "Seedream 4.0",
+        "capability": "image.generate",
+        "inputKinds": [
+          "image"
+        ],
+        "maxInputs": 14,
+        "fields": {
+          "aspect_ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "description": "自适应由提示词决定；指定比例时按分辨率档位计算像素，自定义尺寸直接使用宽高。",
+            "type": "string",
+            "label": "画幅比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "1:1",
+              "4:3",
+              "3:4",
+              "16:9",
+              "9:16",
+              "3:2",
+              "2:3",
+              "21:9"
+            ]
+          },
+          "height": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "高度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "optimize_prompt_options": {
+            "properties": {
+              "mode": {
+                "optionLabels": {
+                  "fast": "快速",
+                  "standard": "标准"
+                },
+                "type": "string",
+                "label": "优化模式",
+                "default": "standard",
+                "enum": [
+                  "standard",
+                  "fast"
+                ]
+              }
+            },
+            "type": "object",
+            "label": "提示词优化"
+          },
+          "sequential_image_generation": {
+            "optionLabels": {
+              "auto": "自动",
+              "disabled": "关闭"
+            },
+            "type": "string",
+            "label": "组图模式",
+            "default": "disabled",
+            "enum": [
+              "disabled",
+              "auto"
+            ]
+          },
+          "sequential_image_generation_options": {
+            "properties": {
+              "max_images": {
+                "type": "integer",
+                "label": "最多生成图片",
+                "default": 1,
+                "minimum": 1,
+                "maximum": 15
+              }
+            },
+            "visibleWhen": {
+              "sequential_image_generation": "auto"
+            },
+            "type": "object",
+            "label": "组图配置",
+            "default": {
+              "max_images": 1
+            }
+          },
+          "size": {
+            "optionLabels": {
+              "custom": "自定义像素"
+            },
+            "type": "string",
+            "label": "尺寸",
+            "control": "resolution",
+            "default": "2K",
+            "enum": [
+              "1K",
+              "2K",
+              "4K",
+              "custom"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在图片右下角添加 AI 生成字样。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "width": {
+            "visibleWhen": {
+              "size": "custom"
+            },
+            "type": "integer",
+            "label": "宽度（像素）",
+            "default": 2048,
+            "minimum": 16,
+            "maximum": 16384
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "outputCount": [
+          {
+            "when": {
+              "sequential_image_generation": "auto"
+            },
+            "parameter": "sequential_image_generation_options.max_images",
+            "maximum": 15
+          }
+        ]
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false,
+          "maxLength": 15000
+        },
+        "id": "doubao-seedance-2-6-261215",
+        "label": "Seedance 2.6",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 50,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ]
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "duration": -1,
+                  "ratio": "adaptive"
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "全模态参考可组合图片、视频和音频，编辑模式请使用自适应比例和自动时长。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p",
+              "4k"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8847360,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
+        },
+        "usageNote": "即梦 CLI · 4–30 秒，编辑模式沿用源视频时长。"
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false,
+          "maxLength": 15000
+        },
+        "id": "doubao-seedance-2-6-flash",
+        "label": "Seedance 2.6 Flash",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 20,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ]
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                },
+                "parameters": {
+                  "duration": -1,
+                  "ratio": "adaptive"
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "全模态参考可组合图片、视频和音频，编辑模式请使用自适应比例和自动时长。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "720p",
+              "1080p"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8847360,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
+        },
+        "usageNote": "即梦 CLI · 4–30 秒，编辑模式沿用源视频时长。"
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false
+        },
+        "id": "doubao-seedance-2-5-260628",
+        "label": "Seedance 2.5",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 50,
+        "fields": {
+          "draft": {
+            "description": "仅480p；确认效果后可另行提交正式视频，不会自动生成。",
+            "type": "boolean",
+            "label": "样片模式",
+            "default": false
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ]
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成音频"
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "duration": -1,
+                  "ratio": "adaptive"
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 30
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "visibleWhen": {
+              "draft": false
+            },
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "draftOutput": {
+          "parameter": "draft",
+          "finalModel": "seedance-2.5-final"
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8847360,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
+        }
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false
+        },
+        "id": "doubao-seedance-2-5-flash-261115",
+        "label": "Seedance 2.5 Flash",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 20,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30
+            ]
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成音频"
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                },
+                "parameters": {
+                  "duration": -1,
+                  "ratio": "adaptive"
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 5
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 5
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 10
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8847360,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 30000,
+            "maxTotalDurationMs": 30000
+          }
+        }
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false
+        },
+        "id": "doubao-seedance-2-0-260128",
+        "label": "Seedance 2.0",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 15,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ]
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成音频"
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
+        },
+        "audioRequiresVisual": true
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false
+        },
+        "id": "doubao-seedance-2-0-fast-260128",
+        "label": "Seedance 2.0 Fast",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 15,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ]
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成音频"
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
+        },
+        "audioRequiresVisual": true
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "视频描述",
+          "required": false
+        },
+        "id": "doubao-seedance-2-0-mini-260615",
+        "label": "Seedance 2.0 Mini",
+        "capability": "video.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 15,
+        "fields": {
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15
+            ]
+          },
+          "generate_audio": {
+            "type": "boolean",
+            "label": "生成音频"
+          },
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "first_frame": {
+                "intent": "first_frame",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "first_last_frame": {
+                "intent": "first_last_frame",
+                "images": {
+                  "min": 2,
+                  "max": 2
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 3
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 3
+                }
+              },
+              "reference_image": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 9
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "first_frame": "首帧",
+              "first_last_frame": "首尾帧",
+              "reference": "全模态参考",
+              "reference_image": "参考图片",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "first_frame",
+              "first_last_frame",
+              "reference_image",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "分辨率",
+            "default": "720p",
+            "enum": [
+              "480p",
+              "720p"
+            ]
+          },
+          "watermark": {
+            "description": "默认关闭；开启会在生成视频中添加可见水印。",
+            "type": "boolean",
+            "label": "水印",
+            "default": false
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "referenceMedia": {
+          "image": {
+            "mimeTypes": [
+              "image/png",
+              "image/jpeg",
+              "image/webp",
+              "image/gif"
+            ],
+            "maxBytes": 31457279,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "video": {
+            "mimeTypes": [
+              "video/mp4",
+              "video/quicktime"
+            ],
+            "maxBytes": 200000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000,
+            "minSidePixels": 300,
+            "maxSidePixels": 6000,
+            "minPixels": 407696,
+            "maxPixels": 8295044,
+            "minAspectRatio": 0.4,
+            "maxAspectRatio": 2.5
+          },
+          "audio": {
+            "mimeTypes": [
+              "audio/wav",
+              "audio/mpeg"
+            ],
+            "maxBytes": 15000000,
+            "minDurationMs": 2000,
+            "maxDurationMs": 15000,
+            "maxTotalDurationMs": 15000
+          }
+        },
+        "audioRequiresVisual": true
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "原样片内容",
+          "required": false
+        },
+        "id": "seedance-2.5-final",
+        "label": "Seedance 2.5 · 从样片生成正式视频",
+        "capability": "video.generate",
+        "inputKinds": [],
+        "maxInputs": 0,
+        "fields": {
+          "sourceJob": {
+            "type": "string",
+            "label": "原样片任务",
+            "required": true
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "cli"
+            }
+          }
+        },
+        "fromDraft": {
+          "actionLabel": "草稿转正片",
+          "parameter": "sourceJob",
+          "models": [
+            "doubao-seedance-2-5-260628"
+          ]
+        },
+        "hidden": true
+      },
+      {
+        "id": "doubao-seed-audio-1-5-261128",
+        "label": "Seed Audio 1.5",
+        "capability": "music.generate",
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "maxInputs": 7,
+        "outputKinds": [
+          "audio"
+        ],
+        "usageNote": "图片仅可单独参考，分轨最多输出六条音轨。",
+        "prompt": {
+          "label": "音频创作或分轨描述",
+          "placeholder": "写明台词、配乐和音效，或列出分轨保留的声音。",
+          "required": false,
+          "maxLength": 10000,
+          "referenceSyntax": "cn-at-numbered"
+        },
+        "outputCount": [
+          {
+            "when": {
+              "input_mode": "separate"
+            },
+            "maximum": 6
+          }
+        ],
+        "queueLimit": {
+          "bucket": "seed-audio-1-5",
+          "concurrency": 5,
+          "intervalMs": 500,
+          "rpm": 120
+        },
+        "fields": {
+          "channel": {
+            "type": "string",
+            "label": "生成渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          },
+          "input_mode": {
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "image_reference",
+              "audio_reference",
+              "video_reference",
+              "audiovisual_reference",
+              "separate",
+              "dubbing"
+            ],
+            "optionLabels": {
+              "text": "纯文本",
+              "image_reference": "参考图",
+              "audio_reference": "参考音频或音色",
+              "video_reference": "参考视频",
+              "audiovisual_reference": "参考音视频",
+              "separate": "音频分轨",
+              "dubbing": "视频翻配音轨"
+            },
+            "inputModes": {
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "image_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 1,
+                  "max": 1
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "audio_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 6
+                }
+              },
+              "video_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              },
+              "audiovisual_reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 6
+                }
+              },
+              "separate": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 1,
+                  "max": 1
+                }
+              },
+              "dubbing": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 1
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            }
+          },
+          "speaker_references": {
+            "type": "string",
+            "label": "参考音色 ID",
+            "control": "textarea",
+            "section": "advanced",
+            "maxLength": 1024,
+            "description": "仅接受一个官方 speaker:// ID。",
+            "visibleWhenAny": [
+              {
+                "input_mode": "audio_reference"
+              },
+              {
+                "input_mode": "audiovisual_reference"
+              }
+            ]
+          },
+          "target_language": {
+            "type": "string",
+            "label": "翻配语种",
+            "default": "zh",
+            "enum": [
+              "zh",
+              "en",
+              "ja",
+              "ko",
+              "de",
+              "fr",
+              "pt-BR",
+              "th",
+              "id",
+              "vi",
+              "ms",
+              "fil",
+              "it",
+              "ru",
+              "nl",
+              "pl",
+              "tr",
+              "sv",
+              "es-ES",
+              "es-MX",
+              "ar",
+              "pt-PT",
+              "fi",
+              "da",
+              "no",
+              "cs",
+              "hu",
+              "el",
+              "ro",
+              "hi"
+            ],
+            "optionLabels": {
+              "zh": "中文",
+              "en": "英语",
+              "ja": "日语",
+              "ko": "韩语",
+              "de": "德语",
+              "fr": "法语",
+              "pt-BR": "葡萄牙语（巴西）",
+              "th": "泰语",
+              "id": "印度尼西亚语",
+              "vi": "越南语",
+              "ms": "马来语",
+              "fil": "菲律宾语",
+              "it": "意大利语",
+              "ru": "俄语",
+              "nl": "荷兰语",
+              "pl": "波兰语",
+              "tr": "土耳其语",
+              "sv": "瑞典语",
+              "es-ES": "西班牙语（西班牙）",
+              "es-MX": "西班牙语（墨西哥）",
+              "ar": "阿拉伯语",
+              "pt-PT": "葡萄牙语（葡萄牙）",
+              "fi": "芬兰语",
+              "da": "丹麦语",
+              "no": "挪威语",
+              "cs": "捷克语",
+              "hu": "匈牙利语",
+              "el": "希腊语",
+              "ro": "罗马尼亚语",
+              "hi": "印地语"
+            },
+            "visibleWhen": {
+              "input_mode": "dubbing"
+            }
+          },
+          "output_format": {
+            "type": "string",
+            "label": "文件格式",
+            "default": "wav",
+            "enum": [
+              "wav",
+              "mp3"
+            ]
+          },
+          "sample_rate": {
+            "type": "integer",
+            "label": "采样率（Hz）",
+            "default": 44100,
+            "enum": [
+              8000,
+              16000,
+              24000,
+              32000,
+              44100,
+              48000
+            ]
+          },
+          "speech_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "语速",
+            "minimum": -50,
+            "maximum": 100,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text",
+                "channel": "api"
+              },
+              {
+                "input_mode": "image_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audio_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "video_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
+              }
+            ]
+          },
+          "loudness_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "音量",
+            "minimum": -50,
+            "maximum": 100,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text",
+                "channel": "api"
+              },
+              {
+                "input_mode": "image_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audio_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "video_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
+              }
+            ]
+          },
+          "pitch_rate": {
+            "type": "integer",
+            "section": "advanced",
+            "label": "音调",
+            "minimum": -12,
+            "maximum": 12,
+            "default": 0,
+            "visibleWhenAny": [
+              {
+                "input_mode": "text",
+                "channel": "api"
+              },
+              {
+                "input_mode": "image_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audio_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "video_reference",
+                "channel": "api"
+              },
+              {
+                "input_mode": "audiovisual_reference",
+                "channel": "api"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "kling-4.5-preview",
+        "label": "Kling 4.5 Preview",
+        "capability": "video.generate",
+        "usageNote": "仅限已开放的即梦 CLI 空间。样片模式固定为 480p，须有原任务票据和明确有效期才可另行转正。关闭样片模式时按独立生成规格执行。",
+        "prompt": {
+          "label": "视频描述",
+          "required": true,
+          "maxLength": 11000
+        },
+        "inputKinds": [],
+        "outputKinds": [
+          "video"
+        ],
+        "maxInputs": 0,
+        "fields": {
+          "draft": {
+            "type": "boolean",
+            "label": "样片模式",
+            "description": "生成 480p 样片。转正另行报价，需原任务支持。",
+            "default": false
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          "ratio": {
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "16:9",
+            "enum": [
+              "16:9",
+              "9:16",
+              "1:1",
+              "21:9"
+            ]
+          },
+          "resolution": {
+            "type": "string",
+            "label": "独立生成规格",
+            "default": "1080p",
+            "enum": [
+              "480p",
+              "1080p"
+            ],
+            "optionLabels": {
+              "480p": "480p 预览（不转正）",
+              "1080p": "1080p 正片"
+            }
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        },
+        "defaultDisabled": true,
+        "draftOutput": {
+          "parameter": "draft",
+          "finalModel": "kling-4.5-preview-final"
+        }
+      },
+      {
+        "outputKinds": [
+          "video"
+        ],
+        "prompt": {
+          "label": "原样片内容",
+          "required": false
+        },
+        "id": "kling-4.5-preview-final",
+        "label": "Kling 4.5 Preview · 从样片生成正式视频",
+        "capability": "video.generate",
+        "inputKinds": [],
+        "maxInputs": 0,
+        "fields": {
+          "sourceJob": {
+            "type": "string",
+            "label": "原样片任务",
+            "required": true
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "cli"
+            }
+          }
+        },
+        "fromDraft": {
+          "actionLabel": "样片转正片",
+          "parameter": "sourceJob",
+          "models": [
+            "kling-4.5-preview"
+          ]
+        },
+        "hidden": true
+      },
+      {
+        "id": "happywan",
+        "label": "HappyWan",
+        "capability": "video.generate",
+        "usageNote": "即梦 CLI · 单段 2–45 秒，最多 50 项参考素材。",
+        "prompt": {
+          "label": "视频描述",
+          "required": true,
+          "maxLength": 20000,
+          "referenceSyntax": "en-at-numbered"
+        },
+        "inputKinds": [
+          "image",
+          "video",
+          "audio"
+        ],
+        "outputKinds": [
+          "video"
+        ],
+        "maxInputs": 50,
+        "fields": {
+          "input_mode": {
+            "inputModes": {
+              "edit": {
+                "intent": "edit",
+                "images": {
+                  "min": 0,
+                  "max": 50
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "duration": -1,
+                  "ratio": "adaptive"
+                }
+              },
+              "extend": {
+                "intent": "extend",
+                "images": {
+                  "min": 0,
+                  "max": 50
+                },
+                "videos": {
+                  "min": 1,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                },
+                "parameters": {
+                  "ratio": "adaptive"
+                }
+              },
+              "reference": {
+                "intent": "reference",
+                "images": {
+                  "min": 0,
+                  "max": 50
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 10
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 10
+                }
+              },
+              "text": {
+                "intent": "text",
+                "images": {
+                  "min": 0,
+                  "max": 0
+                },
+                "videos": {
+                  "min": 0,
+                  "max": 0
+                },
+                "audios": {
+                  "min": 0,
+                  "max": 0
+                }
+              }
+            },
+            "optionLabels": {
+              "edit": "视频编辑",
+              "extend": "视频延长",
+              "reference": "全模态参考",
+              "text": "文生视频"
+            },
+            "description": "首尾帧按图片连线顺序。视频参考须完成服务器 CDN 分发；账号须开通模型，无自动重试。",
+            "type": "string",
+            "label": "输入模式",
+            "default": "text",
+            "enum": [
+              "text",
+              "reference",
+              "edit",
+              "extend"
+            ]
+          },
+          "duration": {
+            "type": "integer",
+            "label": "时长（秒，-1 自动）",
+            "control": "duration",
+            "default": 5,
+            "enum": [
+              -1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              9,
+              10,
+              11,
+              12,
+              13,
+              14,
+              15,
+              16,
+              17,
+              18,
+              19,
+              20,
+              21,
+              22,
+              23,
+              24,
+              25,
+              26,
+              27,
+              28,
+              29,
+              30,
+              31,
+              32,
+              33,
+              34,
+              35,
+              36,
+              37,
+              38,
+              39,
+              40,
+              41,
+              42,
+              43,
+              44,
+              45
+            ]
+          },
+          "ratio": {
+            "optionLabels": {
+              "adaptive": "自适应"
+            },
+            "type": "string",
+            "label": "比例",
+            "control": "ratio",
+            "default": "adaptive",
+            "enum": [
+              "adaptive",
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16"
+            ]
+          },
+          "resolution": {
+            "visibleWhen": {
+              "draft": false
+            },
+            "type": "string",
+            "label": "分辨率",
+            "default": "1080p",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ]
+          },
+          "channel": {
+            "type": "string",
+            "label": "执行渠道",
+            "default": "cli",
+            "enum": [
+              "cli"
+            ],
+            "optionLabels": {
+              "cli": "即梦 CLI"
+            }
+          }
+        }
+      }
+    ],
+    "scheduling": {
+      "independent": true,
+      "concurrency": 3,
+      "maxQueued": 20,
+      "cancelable": false
+    }
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "a7ea2c723a354c9c49c91d0e765e8d8345a80a219eba89eb46d834a753b088b7",
+      "bytes": 545
+    },
+    {
+      "path": "README.md",
+      "sha256": "cb15959c4da58c28cb97306a099ec0c0cdd0c7c01d4455754c34695da5fd7f4e",
+      "bytes": 496
+    },
+    {
+      "path": "adapter.mjs",
+      "sha256": "bc8383ac5e197d7aad7b4db5d7aab74198cd0d20672824517b893179e8da1dc9",
+      "bytes": 4455
+    },
+    {
+      "path": "fixtures/connection.json",
+      "sha256": "e2f73141bf3c9f9326edf1eb7d7e702a2c220c8cac2586a8a5d0340980c5a237",
+      "bytes": 19142
+    },
+    {
+      "path": "fixtures/connection.template.json",
+      "sha256": "e2f73141bf3c9f9326edf1eb7d7e702a2c220c8cac2586a8a5d0340980c5a237",
+      "bytes": 19142
+    },
+    {
+      "path": "fixtures/policies/generate-audio15.json",
+      "sha256": "c1191d47fd033e94d26e679fa36a4692298e46f7f7b0c010e08a8f9b32b9b6a1",
+      "bytes": 1790
+    },
+    {
+      "path": "fixtures/policies/generate.json",
+      "sha256": "7a8bf5dcf7eba30d19c5e1bed6399ea8163ab8a3ecd6eb82bfc38386713f3c93",
+      "bytes": 4591
+    },
+    {
+      "path": "fixtures/policies/quote.json",
+      "sha256": "ee8e27e6ab40e70a12f2a5426fbda6a8e64c3c41e42b3bf8ea80b569fd86af19",
+      "bytes": 5384
+    },
+    {
+      "path": "fixtures/verification.json",
+      "sha256": "a4eb84271e4a567e67ded6ff5a956743e00ce52ebf74fa3a8d63ed871328e788",
+      "bytes": 4265
+    },
+    {
+      "path": "host.mjs",
+      "sha256": "5b7ae81b310ce2f6d2ed0b78db31461f967aa5fd0815f2debe667355bf98adf9",
+      "bytes": 20428
+    },
+    {
+      "path": "package.json",
+      "sha256": "465784ae5ec876653017043cbd659442649ffcba95247cc10107ad53238fc5cb",
+      "bytes": 174
+    },
+    {
+      "path": "preflight.mjs",
+      "sha256": "2732c74f68622b08706d5454f7eb1b8b5c72d95bb670871f00c663ed0951526b",
+      "bytes": 10851
+    },
+    {
+      "path": "response.mjs",
+      "sha256": "c5fcca76fb898d678045ca57192db1c806b6c8edb78cef6a197a152755500074",
+      "bytes": 982
+    }
+  ],
+  "channelAccounts": {
+    "subscription": "即梦",
+    "slots": []
+  },
+  "gatewayMappings": {
+    "doubao-seed-audio-1-5-261128": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seed-audio-1.5-jimeng",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-0-260128": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.0",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-0-fast-260128": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.0-fast",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-0-mini-260615": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.0-mini",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-5-260628": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.5",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-5-flash-261115": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.5-flash",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-6-261215": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.6",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedance-2-6-flash": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedance-2.6-flash",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-4-0-250828": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-4.0",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-4-5-251128": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-4.5",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-5-0-260128": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-5.0-jimeng",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-5-0-flash-260915": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-5.0-flash",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-5-0-pro-260628": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-5.0-pro",
+      "receipt": "channel-v1"
+    },
+    "doubao-seedream-5-5-261028": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "seedream-5.5",
+      "receipt": "channel-v1"
+    },
+    "happywan": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "happywan",
+      "receipt": "channel-v1"
+    },
+    "kling-4.5-preview": {
+      "channelId": "jimeng/cli",
+      "converter": "v1",
+      "key": "kling-4.5-preview",
+      "receipt": "channel-v1"
+    }
+  }
+}

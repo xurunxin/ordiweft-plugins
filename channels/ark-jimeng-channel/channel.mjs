@@ -2,8 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {DatabaseSync} from 'node:sqlite';
+import {bindJournal,acceptsRequest,accountGrant,ambiguousRefusal} from '../dedicated.mjs';
+import {eligibleIntent,localQuota,rejectionEvidence,rejectionView} from '../gateway-rejection.mjs';
 import {canonical,channelVersion,compactReaderRequirement,cliOnlyVideo,klingPreviewModel,isSeedAudio,maxAudioBytes,seedAudio15Model,seedAudioModel,supportsRequirement} from './contract.mjs';
-import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots} from '../subscription-settings.mjs';
+import {SubscriptionSettings,SubscriptionBalances,activeChannelSlots,tighterCapacity} from '../subscription-settings.mjs';
 export {canonical,channelVersion} from './contract.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
@@ -39,7 +41,7 @@ function submissionFailure(error) {
 // This service is an administrator-installed execution backend. Its durable
 // intent precedes every paid call; observation never invokes submit.
 export class Channel {
-  static async open({root, drivers, cliConcurrency = 3}) {
+  static async open({root, drivers, cliConcurrency = 3, provider}) {
     if (!path.isAbsolute(root) || !Number.isSafeInteger(cliConcurrency) || cliConcurrency < 1 || cliConcurrency > 64) throw new ChannelError('invalid_configuration');
     await fs.mkdir(root,{recursive:true,mode:0o700});
     if ((await fs.lstat(root)).isSymbolicLink() || path.resolve(await fs.realpath(root)).toLowerCase() !== path.resolve(root).toLowerCase()) throw new ChannelError('unsafe_state_directory');
@@ -51,6 +53,7 @@ export class Channel {
     const mutex=new DatabaseSync(mutexPath,{timeout:0});
     try { mutex.exec('BEGIN EXCLUSIVE'); } catch { mutex.close();throw new ChannelError('state_directory_in_use'); }
     try {
+    const target=await bindJournal(root,provider,'ark',drivers);
     let lock;
     const lockPath=path.join(root,'writer.json');
     try { lock=await fs.open(lockPath,'wx',0o600); }
@@ -67,7 +70,8 @@ export class Channel {
     await lock.writeFile(JSON.stringify({version:1,pid:process.pid,released:false})); await lock.sync();
     const service = new Channel(root,drivers,cliConcurrency,lock);
     service.mutex=mutex;
-    try { service.subscriptionSettings=await SubscriptionSettings.open(root,cliConcurrency,true);service.subscriptionBalances=new SubscriptionBalances(root);await service.restore(); return service; }
+    service.provider=target;
+    try { service.subscriptionSettings=await SubscriptionSettings.open(root,cliConcurrency,!target,target);service.subscriptionBalances=new SubscriptionBalances(root);await service.restore(); return service; }
     catch(e) { await service.close(); throw e; }
     } catch(error) { try { mutex.close(); } catch {} throw error; }
   }
@@ -94,13 +98,19 @@ export class Channel {
     }finally{clearTimeout(timer);}
   }
   apiActive(){return activeChannelSlots(this.records.values(),'api',this.pending);}
+  apiCapacity(request){
+    const account={active:this.apiActive(),limit:this.subscriptionSettings.get().apiConcurrency};
+    if(request.model!==seedAudio15Model)return account;
+    const audio=[...this.records.values()].filter(task=>task.request.model===seedAudio15Model);
+    return tighterCapacity(account,{active:activeChannelSlots(audio,'api',this.pending),limit:5});
+  }
   async reserveDispatch(record,route,reason,account) {
     const change={state:'dispatching',route,selectionReason:reason,account,submission:'unknown'};
     if(route!=='api')return this.save(record,change);
     const previous=this.apiSerial;let unlock;this.apiSerial=new Promise(resolve=>{unlock=resolve;});await previous;
     try {
-      if(this.apiActive()>=this.subscriptionSettings.get().apiConcurrency)throw new ChannelError('api_capacity');
-      if(record.request.model===seedAudio15Model&&activeChannelSlots([...this.records.values()].filter(task=>task.request.model===seedAudio15Model),'api',this.pending)>=5)throw new ChannelError('api_capacity');
+      const {active,limit}=this.apiCapacity(record.request);
+      if(active>=limit)throw localQuota(new ChannelError('api_capacity'));
       return await this.save(record,change);
     } finally { unlock(); }
   }
@@ -116,7 +126,11 @@ export class Channel {
         const file=path.join(directory,names[i]);
         if((await fs.lstat(file)).isSymbolicLink()) throw new ChannelError('unsafe_journal');
         const record=JSON.parse(await fs.readFile(file,'utf8'));
-        if(record.version>=3?!supportsRequirement(record.reader):record.reader!==undefined)throw new ChannelError('incompatible_journal');
+        if(this.provider){
+          if(record.version!==4||canonical(record.reader)!==canonical(this.provider.reader))throw new ChannelError('incompatible_journal');
+          if(record.provider!==this.provider.id||record.route!==this.provider.route||!record.grant||
+             prior&&prior.grant!==record.grant)throw new ChannelError('channel_journal_mismatch');
+        }else if(record.version>=3?!supportsRequirement(record.reader):record.reader!==undefined)throw new ChannelError('incompatible_journal');
         const compact=record.version===4;
         if(i===0){
           originalRequest=record.request;
@@ -152,7 +166,7 @@ export class Channel {
     const previous=record.sequence?this.recordHashes.get(record):null;
     if(record.sequence&&!previous)throw new ChannelError('invalid_journal');
     const request=record.sequence?record.request:observationRequest(record.request);
-    const reader=compactReaderRequirement(request.model,change.route??record.route);
+    const reader=this.provider?.reader??compactReaderRequirement(request.model,change.route??record.route);
     const next={...record,...change,request,version:4,reader,sequence:(record.sequence??0)+1,previous,observedAt:new Date().toISOString()};
     const directory=path.join(this.root,hash(next.id)); await fs.mkdir(directory,{recursive:true,mode:0o700});
     if((await fs.lstat(directory)).isSymbolicLink()||path.resolve(await fs.realpath(directory)).toLowerCase()!==path.resolve(directory).toLowerCase()) throw new ChannelError('unsafe_journal');
@@ -177,6 +191,8 @@ export class Channel {
     this.mutex.close();
   }
   view(record) {
+    const rejection=rejectionView(this,record);
+    if(rejection)return rejection;
     return {id:record.id,state:record.state,route:record.route,selectionReason:record.selectionReason,submission:record.submission,
       media:record.media??[],draft:record.draft??null,metadata:record.metadata??{},errorCode:record.errorCode??null};
   }
@@ -206,17 +222,22 @@ export class Channel {
     await this.observe(id,actor);
     return this.readCompletedVideo(id,actor);
   }
-  async quote(request) {
+  async quote(request,admission) {
+    if(!acceptsRequest(this,request,false))throw new ChannelError('invalid_channel');
     if(!request||!/^([a-f0-9]{64})$/.test(request.actor??''))throw new ChannelError('invalid_request');
     let route=request.channel??'auto';
     if(!['auto','cli','api'].includes(route))throw new ChannelError('invalid_channel');
+    if(admission)admission.state='unavailable';
     const unknown=(route,reason)=>({supported:true,known:false,route,reason,observedAt:Date.now()});
     if(cliOnlyVideo(request.model)){
       if(route==='api')return unknown('api','api_model_unconfigured');
       route='cli';
     }
-    if(request.model===seedAudioModel||request.model===seedAudio15Model&&route!=='cli')return unknown('api',this.driverFor('api',request.model)?.supports(request)?
-      'audio_duration_unknown':'api_channel_unavailable');
+    if(request.model===seedAudioModel||request.model===seedAudio15Model&&route!=='cli'){
+      const supported=await this.driverFor('api',request.model)?.supports(request);
+      if(admission&&supported&&route==='api')admission.state='ready';
+      return unknown('api',supported?'audio_duration_unknown':'api_channel_unavailable');
+    }
     // Final quotation creates a remote node. A display refresh must never do so.
     if(request.sourceJob){
       const source=this.records.get(request.sourceJob);
@@ -235,23 +256,27 @@ export class Channel {
       const api=this.drivers.api;
       if(!api||!await api.supports(request)||!api.quote)return unknown('api','api_quote_unavailable');
       const q=await api.quote(request);
+      if(admission)admission.state='ready';
       if(!q?.known||q.currency!=='CNY'||!Number.isFinite(q.amount)||q.amount<0||!Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now())return unknown('api','api_quote_unavailable');
       return {supported:true,known:true,route:'api',amount:q.amount,currency:q.currency,source:q.source,observedAt:Date.now(),expiresAt:Math.min(q.expiresAt,Date.now()+60000)};
     };
     if(route==='api')return apiQuote();
     const driver=this.drivers.cli;
     if(!driver)return unknown('cli','cli_quote_unavailable');
-    if(request.model===klingPreviewModel){
+    if(request.model===klingPreviewModel&&!admission){
       try{await driver.supports(request,{explain:true});}
       catch(error){if(error instanceof ChannelError)return unknown('cli',error.code);throw error;}
     }else if(!await driver.supports(request))return unknown('cli','cli_quote_unavailable');
+    if(admission)admission.state='unknown';
     const quote=await driver.quote(request);
     if(request.model===seedAudio15Model&&quote?.arkTariffFallback===true)return unknown('cli','ark_audio_tariff');
     if(quote?.known!==true||typeof quote.affordable!=='boolean'||!Number.isFinite(quote.estimatedCredits)||quote.estimatedCredits<0||quote.expiresAt!==undefined&&(!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()))return unknown('cli','cli_quote_unavailable');
     if(route==='auto'&&!quote.affordable)return autoApiFallback?apiQuote():unknown('cli','cli_credits');
+    if(admission)admission.state=quote.affordable?'ready':'balance';
     return {supported:true,known:true,route:'cli',amount:quote.estimatedCredits,currency:'JIMENG_CREDIT',source:'credit.estimate',observedAt:Date.now(),expiresAt:Math.min(quote.expiresAt??Infinity,Date.now()+60000)};
   }
   async submit(request, acknowledge) {
+    if(!acceptsRequest(this,request))throw new ChannelError('invalid_channel');
     if(this.closing) throw new ChannelError('channel_closing');
     if(!request || !/^[A-Za-z0-9_-]{1,128}$/.test(request.jobId??'') || !/^[a-f0-9]{64}$/.test(request.actor??'')) throw new ChannelError('invalid_request');
     const encoded=canonical(request);
@@ -266,7 +291,9 @@ export class Channel {
         return receipt;
       }
       request=JSON.parse(encoded);
-      const accepted=this.save({id,digest,request,implementationVersion:channelVersion},{state:'prepared',submission:'not_submitted',route:null});
+      const accepted=this.save({id,digest,request,implementationVersion:this.provider?.advertisement.implementationVersion??channelVersion,
+        ...(this.provider?{provider:this.provider.id,grant:accountGrant(this,request),reselectionEligible:eligibleIntent(request)}:{})},
+        {state:'prepared',submission:'not_submitted',route:this.provider?.route??null});
       const prepared=this.prepare(request,accepted).finally(()=>this.admitting.delete(id));
       admission={digest,accepted,prepared};
       this.admitting.set(id,admission);
@@ -321,13 +348,19 @@ export class Channel {
         if(!this.drivers.cli)throw new ChannelError('cli_not_configured');
         if(!await this.drivers.cli.supports(request,{explain:true}))throw new ChannelError('cli_requested_mode_unsupported');
         await this.waitForCLIObservation();
-        if(this.subscriptionActive()>=this.limit) throw new ChannelError('cli_capacity');
+        if(this.subscriptionActive()>=this.limit) throw localQuota(new ChannelError('cli_capacity'));
         const quote=await this.drivers.cli.quote(request);
         record=await this.save(record,{quote});
         if(quote?.finalNode)record=await this.save(record,{route:'cli',account:this.drivers.cli.identity,finalNode:quote.finalNode});
-        if(request.model!==seedAudio15Model||quote?.arkTariffFallback!==true){
+        if(this.provider||request.model!==seedAudio15Model||quote?.arkTariffFallback!==true){
           if(quote?.known!==true || typeof quote.affordable!=='boolean')throw new ChannelError('cli_quote_unknown');
-          if(!quote.affordable)throw new ChannelError('cli_credits');
+          if(!quote.affordable){
+            const refusal=new ChannelError('cli_credits');
+            const confirmed=Number.isFinite(quote.availableCredits)&&quote.availableCredits>=0&&
+              Number.isFinite(quote.estimatedCredits)&&quote.estimatedCredits>quote.availableCredits&&
+              (quote.expiresAt===undefined||quote.expiresAt>Date.now());
+            throw confirmed?localQuota(refusal):refusal;
+          }
         }
         request={...request,cliQuote:quote};
         if(quote.finalNode) {
@@ -345,6 +378,7 @@ export class Channel {
         if(this.reviews.driver?.generationIdentity&&this.reviews.driver.generationIdentity!==driver.identity)throw new ChannelError('review_account_changed');
         request=await this.reviews.acquire(request);
       }
+      if(this.provider&&(driver!==this.driverFor(route,request.model)||record.grant!==accountGrant(this,request)))throw new ChannelError('channel_connection_changed');
       record=await this.reserveDispatch(record,route,reason,driver.identity);
       // The immutable dispatch intent is already durable. Even if the process
       // dies before submit starts, restarting may only observe this original.
@@ -352,17 +386,28 @@ export class Channel {
       this.pending.set(record.id,dispatch);
       return this.view(record);
     } catch(error) {
-      if(record?.state==='prepared') {record=await this.save(record,{state:'rejected',errorCode:error.code??'preflight_unavailable',submission:'not_submitted'});await this.reviews?.release(record.id);}
+      if(record?.state==='prepared') {
+        record=await this.save(record,{state:'rejected',errorCode:error.code??'preflight_unavailable',
+          submission:'not_submitted',...rejectionEvidence(this,record,error)});
+        await this.reviews?.release(record.id);
+      }
       if(record) return this.view(record);
       throw error;
     } finally { unlock?.(); }
   }
   async dispatch(record,request) {
     try {
+      if(this.provider&&record.grant!==accountGrant(this,request)){
+        await this.save(record,{state:'rejected',submission:'not_submitted',errorCode:'channel_connection_changed'});return;
+      }
       const result=await this.driverFor(record.route,record.request.model).submit(request);
       if(!result?.receipt) { await this.save(record,{state:'unknown',errorCode:'submission_unconfirmed',submission:'unknown'}); return; }
       if(['not_submitted','unknown'].includes(result.submission)){
-        await this.save(record,{receipt:result.receipt,submission:result.submission,state:result.submission==='not_submitted'?'rejected':'unknown',errorCode:result.errorCode});return;
+        if(this.provider&&result.submission==='not_submitted'&&ambiguousRefusal(result.receipt,result.observation)){
+          await this.save(record,{receipt:result.receipt,submission:'unknown',state:'unknown',errorCode:'submission_unconfirmed'});return;
+        }
+        await this.save(record,{receipt:result.receipt,submission:result.submission,state:result.submission==='not_submitted'?'rejected':'unknown',
+          errorCode:result.errorCode,...rejectionEvidence(this,record,result)});return;
       }
       // A synchronous refusal has no task to poll. Persist the accepted
       // receipt and its terminal observation in one journal entry.
@@ -388,6 +433,7 @@ export class Channel {
     if(!observation || !['running','done','failed','unknown','rejected'].includes(observation.state)) throw new ChannelError('observation_invalid');
     if(record.state==='done'&&(observation.state!=='done'||canonical(record.draft)!==canonical(observation.draft)))throw new ChannelError('original_draft_changed');
     if(observation.state==='rejected'){
+      if(this.provider&&ambiguousRefusal(record.receipt,observation))throw new ChannelError('submission_unconfirmed');
       if(record.route!=='cli'||observation.submission!=='not_submitted')throw new ChannelError('observation_invalid');
     }else if(observation.submission!==undefined)throw new ChannelError('observation_invalid');
     if(observation.state==='done'){

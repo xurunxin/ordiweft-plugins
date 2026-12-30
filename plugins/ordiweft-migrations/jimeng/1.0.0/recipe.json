@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/jimeng",
+  "releaseVersion": "1.0.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "14c7da995567f9314387ce0f037c68acb82b9d08",
+    "path": "plugins/ordiweft-migrations/volcengine/2.2.11/source"
+  },
+  "runtimeImage": "sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
+  "conversion": {
+    "generatorSHA256": "242c8b3efc6a46de0f8f901ae108afdcbd4e0cf7dea64e938abe1e0f08bbc4c2",
+    "declarationsSHA256": "eee4b0252ce22b61d9b504a619345f501b5fe67b48e87e4aee639ccd32efb92c"
+  }
+}

@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {ChannelError,canonical} from './channel.mjs';
+import {checkedRefusal,localQuota,unambiguousDocument} from '../gateway-rejection.mjs';
 import {quoteArkBody} from './ark-pricing.mjs';
 import {verifyCLIInstallation} from './cli-installation.mjs';
 import {runCLICommand} from './cli-command.mjs';
@@ -188,7 +189,8 @@ async function jsonResponse(response){
  let data;try{data=JSON.parse(text)}catch{throw new ChannelError('provider_response_unknown')}
  if(!response.ok){
   const error=new ChannelError(portraitFailure(data?.error)?'portrait_input_restricted':'provider_http_'+response.status);
-  error.plainFailure=plainArkFailure(data,response.headers.get('x-request-id'));
+  error.plainFailure=plainArkFailure(data,response.headers.get('x-request-id'))&&unambiguousDocument(text,data,response.headers);
+  error.providerType=data?.error?.type;
   error.diagnostic={httpStatus:response.status};
   if(response.status===400&&audioDurationRejection(data?.error))error.diagnostic.reason='audio_duration';
   for(const [key,value] of [['providerCode',data?.error?.code],['requestId',response.headers.get('x-request-id')]])if(typeof value==='string'&&/^[A-Za-z0-9_.:-]{1,128}$/.test(value))error.diagnostic[key]=value;
@@ -262,7 +264,11 @@ export function arkDriver(key,models,{fetcher}={}){
      ? 'ark_audio_duration_invalid'
      : Object.hasOwn(arkRejectionCodes,providerCode)?arkRejectionCodes[providerCode]:undefined;
     if(!errorCode||!error.plainFailure||httpStatus<400||httpStatus>=500||httpStatus===408||errorCode==='ark_input_privacy_rejected'&&httpStatus!==400)throw error;
-    return {receipt:{httpStatus,providerCode,requestId},submission:'not_submitted',errorCode};
+    const overdue=providerCode==='AccountOverdueError';
+    if(overdue&&(![400,402,403].includes(httpStatus)||error.providerType&&error.providerType!==providerCode))throw error;
+    const result={receipt:{httpStatus,providerCode,requestId},submission:'not_submitted',errorCode};
+    return overdue
+      ?checkedRefusal('volcengine-ark',result):result;
    }
    if(audio15)return seedAudio15Result(out,r);
    if(video(r)){if(!/^[A-Za-z0-9_-]{1,128}$/.test(out.id??''))throw new ChannelError('task_id_unconfirmed');return {receipt:{id:out.id,createdAt:Date.now()}};}
@@ -297,9 +303,14 @@ export function parseCLIResponse(out){
  catch{throw new ChannelError(out.timedOut?'cli_command_timeout':'cli_response_unknown');}
 }
 
-export function openCLI({executable,digest,runtimeDigests={},teamId='0',stateRoot}){
+export function openCLI({executable,digest,runtimeDigests={},teamId='0',stateRoot,isolatedProfile}){
  if(!path.isAbsolute(executable)||!/^[a-f0-9]{64}$/.test(digest)||!/^[0-9]+$/.test(teamId))throw new ChannelError('invalid_cli_binding');
  const env={};for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE','HOME','APPDATA','LOCALAPPDATA'])if(process.env[key])env[key]=process.env[key];env.METRICS_LOG_LEVEL='none';
+ if(isolatedProfile){
+  const {home,roaming,local,tmp}=isolatedProfile;
+  Object.assign(env,{HOME:home,USERPROFILE:home,APPDATA:roaming,LOCALAPPDATA:local,TEMP:tmp,TMP:tmp,TMPDIR:tmp,
+   XDG_CONFIG_HOME:roaming,XDG_DATA_HOME:local});
+ }
  async function command(args,options={}){
   const {timeoutMS,withTeam=true,signal}=options;
   await verifyCLIInstallation(executable,digest,runtimeDigests);
@@ -527,7 +538,7 @@ export function cliProtocol({normalizeVideo=normalizeHappyWan,command,verifyAcco
     if(data.priceStatus!=='unknown'||data.estimatedCredits!==null||
        data.reason!=='audio output duration and final billing quantity are unknown')return {known:false};
     const availableCredits=await readBalance();
-    if(availableCredits===0)throw new ChannelError('cli_credits');
+    if(availableCredits===0)throw localQuota(new ChannelError('cli_credits'));
     if(availableCredits===null||Date.now()>=expiresAt)return {known:false};
     return {known:false,arkTariffFallback:true,availableCredits,binding,expiresAt};
    }

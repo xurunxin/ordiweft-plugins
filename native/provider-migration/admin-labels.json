@@ -103,6 +103,16 @@
       "provider": "volcengine",
       "channel": "video.generate",
       "readonly": "image.generate"
+    },
+    {
+      "provider": "jimeng",
+      "channel": "video.generate",
+      "readonly": "image.generate"
+    },
+    {
+      "provider": "volcengine-ark",
+      "channel": "video.generate",
+      "readonly": "image.generate"
     }
   ],
   "workflowImport": {

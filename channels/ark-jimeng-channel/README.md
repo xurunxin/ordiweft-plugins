@@ -1,5 +1,15 @@
 # 独立方舟 / 即梦渠道服务
 
+## 0.5.28 统一网关预检
+
+协商 `channel.gateway-admission@1` 后，沿用带 Bearer、协议、profile 和任务头的 `POST /v1/quotes`，另加 `X-Ordiweft-Gateway-Admission: 1`。请求须指定 `channel: "cli"` 或 `"api"`。也可传 `auto` 并用现有订阅连接头或 API 连接头锁定一个账号。授权冲突返回 409，未锁定、带原草稿或将预检头用于提交均拒绝。旧版报价无需修改。
+
+响应保留报价字段并增加 `gatewayAdmission`。其中 `state` 取 `ready`（通过当前检查）、`capacity`（满载）、`balance`（已确认积分不足）、`unavailable`（未配置或不支持）或 `unknown`（本次无法确认）。`active` 和 `limit` 在可确认时提供，按账号和模型中剩余名额更少的一项计算。满载或积分不足时仍返回有效估价。只有 `known: true` 才有可用价格，未知金额不可当作零。API 预检不证明上游账户有余额。
+
+预检只读，不创建意图、草稿节点、占位或生成任务。提交时去掉预检头并继续固定同一账号和渠道，渠道会重新核对配额，显式即梦渠道不会转交方舟。已提交或结果未确认的请求只查询原任务。
+
+## 渠道兼容性
+
 方舟插件 2.2.11 搭配即梦渠道 0.5.27。官方 jimeng-novel 1.0.22 的生产目录已包含 Seedance_2.6 和 Seedance_2.6_flash，使用即梦 CLI，支持 4–30 秒、720p 和 1080p，标准版另支持 4K。Flash 使用内部目录 ID doubao-seedance-2-6-flash，不推断未公布的 API 版本。仅提供 CLI 已支持的参考、编辑、续写和文本路径。生成前核对账号实时报价。
 
 [火山方舟参考价](https://ark.volcengine.com/region:cn-beijing/docs/model-pricing.md)按每百万输出 token 计，以下各组依次为无视频输入和有视频输入的人民币价格。标准版 720p 为 70/42，1080p 为 77/46，4K 为 31/19。Flash 720p 为 28/17，1080p 为 25/15。即梦积分与人民币参考价分开记录。

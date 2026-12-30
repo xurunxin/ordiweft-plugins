@@ -59,7 +59,11 @@ test('channel servers force the granted subscription route and reject a switched
    const capability=await fetch(app.url+'/v1/capabilities',{headers:auth}).then(r=>r.json());
    assert(capability.capabilities.some(c=>c.id==='channel.subscription-grants'&&c.version===1));
    const headers={...auth,'X-Ordiweft-Channel-Protocol':'1','X-Ordiweft-Channel-Profile':capability.profile,'X-Ordiweft-Subscription-Connection':id,'X-Ordiweft-Job':'original'};
-   const post=(path,selected='auto')=>fetch(app.url+path,{method:'POST',headers,body:JSON.stringify({jobId:'original',channel:selected})});
+   const post=(path,selected='auto',extra={})=>fetch(app.url+path,{method:'POST',headers,body:JSON.stringify({jobId:'original',channel:selected,...extra})});
+   channel.records=new Map([['foreign',{route:'api'}],['own',{route}]]);
+   assert.equal((await post('/v1/tasks','auto',{sourceJob:'foreign'})).status,409);
+   assert.equal((await post('/v1/tasks','auto',{sourceJob:'missing'})).status,409);
+   if(route==='subscription')assert.equal((await post('/v1/tasks','auto',{sourceJob:'own',model:'MiniMax-H3-Regeneration'})).status,409);
    assert.deepEqual(await post('/v1/quotes').then(r=>r.json()),{route});
    assert.equal((await post('/v1/tasks','api')).status,409);
    if(route==='cli')assert.equal((await post('/v1/image-review')).status,409);

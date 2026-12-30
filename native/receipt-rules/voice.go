@@ -15,6 +15,7 @@ type VoiceProfile struct {
 	SnapshotDate                      string
 	CatalogSecret                     string
 	ModelAliasSuffix                  string
+	PublicCatalogProvider             string
 	PersistentReference               bool
 }
 
@@ -22,6 +23,8 @@ func Voice(provider string) VoiceProfile {
 	switch provider {
 	case "dashscope":
 		return VoiceProfile{SnapshotDate: "2026-10-17", PersistentReference: true}
+	case "minimax-design", "minimax-api":
+		return VoiceProfile{SnapshotDate: "2026-10-17", PublicCatalogProvider: "minimax"}
 	case "minimax":
 		return VoiceProfile{SnapshotDate: "2026-10-17", CatalogSecret: "API_KEY", ModelAliasSuffix: "-auto"}
 	case profiles.LegacySpeechProvider:

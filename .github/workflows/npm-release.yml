@@ -6,6 +6,16 @@ on:
       - .github/workflows/npm-release.yml
       - repository/npm-auto-release-requests.json
       - scripts/npm-auto-release*
+      - repository.json
+      - scripts/registry.mjs
+      - scripts/split-channels.mjs
+      - plugins/ordiweft-examples/gpt-image/**
+      - plugins/ordiweft-migrations/jimeng/**
+      - plugins/ordiweft-migrations/volcengine-ark/**
+      - plugins/ordiweft-migrations/minimax-design/**
+      - plugins/ordiweft-migrations/minimax-api/**
+      - repository/npm-candidates.json
+      - scripts/npm-gateway-review*
       - scripts/npm-catalog-pr.sh
   push:
     branches: [main]
@@ -34,12 +44,26 @@ on:
           - ordiweft-migrations/mediatrack
           - ordiweft-migrations/volcengine
           - ordiweft-migrations/minimax
+          - ordiweft-examples/gpt-image
+          - ordiweft-migrations/jimeng
+          - ordiweft-migrations/minimax-api
+          - ordiweft-migrations/minimax-design
+          - ordiweft-migrations/volcengine-ark
+      reviewed_sha256:
+        description: Required for gateway packages, SHA-256 of the reviewed ZIP
+        type: string
+        required: false
       version:
         description: Reviewed release version
         type: string
         required: false
       verify_oidc:
         description: Verify npm OIDC authentication without staging
+        type: boolean
+        default: false
+
+      stage_gateway:
+        description: Explicitly stage one approved gateway package (incompatible with verify_oidc)
         type: boolean
         default: false
 
@@ -71,7 +95,7 @@ jobs:
       - name: Check publish selection and negative controls without OIDC
         run: |
           node scripts/registry.mjs check
-          node --test scripts/npm-auto-release.test.mjs
+          node --test scripts/npm-auto-release.test.mjs scripts/npm-gateway-review.test.mjs
           node scripts/npm-auto-release.mjs check
           bash -n scripts/npm-catalog-pr.sh
 
@@ -98,10 +122,19 @@ jobs:
         env:
           PACKAGE_ID: ${{ inputs.package_id }}
           VERSION: ${{ inputs.version }}
+          GATEWAY_DISPATCH: 'true'
+          VERIFY_OIDC: ${{ inputs.verify_oidc }}
+          STAGE_GATEWAY: ${{ inputs.stage_gateway }}
+          REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
         run: |
           set -euo pipefail
           [[ "$PACKAGE_ID" =~ ^[a-z0-9-]+/[a-z0-9-]+$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           node scripts/registry.mjs check
+          case "$PACKAGE_ID" in
+            ordiweft-examples/gpt-image|ordiweft-migrations/jimeng|ordiweft-migrations/minimax-api|ordiweft-migrations/minimax-design|ordiweft-migrations/volcengine-ark)
+              node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" ;;
+            *) [[ "$STAGE_GATEWAY" == 'false' ]] ;;
+          esac
           go run scripts/npm-pack.go "plugins/$PACKAGE_ID/$VERSION/source" "$RUNNER_TEMP/plugin.zip"
           node scripts/npm-release.mjs "$PACKAGE_ID" "$VERSION" "$RUNNER_TEMP/plugin.zip" "$RUNNER_TEMP/npm-plugin"
       - name: Verify npm OIDC authentication
@@ -121,7 +154,7 @@ jobs:
           npm stage publish --ignore-scripts --access public --loglevel verbose
 
   publish:
-    if: github.repository == 'xurunxin/ordiweft-plugins' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || inputs.reconcile_automatic)
+    if: github.repository == 'xurunxin/ordiweft-plugins' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || (inputs.reconcile_automatic && !inputs.stage_gateway && !inputs.verify_oidc))
     runs-on: ubuntu-latest
     environment: npm-release
     permissions:

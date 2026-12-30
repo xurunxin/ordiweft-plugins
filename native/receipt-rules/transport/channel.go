@@ -6,6 +6,8 @@ import "encoding/json"
 // installed package cannot claim the original completion or review ledger.
 const (
 	VideoCompletionProvider = "volcengine"
+	JimengProvider          = "jimeng"
+	ArkProvider             = "volcengine-ark"
 	ReviewProvider          = "volcengine"
 	ReviewPurpose           = "ark-api"
 	SubmissionPath          = "/v1/tasks"
@@ -28,8 +30,15 @@ func RequiresPortraitReview(body []byte, jobID string) bool {
 		(response.ErrorCode == "portrait_input_restricted" || response.ErrorCode == "portrait_review_required")
 }
 
+func ArkReview(provider string) bool { return provider == ReviewProvider || provider == ArkProvider }
+func SupportsVideoCompletion(provider string) bool {
+	return ArkReview(provider) || provider == JimengProvider
+}
+func ValidCompletionRoute(provider, route string) bool {
+	return SupportsVideoCompletion(provider) && CompletionRoute(route) && (DedicatedRoute(provider) == "" || DedicatedRoute(provider) == route)
+}
 func VideoReferenceURL(provider, kind string) bool {
-	return provider == "volcengine" && kind == "video"
+	return SupportsVideoCompletion(provider) && kind == "video"
 }
 
 type ResultLimits struct {
@@ -39,9 +48,9 @@ type ResultLimits struct {
 
 func AdditionalLimits(provider string, parameters map[string]any) ResultLimits {
 	var limits ResultLimits
-	if provider == "volcengine" {
+	if SupportsVideoCompletion(provider) {
 		limits.Frames = 3600
-		if parameters["layer_decomposition"] == true {
+		if ArkReview(provider) && parameters["layer_decomposition"] == true {
 			limits.Outputs = 100
 		}
 	}

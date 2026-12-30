@@ -13,6 +13,7 @@ import (
 )
 
 type Request struct {
+	walletScope                 string
 	PromptBlocks                json.RawMessage `json:"-"` // Editor snapshot retained with the local receipt.
 	CameraControl               *CameraControl
 	Model, Mode, Kind, Prompt   string
