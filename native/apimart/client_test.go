@@ -4,6 +4,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -72,6 +73,64 @@ func TestNanoBanana3SubmitsTransparent8KAndReturnsLayeredResults(t *testing.T) {
 	want := []aigc.Media{{Kind: "image", URL: "https://example.com/foreground.png"}, {Kind: "image", URL: "https://example.com/background.png"}}
 	if err != nil || submissions.Load() != 1 || !reflect.DeepEqual(result.Media, want) || !strings.Contains(string(result.Metadata), `"usd":0.6912`) {
 		t.Fatalf("unexpected result: %+v, error=%v, posts=%d", result, err, submissions.Load())
+	}
+}
+
+func TestLargeInlineImageSubmission(t *testing.T) {
+	for _, abort := range []bool{false, true} {
+		t.Run(fmt.Sprintf("cancel=%t", abort), func(t *testing.T) {
+			p, err := loadPlugin()
+			if err != nil {
+				t.Fatal(err)
+			}
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			var posts, queries atomic.Int32
+			var saved atomic.Bool
+			const short = 250 * time.Millisecond
+			upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.Method + " " + r.URL.Path {
+				case "POST /v1/images/generations":
+					posts.Add(1)
+					if n, err := io.Copy(io.Discard, r.Body); err != nil || n < 1<<20 {
+						t.Errorf("inline submission: %d bytes, %v", n, err)
+					}
+					if abort {
+						cancel()
+						return
+					}
+					time.Sleep(2 * short)
+					fmt.Fprint(w, `{"code":200,"data":[{"task_id":"task_slow"}]}`)
+				case "GET /v1/tasks/task_slow":
+					queries.Add(1)
+					if !saved.Load() {
+						t.Error("queried before saving task ID")
+					}
+					fmt.Fprint(w, `{"code":200,"data":{"id":"task_slow","status":"completed","result":{"images":[{"url":["https://example.com/out.png"]}]}}}`)
+				default:
+					t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer upstream.Close()
+			p.base, p.client.Timeout = upstream.URL, short
+			data := make([]byte, 1<<20)
+			copy(data, "\x89PNG\r\n\x1a\n")
+			req := generation(t, "gemini-nano-banana-3", "image.generate", "fixture", nil, []aigc.Input{{Kind: "image", Data: data}})
+			result, err := p.Execute(ctx, req, func(r aigc.Result) {
+				saved.Store(strings.Contains(string(r.Metadata), `"taskIds":["task_slow"]`))
+			})
+			if posts.Load() != 1 || p.client.Timeout != short {
+				t.Fatalf("posts=%d, shared timeout=%v", posts.Load(), p.client.Timeout)
+			}
+			if abort {
+				if !errors.Is(err, context.Canceled) || saved.Load() || queries.Load() != 0 {
+					t.Fatalf("canceled submission: err=%v, saved=%t, queries=%d", err, saved.Load(), queries.Load())
+				}
+			} else if err != nil || queries.Load() != 1 || len(result.Media) != 1 {
+				t.Fatalf("slow submission: err=%v, queries=%d, outputs=%d", err, queries.Load(), len(result.Media))
+			}
+		})
 	}
 }
 
