@@ -20,7 +20,7 @@ import (
 
 const (
 	provider = "apimart"
-	version  = "1.5.1"
+	version  = "1.5.2"
 	secret   = "API_KEY"
 	api      = "https://api.apimart.ai"
 )

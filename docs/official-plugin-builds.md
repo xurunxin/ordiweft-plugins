@@ -128,6 +128,8 @@ Fish Audio `1.1.0` 的[固定配方](../plugins/ordiweft-migrations/fish-audio/1
 
 Higgsfield 以 `@daoxialiuren/ordiweft-higgsfield` 分发 Linux amd64 和 Windows amd64 预构建适配器。插件中心校验发行摘要并选取当前平台程序。部署侧只需在激活后配置渠道凭据。构建、权限边界和模型验收见 [Higgsfield 维护说明](../native/higgsfield/README.md)。
 
+APIMart 1.5.2 为图片生成提交按请求体大小预留上传时间，单次最多 5 分钟。验证时使用合成服务检查慢提交只发一次、收到原任务号后先保存再查询、取消后不重发。旧任务没有任务号时，升级不会补发请求。详见 [APIMart 维护说明](../native/apimart/README.md)。
+
 APIMart 1.5.0 的音乐分轨需要配套宿主校验发行摘要、解压音频和处理 M4A。升级时保留历史发行包以便使用原任务号查询。
 
 APIMart 使用 `@daoxialiuren/ordiweft-apimart` 分发 Linux amd64 与 Windows amd64 适配器。其发行清单固定两个程序和完整模型声明。宿主把上传回执保存在独立于发行目录的渠道状态目录。宿主按 `generationMode.family` 把同一模型的不同生成方式作为一个受管模型：管理页统一开关和显示名称，Agent 模型偏好、能力发现与 MCP 目录列表只列一次；各生成方式仍以独立模型 ID 提交、计价和恢复原任务。
