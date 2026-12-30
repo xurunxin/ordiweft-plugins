@@ -85,19 +85,22 @@ func (p *plugin) doRequest(ctx context.Context, method, path, key, contentType s
 			}
 		}
 	}
-	client := p.client
-	// Client.Timeout includes writing the base64 references. Budget four
-	// extra seconds per full MiB for this POST only, never a second POST.
-	if method == http.MethodPost && path == "/v1/images/generations" && len(body) >= 1<<20 {
-		submit := *client
-		submit.Timeout = min(5*time.Minute, client.Timeout+time.Duration(len(body)>>20)*4*time.Second)
-		client = &submit
-	}
-	resp, err := client.Do(req)
+	resp, err := p.requestClient(method, path, len(body)).Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("APIMart %s request failed: %w", method, err)
 	}
 	return resp, nil
+}
+
+func (p *plugin) requestClient(method, path string, size int) *http.Client {
+	// Client.Timeout includes writing the base64 references. Budget four
+	// extra seconds per full MiB for this POST only, never a second POST.
+	if method != http.MethodPost || path != "/v1/images/generations" || size < 1<<20 {
+		return p.client
+	}
+	submit := *p.client
+	submit.Timeout = min(5*time.Minute, submit.Timeout+time.Duration(size>>20)*4*time.Second)
+	return &submit
 }
 
 func referenceValue(ref reference, url string, ordinal int) (any, string) {

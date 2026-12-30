@@ -76,6 +76,32 @@ func TestNanoBanana3SubmitsTransparent8KAndReturnsLayeredResults(t *testing.T) {
 	}
 }
 
+func TestImageUploadTimeoutScope(t *testing.T) {
+	p, err := loadPlugin()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const images = "/v1/images/generations"
+	for _, tc := range []struct {
+		method, path string
+		bytes        int
+		seconds      int
+	}{
+		{"POST", images, (1 << 20) - 1, 90},
+		{"POST", images, 1 << 20, 94},
+		{"POST", images, 32 << 20, 218},
+		{"POST", images, 300 << 20, 300},
+		{"GET", "/v1/tasks/task_original", 0, 90},
+		{"GET", images, 32 << 20, 90},
+		{"POST", "/v1/videos/generations", 32 << 20, 90},
+	} {
+		client := p.requestClient(tc.method, tc.path, tc.bytes)
+		if client.Timeout != time.Duration(tc.seconds)*time.Second || p.client.Timeout != 90*time.Second {
+			t.Errorf("%s %s (%d bytes): timeout=%v, shared=%v", tc.method, tc.path, tc.bytes, client.Timeout, p.client.Timeout)
+		}
+	}
+}
+
 func TestLargeInlineImageSubmission(t *testing.T) {
 	for _, abort := range []bool{false, true} {
 		t.Run(fmt.Sprintf("cancel=%t", abort), func(t *testing.T) {
