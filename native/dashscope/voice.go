@@ -87,13 +87,17 @@ func addVoiceModels(m *aigc.Manifest) {
 }
 func text(v any) string { s, _ := v.(string); return s }
 func validateVoice(g aigc.Generation, params map[string]any, r aigc.Request) error {
+	return checkVoice(g, params, r, voices.List)
+}
+
+func checkVoice(g aigc.Generation, params map[string]any, r aigc.Request, list func(string, string) []voices.Option) error {
 	if g.Model == "qwen3-tts-flash" {
 		id := text(params["voice"])
 		if r.Voice != nil {
 			id = r.Voice.ID
 		}
 		found := false
-		for _, v := range voices.List("dashscope", g.Model) {
+		for _, v := range list("dashscope", g.Model) {
 			found = found || v.ID == id
 		}
 		if !found {
@@ -104,7 +108,7 @@ func validateVoice(g aigc.Generation, params map[string]any, r aigc.Request) err
 		validID := r.Voice == nil || voiceID.MatchString(r.Voice.ID)
 		if r.Voice != nil && r.Voice.Kind == "official" {
 			validID = false
-			for _, v := range voices.List("dashscope", g.Model) {
+			for _, v := range list("dashscope", g.Model) {
 				validID = validID || v.ID == r.Voice.ID
 			}
 		}

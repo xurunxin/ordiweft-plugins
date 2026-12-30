@@ -133,6 +133,9 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 			}
 		}
 	}
+	if p.managed != nil {
+		return checkVoice(g, params, r, p.managed.official)
+	}
 	if err := validateVoice(g, params, r); err != nil {
 		return err
 	}

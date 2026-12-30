@@ -389,3 +389,9 @@ node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$ROUTE
 ### APIMart 原任务查单诊断
 
 宿主使用原发行版的只读 status 接口。单次查单超时保留上下文错误类型，供宿主区分读取超时、任务明确失败和整体等待到期。查单错误不含命令输出或凭据，不改变已发布的插件包。
+
+### 百炼 1.4.1 官方音色
+
+受限进程没有宿主的内容目录。宿主用已安装的官方音色目录核对任务的音色、来源和兼容型号，只向适配器交付本次任务的音色。适配器拒绝来自其他供应商或不匹配的音色，托管端继续逐项核对请求体和原始回执。先更新配对的宿主，再切换 1.4.1。仅替换插件无法修复旧宿主未传递官方音色的问题。已处于未确认状态的历史任务禁止自动重新提交。
+
+在离线依赖环境执行 `go test -C native/dashscope -mod=readonly -count=1 ./...`，再用 `scripts/build-bailian-executor.ps1` 生成新目录。以压缩包运行宿主的 `TestBailianExecutableSignedCatalogQueueAndRollback`，用隔离目录提供含 Cherry 的测试音色基线，核验官方音色、克隆、原任务查询及回滚。

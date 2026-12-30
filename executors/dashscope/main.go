@@ -108,7 +108,7 @@ func run(ctx context.Context) error {
 		return err
 	}
 	p, err := dashscope.NewManagedRuntime(env.Region, dashscope.ManagedRuntime{
-		Transport: b, UploadAudio: b.upload, LookupClone: b.lookup, RememberClone: b.remember,
+		OfficialVoice: env.Voice, Transport: b, UploadAudio: b.upload, LookupClone: b.lookup, RememberClone: b.remember,
 	})
 	if err != nil {
 		return err
