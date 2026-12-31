@@ -138,6 +138,15 @@
       "bytes": 6502401
     },
     {
+      "packageId": "ordiweft-migrations/breeze-tts-api",
+      "version": "1.1.1",
+      "npmPackage": "@daoxialiuren/ordiweft-breeze-tts-api",
+      "releaseDigest": "186dbd3dc499709cfe54149d7fa2c311460aa2d9965b11941d916a2c99a32aea",
+      "target": "packages/ordiweft-migrations/breeze-tts-api/1.1.1/186dbd3dc499709cfe54149d7fa2c311460aa2d9965b11941d916a2c99a32aea.zip",
+      "sha256": "d7525e2eca1c69eb90ffdcbbcc4b192850f6a3a178df8cc731b283d1d1d8716d",
+      "bytes": 6502006
+    },
+    {
       "packageId": "ordiweft-migrations/breeze-tts-local",
       "version": "1.0.0",
       "npmPackage": "@daoxialiuren/ordiweft-breeze-tts-local",
