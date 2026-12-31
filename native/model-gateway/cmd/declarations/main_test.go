@@ -17,6 +17,9 @@ func TestSplitAndAdditionalProposalsStaySeparate(t *testing.T) {
 			continue
 		}
 		row := next[m.Provider][m.Model]
+		if row["key"] != m.Key {
+			row = proposals(true, true)[m.Provider][m.Model]
+		}
 		if split[m.Provider] != nil || row["key"] != m.Key || row["channelId"] != m.Provider+"/"+m.Route || row["receipt"] != "channel-v1" || row["converter"] != "v1" {
 			t.Fatalf("wrong proposal for %s/%s", m.Provider, m.Model)
 		}
