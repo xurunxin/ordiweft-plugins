@@ -8,7 +8,7 @@ func TestManagedReceiptBoundaries(t *testing.T) {
 		confirmed, known bool
 	}{
 		{"dashscope", "submit", true, true}, {"dashscope", "create-voice", true, true},
-		{"dashscope", "upload", false, true}, {"dashscope", "unknown", false, false}, {"another", "submit", false, false},
+		{"dashscope", "retire-voice", false, true}, {"dashscope", "upload", false, true}, {"dashscope", "unknown", false, false}, {"another", "submit", false, false},
 	} {
 		if confirmed, known := ManagedEffect(item.provider, item.slot); confirmed != item.confirmed || known != item.known {
 			t.Fatalf("unexpected receipt state %s/%s", item.provider, item.slot)

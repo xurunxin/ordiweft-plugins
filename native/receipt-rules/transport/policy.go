@@ -137,3 +137,9 @@ func PaidLimit(provider, model, endpoint, currency, source string) (int64, bool)
 	}
 	return 0, false
 }
+
+// PCMVoiceSample is limited to the two linked Breeze speech adapters. Their
+// original input contract accepts only PCM WAV, including for design previews.
+func PCMVoiceSample(provider, model, role string) bool {
+	return role == "speaker" && (provider == "breeze-tts-api" && model == "breeze-tts-2" || provider == "breeze-tts-local" && model == "breeze-tts-2-local")
+}

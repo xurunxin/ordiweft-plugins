@@ -78,10 +78,10 @@ func TestQwen4TranscriptionReceipt(t *testing.T) {
 	if _, err := s.Complete(t.Context(), completion); err == nil {
 		t.Fatal("completion without original receipt")
 	}
-	s.recordResponse(200, []byte(asrFixture))
+	s.recordResponse("submit", 200, []byte(asrFixture))
 	check(s.Complete(t.Context(), completion))
 	for _, bad := range []string{`{}`, `{"text":"no timestamps"}`, strings.ReplaceAll(asrFixture, "950", "1001"), strings.Replace(asrFixture, "490", "null", 1)} {
-		s.recordResponse(200, []byte(bad))
+		s.recordResponse("submit", 200, []byte(bad))
 		if _, err := s.Complete(t.Context(), completion); err == nil {
 			t.Fatal("accepted malformed receipt")
 		}

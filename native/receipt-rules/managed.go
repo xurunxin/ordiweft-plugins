@@ -30,7 +30,7 @@ func ManagedEffect(provider, slot string) (confirmed, known bool) {
 		switch slot {
 		case "submit", "create-voice":
 			return true, true
-		case "upload":
+		case "upload", "retire-voice":
 			return false, true
 		}
 	}

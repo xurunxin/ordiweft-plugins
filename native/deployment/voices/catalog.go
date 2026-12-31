@@ -13,6 +13,8 @@ const CatalogKey = adapter.CatalogKey
 var ParseCatalogRequest = adapter.ParseCatalogRequest
 var NewCatalog = adapter.NewCatalog
 var Support = &history.SpeechSupport{
+	SingleVoiceID:     adapter.SingleVoiceID,
+	MissingVoice:      adapter.NewCatalog().MissingVoice,
 	Validate:          adapter.Validate,
 	InvalidInput:      adapter.InvalidInput,
 	ReadCredits:       adapter.ReadCredits,

@@ -161,8 +161,10 @@ func (s ManagedSpeech) Authorize(in contract.BailianRequest, body []byte, guest,
 					return "", "", false
 				}
 			} else if g.Model == ManagedUploadModel {
-				if in.Resolve || request.Input["url"] != nil || request.Input["target_model"] != params["target_model"] ||
-					request.Input["voice_prompt"] != g.Prompt || request.Input["preview_text"] != params["preview_text"] {
+				hints, ok := request.Input["language_hints"].([]any)
+				if in.Resolve || len(request.Input) != 6 || request.Input["prefix"] != params["prefix"] || !ok || len(hints) != 1 || hints[0] != params["language"] ||
+					len(request.Parameters) != 2 || request.Parameters["sample_rate"] != float64(24000) || request.Parameters["response_format"] != "wav" ||
+					request.Input["target_model"] != params["target_model"] || request.Input["voice_prompt"] != g.Prompt || request.Input["preview_text"] != params["preview_text"] {
 					return "", "", false
 				}
 			} else {
@@ -174,7 +176,12 @@ func (s ManagedSpeech) Authorize(in contract.BailianRequest, body []byte, guest,
 				if g.Capability == "speech.generate" {
 					target = g.Model
 				}
-				if target == nil || request.Input["target_model"] != target {
+				prefix := params["prefix"]
+				if g.Capability == "speech.generate" {
+					digest := sha256.Sum256(s.Inputs[0].Data)
+					prefix = "cv" + hex.EncodeToString(digest[:4])
+				}
+				if target == nil || request.Input["target_model"] != target || len(request.Input) != 4 || request.Input["prefix"] != prefix || len(request.Parameters) != 0 {
 					return "", "", false
 				}
 			}

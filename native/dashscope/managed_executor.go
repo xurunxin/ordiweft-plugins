@@ -29,29 +29,32 @@ const bailianImagePath = "/api/v1/services/aigc/multimodal-generation/generation
 const bailianVideoPath = "/api/v1/services/aigc/video-generation/video-synthesis"
 
 type ManagedExecutor struct {
-	releaseClone   func() error
-	task           contract.ManagedTask
-	generation     aigc.Generation
-	env            contract.BailianExecutionContext
-	native         *Plugin
-	secrets        map[string]string
-	inputs         []contract.TaskInput
-	original       []aigc.Input
-	model          aigc.Model
-	outputCount    int
-	queryCount     int
-	body           bytes.Buffer
-	response       []byte
-	responseStatus int
-	media          map[string]aigc.Media
-	verifiedURLs   map[string]bool
-	happyWanFrame  string
-	happyWanVideo  string
-	videoUsage     json.RawMessage
-	referenceURLs  []string
-	createdVoice   string
-	clone          *aigc.Voice
-	uploadURL      string
+	releaseVoice        func() error
+	readyID             string
+	enrollmentAttempted bool
+	releaseClone        func() error
+	task                contract.ManagedTask
+	generation          aigc.Generation
+	env                 contract.BailianExecutionContext
+	native              *Plugin
+	secrets             map[string]string
+	inputs              []contract.TaskInput
+	original            []aigc.Input
+	model               aigc.Model
+	outputCount         int
+	queryCount          int
+	body                bytes.Buffer
+	response            []byte
+	responseStatus      int
+	media               map[string]aigc.Media
+	verifiedURLs        map[string]bool
+	happyWanFrame       string
+	happyWanVideo       string
+	videoUsage          json.RawMessage
+	referenceURLs       []string
+	createdVoice        string
+	clone               *aigc.Voice
+	uploadURL           string
 }
 
 func ManagedInputID(index int) string { return fmt.Sprintf("bailian-input-%d", index) }
@@ -116,10 +119,14 @@ func copyBailianVoice(voice *aigc.Voice) *aigc.Voice {
 func (s *ManagedExecutor) Inputs() []contract.TaskInput { return s.inputs }
 func (s *ManagedExecutor) RuntimeLimit() time.Duration  { return 15 * time.Minute }
 func (s *ManagedExecutor) Close() error {
-	if s.releaseClone == nil {
-		return nil
+	var err error
+	if s.releaseVoice != nil {
+		err = s.releaseVoice()
 	}
-	return s.releaseClone()
+	if s.releaseClone != nil {
+		err = errors.Join(err, s.releaseClone())
+	}
+	return err
 }
 
 func (s *ManagedExecutor) Exchange(ctx context.Context, call contract.Call) ([]byte, error) {
@@ -327,7 +334,34 @@ func (s *ManagedExecutor) request(ctx context.Context, input contract.BailianReq
 		if err != nil {
 			return nil, err
 		}
-		return s.recordResponse(status, response)
+		return s.recordResponse(mode, status, response)
+	}
+	if s.task.RecoveryID == "" && mode == "create-voice" {
+		if s.enrollmentAttempted {
+			return nil, contract.ErrUnavailable
+		}
+		s.enrollmentAttempted = true
+		// The API exposes workspace, not the parent account. Serialize enrollments
+		// across the installation so distinct keys cannot race for the last slot.
+		release, err := s.task.Host.HoldCache(ctx, voiceLockKey("enrollment"))
+		if err != nil {
+			return nil, err
+		}
+		defer release()
+		if err = s.makeRoom(ctx); err != nil {
+			return nil, err
+		}
+		if err = s.native.waitSubmission(ctx, ManagedUploadModel); err != nil {
+			return nil, err
+		}
+	}
+	if s.readyID != "" && auth.Query && input.Path == "/api/v1"+customizationPath {
+		var r struct{ Input map[string]any }
+		if json.Unmarshal(body, &r) == nil && r.Input["action"] == "query_voice" && r.Input["voice_id"] == s.readyID {
+			saved, _ := json.Marshal(map[string]any{"output": map[string]any{"voice_id": s.readyID, "status": "OK", "target_model": s.model.ID}})
+			s.readyID = ""
+			return s.recordResponse(mode, http.StatusOK, saved)
+		}
 	}
 	if IsHappyWan(s.model.ID) && !auth.Query && len(s.original) > 0 {
 		// Bind the receipt to the original private references above. Uploads
@@ -369,10 +403,10 @@ func (s *ManagedExecutor) request(ctx context.Context, input contract.BailianReq
 	if err != nil {
 		return nil, err
 	}
-	return s.recordResponse(status, response)
+	return s.recordResponse(mode, status, response)
 }
 
-func (s *ManagedExecutor) recordResponse(status int, body []byte) (any, error) {
+func (s *ManagedExecutor) recordResponse(mode string, status int, body []byte) (any, error) {
 	s.response = body
 	s.responseStatus = status
 	var observation struct {
@@ -427,7 +461,7 @@ func (s *ManagedExecutor) recordResponse(status int, body []byte) (any, error) {
 				s.noteOutputURL(content.Image)
 			}
 		}
-		if id := observation.Output.CreatedVoice(); id != "" {
+		if id := observation.Output.CreatedVoice(); id != "" && mode == "create-voice" {
 			s.createdVoice = id
 		}
 	}
@@ -450,13 +484,10 @@ func (s *ManagedExecutor) cloneCache(ctx context.Context, created *aigc.Voice) (
 	if err != nil {
 		return nil, err
 	}
-	dir := s.native.VoiceCacheDir
-	if dir == "" {
-		dir = s.task.CacheDir
-	}
+	dir := s.cacheDir()
 	file := filepath.Join(dir, key+".json")
 	valid := func(v aigc.Voice) bool {
-		return v.Provider == "dashscope" && v.Kind == "clone" && safeBailianTicket.MatchString(v.ID) &&
+		return v.Provider == "dashscope" && v.Kind == "clone" && voiceID.MatchString(v.ID) &&
 			slices.Equal(v.CompatibleModels, []string{s.model.ID}) && v.Account == "" && v.Channel == ""
 	}
 	if created == nil {
@@ -486,7 +517,13 @@ func (s *ManagedExecutor) cloneCache(ctx context.Context, created *aigc.Voice) (
 			if err != nil || len(data) > 16<<10 || json.Unmarshal(data, &old) != nil || !valid(old) {
 				return nil, contract.ErrUnavailable
 			}
-			result.Voice = &old
+			missing, err := s.pin(ctx, old.ID)
+			if err != nil {
+				return nil, err
+			}
+			if !missing {
+				result.Voice = &old
+			}
 		}
 		if err = s.task.Host.Claim(ctx, auth); err != nil {
 			return nil, err
@@ -507,6 +544,12 @@ func (s *ManagedExecutor) cloneCache(ctx context.Context, created *aigc.Voice) (
 	}
 	if s.releaseClone == nil {
 		return nil, contract.ErrUnavailable
+	}
+	if h, ok := s.task.Host.(voiceHost); ok {
+		s.releaseVoice, err = h.HoldVoice(ctx, voiceLockKey(created.ID), false)
+		if err != nil || s.releaseVoice == nil {
+			return nil, contract.ErrUnavailable
+		}
 	}
 	if err = os.MkdirAll(dir, 0700); err != nil {
 		return nil, err
@@ -583,6 +626,10 @@ func (s *ManagedExecutor) contextReply(ctx context.Context) (any, error) {
 	if err := s.task.Host.Claim(ctx, auth); err != nil {
 		return nil, err
 	}
+	if err := s.prepareVoice(ctx); err != nil {
+		return nil, err
+	}
+	visible.Voice = s.env.Voice
 	serialized, _ := json.Marshal(visible)
 	if err := s.task.Host.Finish(ctx, auth, serialized); err != nil {
 		return nil, err

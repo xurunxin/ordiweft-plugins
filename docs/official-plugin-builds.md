@@ -405,3 +405,18 @@ node scripts/npm-gateway-review-pair.mjs "$DIR" "$CANDIDATE" "$RECOVERY" "$ROUTE
 受限进程没有宿主的内容目录。宿主用已安装的官方音色目录核对任务的音色、来源和兼容型号，只向适配器交付本次任务的音色。适配器拒绝来自其他供应商或不匹配的音色，托管端继续逐项核对请求体和原始回执。先更新配对的宿主，再切换 1.4.1。仅替换插件无法修复旧宿主未传递官方音色的问题。已处于未确认状态的历史任务禁止自动重新提交。
 
 在离线依赖环境执行 `go test -C native/dashscope -mod=readonly -count=1 ./...`，再用 `scripts/build-bailian-executor.ps1` 生成新目录。以压缩包运行宿主的 `TestBailianExecutableSignedCatalogQueueAndRollback`，用隔离目录提供含 Cherry 的测试音色基线，核验官方音色、克隆、原任务查询及回滚。
+
+### 试听复用与音色容量
+
+更新宿主内的受信适配器和模块锁后，[百炼](../native/dashscope/README.md#音色容量和失效恢复) 的完整执行器使用共享名额检查、受保护的回收和失效复刻。[Fish Audio](../examples/plugin-go/fish-audio/README.md#试听和音色槽位) 将候选试听原文随音频保存在宿主，支持已保存单人音色失效后的零样本合成。[Breeze 在线和本地版](../native/breeze-tts/README.md#复用其他渠道的试听) 使用宿主准备的 PCM WAV 副本。三个渠道都保留原发行包和只读恢复契约，不需要修改既有 npm 包。
+
+在配对的宿主工作树执行以下离线检查，目录按本机工作树调整。
+
+```powershell
+rtk proxy python scripts/provider-modules.py ../ordiweft-plugins ../quota-proxy
+rtk proxy node scripts/verify-provider-pair.mjs ../ordiweft-plugins
+$env:GOPROXY = ([uri](Resolve-Path ../quota-proxy).Path).AbsoluteUri
+foreach ($module in 'dashscope','fishaudio','receipt-rules') {
+    rtk proxy go -C "../ordiweft-plugins/native/$module" test ./...
+}
+```
