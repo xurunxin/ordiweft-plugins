@@ -4,6 +4,8 @@ package main
 // The labels describe APIMart execution routes. An Ext alias may resolve to
 // an upstream ID with no suffix. Each route keeps the same execution ID.
 var modelVariants = map[string]struct{ label, note string }{
+	"seedance-2-6":                            {"Seedance 2.6", "支持 720p、1080p 和 4K，无草稿模式。"},
+	"seedance-2-6-flash":                      {"Seedance 2.6 Flash", "支持 480p、720p 和 1080p，无草稿模式。"},
 	"gemini-nano-banana-2.1":                  {"Nano banana 2.1 · 官方版", "1K、2K 或 4K，一次可生成 1–4 张，按实际 Token 计费。"},
 	"gemini-nano-banana-2.1-ext":              {"Nano banana 2.1 · Ext", "同样支持 1K、2K 和 4K。一次一张，按分辨率计费，可开启官方渠道兜底。"},
 	"gemini-2.5-flash-image-preview":          {"Nano banana · Ext", "一次一张，可开启官方渠道兜底。"},

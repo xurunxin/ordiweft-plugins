@@ -133,6 +133,8 @@ Fish Audio `1.1.0` 的[固定配方](../plugins/ordiweft-migrations/fish-audio/1
 
 Higgsfield 以 `@daoxialiuren/ordiweft-higgsfield` 分发 Linux amd64 和 Windows amd64 预构建适配器。插件中心校验发行摘要并选取当前平台程序。部署侧只需在激活后配置渠道凭据。构建、权限边界和模型验收见 [Higgsfield 维护说明](../native/higgsfield/README.md)。
 
+APIMart 与完整百炼的 1.6.0 源码均支持 Qwen Image 3.5。详见 [APIMart 图片、视频与音频](../native/apimart/README.md#160-模型接入) 和 [百炼图片](../native/dashscope/README.md#qwen-image-35)。同步核对宿主模块锁、原任务解码和新包清单。发布后按实际包摘要审阅受信状态查询与跨渠道路由，旧摘要不能用于新模型。模型目录中的 APIMart 聊天连接需要更新宿主的受管 Morpheus 安装，独立于媒体插件发行。
+
 APIMart 1.5.2 为图片生成提交按请求体大小预留上传时间，单次最多 5 分钟。验证时使用合成服务检查慢提交只发一次、收到原任务号后先保存再查询、取消后不重发。旧任务没有任务号时，升级不会补发请求。详见 [APIMart 维护说明](../native/apimart/README.md)。
 
 APIMart 1.5.0 的音乐分轨需要配套宿主校验发行摘要、解压音频和处理 M4A。升级时保留历史发行包以便使用原任务号查询。

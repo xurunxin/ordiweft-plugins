@@ -4,6 +4,18 @@ APIMart 接入 Ordiweft 的图像、视频、音乐、配音和语音转录入�
 
 从 1.3.0 起，支持 `generationMode` 清单字段的宿主在模型菜单合并同一上游模型的入口。参数面板按素材自动选择模式，也可手动固定首尾帧、编辑、续写或草稿。草稿和需要明确意图的音乐操作须手动选择。每种模式保留原模型 ID、参数及定价。同一 `generationMode.family` 的生成模式在渠道模型管理中视为同一个模型，开关和显示名称同时作用于该模型的各生成模式；支持该分组的宿主在 Agent 偏好、能力发现与 MCP 目录等模型列表中只列一次，执行、报价和回执仍按具体模型 ID 处理。
 
+## 1.6.0 模型接入
+
+按 [APIMart 中文文档](https://docs.apimart.ai/cn) 接入以下模型。同一上游模型的生成方式共用一个目录入口。
+
+- 图片支持 Qwen Image 3.5、HY Image 3.5、FLUX 3.1 Image 和 Nano Banana 3 Ext。Qwen 最多接 10 张图，持续编辑需要参考图，不能同时开启透明背景。Nano Banana 3 Ext 可手动选择超分或分层 SVG。
+- 视频支持 MAGI-2.5、Bach 1.0 Pro 广告与影视版、Seedance 2.6 与 Flash、MiniMax H3 Lite 与 Highspeed、FLUX 3.1 Video。首尾帧、参考生成、编辑和续写按各模型能力分别提交。参考视频可能另计费，最终按原任务费用回执核对。
+- 配音支持 Qwen Audio 4 TTS 的 33 个预置音色。管理员可选择 `plugin:apimart/qwen-audio-4-asr` 转写最长 5 分钟的录音。使用响应内的分句时间和说话人，不主动下载附加的逐词文件。
+- 音乐入口支持 ACE Music 的生成、扒谱和歌曲描述，以及 Seed Audio 1.5 的生成、分轨和视频翻配。Seed Audio 的预置及已注册音色地址排在连线音频之后。生成及分轨的实际时长在完成前未知。上述音频任务使用 `/v1/tasks/` 查询，Suno 和 Flow Music 保留原路径。
+- 独立审核命令 `provider moderate` 从标准输入读入包含 `input` 的 JSON 对象，支持文本、文本数组和图文内容块。使用 `APIMART_API_KEY` 调用 [omni-moderation-latest](https://docs.apimart.ai/cn/api-reference/moderations/omni-moderation-latest/generation)，只返回审核分类。该命令会向服务商发送内容，生成时不会额外调用。
+
+Agent 聊天由宿主模型目录管理。在模型连接中选择 APIMart，保存 API Key 后刷新目录并添加候选。媒体插件的启用、转写后端和聊天候选分别管理。
+
 ## 1.5.2 图片提交超时
 
 图片生成请求包含内嵌参考图时，上传也占用提交时间。按序列化后的请求体每满 1 MiB 增加 4 秒，单次请求从 90 秒起，最长 5 分钟，仍受上层取消和截止时间限制。查询原任务的单次超时不变。未收到任务号时保留未确认状态，不自动重发。核账时先按账户流水排除其他已知任务，不能仅凭接近的时间认领结果。

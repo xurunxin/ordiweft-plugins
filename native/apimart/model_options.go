@@ -37,6 +37,66 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 		}
 	case "gpt-image-2.6-ext", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
 		return normalizeGPTImageOptions(spec.Upstream, body, images, hasMask, hasMarkup)
+	case "qwen-image-3.5":
+		if body["consistent_edit"] == true && (images == 0 || body["force_rgba"] == true) {
+			return errors.New("持续编辑需要参考图，且不能同时开启透明背景")
+		}
+		for _, file := range files {
+			if len(file.input.Data) > 10_000_000 {
+				return errors.New("Qwen Image 3.5 单张参考图不能超过 10 MB")
+			}
+		}
+	case "flux-3.1-image":
+		if (hasMask || body["aspect_ratio"] == "match_first_image") && images == 0 || hasMask && images > 9 {
+			return errors.New("FLUX 蒙版需要 1–9 张参考图，跟随首图比例时需要参考图")
+		}
+	case "hy-image-v3.5":
+		switch body["generation_mode"] {
+		case "auto":
+			delete(body, "generation_mode")
+		case "single_local_edit", "single_non_local_edit":
+			if images == 0 {
+				return errors.New("HY 图像编辑需要参考图")
+			}
+		case "single_realistic", "single_non_realistic":
+			if images > 0 {
+				return errors.New("HY 写实和非写实单图模式不支持参考图")
+			}
+		case "transparent_normal", "transparent_local_edit":
+			if body["output_format"] != "png" {
+				return errors.New("透明图必须使用 PNG")
+			}
+		}
+	case "nano-banana-3-ext":
+		if body["layer_decomposition"] == true && (body["output_format"] != "png" || body["background"] != "auto") {
+			return errors.New("图层分解需要 PNG 格式和自动背景")
+		}
+		documents, _ := body["document_urls"].([]any)
+		for _, document := range documents {
+			address, _ := document.(string)
+			if !publicHTTPURL(address) {
+				return errors.New("请使用公开的 PDF 网址")
+			}
+		}
+		if body["background"] == "transparent" && body["output_format"] != "png" {
+			return errors.New("透明图必须使用 PNG")
+		}
+		if body["image_search"] == true {
+			body["google_search"] = true
+		}
+		if images == 0 {
+			delete(body, "media_resolution")
+		}
+		if body["generation_type"] == "svg_layering" && images == 0 && body["prompt"] == nil {
+			return errors.New("分层 SVG 需要提示词或参考图")
+		}
+	case "Bach-1.0-Pro-Ads", "Bach-1.0-Pro-Film":
+		duration, _ := body["duration"].(float64)
+		if len(files) > 18 || duration <= 16 && (images > 9 || len(files) > 12) {
+			return errors.New("Bach 素材超限，16 秒以内最多 9 张图、12 项素材，超过 16 秒最多 18 项素材")
+		}
+	case "acemusic", "seed-audio-1.5", "qwen-audio-4-tts", "qwen-audio-4-asr":
+		return normalizeAudioOptions(spec, body, files, images)
 	case "qwen-image-3.0", "qwen-image-3.0-pro":
 		if body["prompt_extend_mode"] == "agent" && images > 0 {
 			return errors.New("Qwen Image 智能改写仅支持文生图")
@@ -70,7 +130,7 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 		delete(body, "size")
 	case "midjourney":
 		return normalizeMidjourneyOptions(body, images)
-	case "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "seedance-2-5-flash":
+	case "seedance-2.0", "seedance-2.0-fast", "seedance-2.0-mini", "seedance-2.5", "seedance-2-5-flash", "seedance-2-6", "seedance-2-6-flash":
 		if body["web_search"] == true {
 			body["tools"] = []map[string]string{{"type": "web_search"}}
 		}

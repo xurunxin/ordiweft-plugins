@@ -10,7 +10,7 @@ import (
 func checkpoint(model, endpoint string, ids ...string) []byte {
 	p := profiles[model]
 	path := "/v1/tasks/"
-	if p.capability == "music.generate" {
+	if musicPaths[model] {
 		path = "/v1/music/tasks/"
 	}
 	if endpoint == "" {
@@ -21,7 +21,7 @@ func checkpoint(model, endpoint string, ids ...string) []byte {
 }
 
 func TestAllAsyncProfiles(t *testing.T) {
-	if len(profiles) != 252 {
+	if len(profiles) != 252+len(added160) || len(added160) == 0 {
 		t.Fatal(len(profiles))
 	}
 	for name, p := range profiles {
@@ -34,6 +34,24 @@ func TestAllAsyncProfiles(t *testing.T) {
 				endpoint += "/coverSong"
 			}
 			result := map[string]string{"image.generate": `{"images":[{"url":["https://example.org/i"]}]}`, "video.generate": `{"videos":[{"url":"https://example.org/v"}]}`, "music.generate": `{"music":[{"audio_url":"https://example.org/a"}]}`}[p.capability]
+			want := 1
+			if added160[name] && Recognizes("apimart", apimartRelease152, name) {
+				t.Fatal("old digest accepted future profile")
+			}
+			switch name {
+			case "qwen-audio-4-tts":
+				result = `{"audios":[{"url":["https://example.org/a"]}]}`
+			case "qwen-audio-4-asr":
+				result = `{"duration_seconds":1,"transcription":{"text":"fixture","sentences":[{"begin_time":0,"end_time":900,"text":"fixture"}]}}`
+				want = 0
+			case "acemusic-song-describe":
+				result = `{"caption":"fixture"}`
+			case "acemusic-score-transcribe":
+				result = `{"bpm":100}`
+			case "seed-audio-1.5-dubbing":
+				result = `{"audios":[{"url":["https://example.org/a"]}],"dubbed_video":{"url":"https://example.org/v"}}`
+				want = 2
+			}
 			if p.upstream == "MiniMax-H3-Context-IR" {
 				result = `{"prompt":"fixture"}`
 			}
@@ -51,7 +69,7 @@ func TestAllAsyncProfiles(t *testing.T) {
 				}
 				return []byte(`{"id":"task_original","status":"completed","result":` + result + `}`), nil
 			})
-			if calls != 1 || err != nil || state != "completed" || len(out.Media) != 1 {
+			if calls != 1 || err != nil || state != "completed" || len(out.Media) != want || want == 0 && out.Transcription == nil {
 				t.Fatal(calls, state, err)
 			}
 		})

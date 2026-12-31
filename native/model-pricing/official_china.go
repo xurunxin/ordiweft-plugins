@@ -171,7 +171,7 @@ func parseAliyunHappyWan(text string) (map[string]string, error) {
 
 func parseAliyun(text string) (map[string]string, error) {
 	models := map[string]bool{}
-	for _, m := range []string{"qwen-image-3.0-pro", "qwen-image-3.0", "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "wan2.7-image-pro", "wan2.7-image", "wan3.0-video", "wan3.0-video-prime", "qwen3-tts-flash", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus", "paraformer-realtime-v2", "qwen-audio-4-tts", "qwen-audio-4-asr"} {
+	for _, m := range []string{"qwen-image-3.5", "qwen-image-3.0-pro", "qwen-image-3.0", "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "wan2.7-image-pro", "wan2.7-image", "wan3.0-video", "wan3.0-video-prime", "qwen3-tts-flash", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus", "paraformer-realtime-v2", "qwen-audio-4-tts", "qwen-audio-4-asr"} {
 		models[m] = true
 	}
 	out := map[string]string{}

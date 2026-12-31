@@ -60,7 +60,7 @@ func TestCatalogAndSyncMappings(t *testing.T) {
 	if err := p.Manifest().Validate(); err != nil {
 		t.Fatal(err)
 	}
-	if len(p.Manifest().Models) != 23 || len(p.Manifest().Nodes) != 4 || p.Manifest().Scheduling.Cancelable {
+	if len(p.Manifest().Models) != 24 || len(p.Manifest().Nodes) != 4 || p.Manifest().Scheduling.Cancelable {
 		t.Fatalf("invalid catalog: %d models, %d nodes, cancelable=%t", len(p.Manifest().Models), len(p.Manifest().Nodes), p.Manifest().Scheduling.Cancelable)
 	}
 	for _, m := range p.Manifest().Models {
@@ -290,5 +290,32 @@ func TestEndpointAndInputIsolation(t *testing.T) {
 	}
 	if _, err = mediaURL("https://secret@example.com/private"); err == nil {
 		t.Fatal("userinfo accepted")
+	}
+}
+
+func TestQwenImage35EditingAndVersionBoundary(t *testing.T) {
+	p := New()
+	for _, v := range []string{"1.5.0", "1.6.0"} {
+		manifest := PortableManifest(p.Manifest(), v)
+		found := false
+		for _, m := range manifest.Models {
+			if m.ID == "qwen-image-3.5" {
+				found = true
+			}
+		}
+		if found != (v == "1.6.0") {
+			t.Fatalf("3.5 visibility for %s=%t", v, found)
+		}
+	}
+	for _, tc := range []struct {
+		count             int
+		edit, rgba, valid bool
+	}{
+		{10, true, false, true}, {11, false, false, false}, {0, true, false, false}, {1, true, true, false}, {1, false, true, true},
+	} {
+		r := fixture(t, p, "qwen-image-3.5", map[string]any{"size": "2048*1152", "n": 6, "prompt_extend_mode": "agent", "consistent_edit": tc.edit, "force_rgba": tc.rgba}, tc.count)
+		if err := p.Validate(t.Context(), r); (err == nil) != tc.valid {
+			t.Errorf("case %+v: %v", tc, err)
+		}
 	}
 }

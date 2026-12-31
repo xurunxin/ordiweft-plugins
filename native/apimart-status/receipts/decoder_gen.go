@@ -7,9 +7,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net/url"
 	"path"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -65,7 +67,7 @@ func decodeMedia(capability string, raw json.RawMessage) ([]aigc.Media, error) {
 		if len(rows) == 0 {
 			rows = result.Music
 		}
-	case "music.generate":
+	case "speech.generate", "music.generate":
 		kind, rows, fallback = "audio", result.Music, result.AudioURL
 		rows = append(rows, result.Audios...)
 	default:
@@ -466,6 +468,24 @@ func decodeTaskMedia(spec modelSpec, body map[string]any, raw json.RawMessage) (
 	if spec.Upstream == "midjourney" {
 		return decodeMidjourney(spec, raw)
 	}
+	if spec.Upstream == "acemusic" {
+		return decodeAceMusic(spec.Model.ID, body, raw)
+	}
+	if spec.Upstream == "seed-audio-1.5" {
+		media, err := decodeMedia("music.generate", raw)
+		if err != nil || spec.Model.ID != "seed-audio-1.5-dubbing" {
+			return media, err
+		}
+		var result struct {
+			Video remoteMedia `json:"dubbed_video"`
+		}
+		if json.Unmarshal(raw, &result) != nil {
+			return nil, errors.New("invalid dubbed video")
+		}
+		videos, _ := json.Marshal(map[string]any{"videos": []remoteMedia{result.Video}})
+		extra, err := decodeMedia("video.generate", videos)
+		return append(media, extra...), err
+	}
 	if spec.Model.Capability == "music.generate" {
 		return decodeMusicResult(spec, raw)
 	}
@@ -541,6 +561,110 @@ func annotateSeedreamLayers(media []aigc.Media, raw json.RawMessage) {
 	}
 }
 
+func decodeAceMusic(id string, body map[string]any, raw json.RawMessage) ([]aigc.Media, error) {
+	var result struct {
+		Music []struct {
+			MP3  string `json:"audio_url"`
+			WAV  string `json:"wav_url"`
+			FLAC string `json:"flac_url"`
+		} `json:"music"`
+		Caption string `json:"caption"`
+		Lyrics  string `json:"lyrics"`
+	}
+	if json.Unmarshal(raw, &result) != nil {
+		return nil, errors.New("invalid ACE Music task result")
+	}
+	if id == "acemusic" {
+		if len(result.Music) != 1 {
+			return nil, errors.New("expected one ACE Music track")
+		}
+		track := result.Music[0]
+		format, _ := body["format"].(string)
+		if formats, ok := body["formats"].([]any); ok && len(formats) > 0 {
+			format, _ = formats[0].(string)
+		}
+		address := track.MP3
+		if format == "wav" {
+			address = track.WAV
+		} else if format == "flac" {
+			address = track.FLAC
+		}
+		if !httpsURL(address) {
+			return nil, errors.New("missing ACE Music audio format")
+		}
+		return []aigc.Media{{Kind: "audio", URL: address}}, nil
+	}
+	text := strings.TrimSpace(result.Caption + "\n\n" + result.Lyrics)
+	if id == "acemusic-score-transcribe" {
+		var score map[string]json.RawMessage
+		if json.Unmarshal(raw, &score) != nil {
+			return nil, errors.New("invalid ACE Music score")
+		}
+		selected := map[string]json.RawMessage{}
+		for _, key := range []string{"bpm", "beats", "downbeats", "chords", "keys", "structures", "abc", "abc_melody", "melody_mid_url", "full_mid_url"} {
+			if value := score[key]; len(value) > 0 && string(value) != "null" {
+				selected[key] = value
+			}
+		}
+		if len(selected) == 0 {
+			return nil, errors.New("missing ACE Music score")
+		}
+		data, _ := json.Marshal(selected)
+		text = string(data)
+	}
+	m := aigc.Media{Kind: "text", Data: []byte(text)}
+	if err := m.ValidatePromptText(); err != nil {
+		return nil, err
+	}
+	return []aigc.Media{m}, nil
+}
+
+func decodeQwenTranscript(raw json.RawMessage) (*aigc.Transcription, error) {
+	type span struct {
+		Begin   int64  `json:"begin_time"`
+		End     int64  `json:"end_time"`
+		Text    string `json:"text"`
+		Speaker *int   `json:"speaker_id"`
+		Words   []span `json:"words"`
+	}
+	var result struct {
+		Duration   float64 `json:"duration_seconds"`
+		Transcript struct {
+			Text      string `json:"text"`
+			Sentences []span `json:"sentences"`
+		} `json:"transcription"`
+	}
+	if json.Unmarshal(raw, &result) != nil || strings.TrimSpace(result.Transcript.Text) == "" {
+		return nil, errors.New("missing APIMart transcription")
+	}
+	out := &aigc.Transcription{SchemaVersion: 1, Text: result.Transcript.Text, DurationMS: int64(math.Round(result.Duration * 1000)), Granularity: "segment", Segments: []aigc.TranscriptionUnit{}, Words: []aigc.TranscriptionUnit{}}
+	for _, s := range result.Transcript.Sentences {
+		speaker := ""
+		if s.Speaker != nil {
+			speaker = strconv.Itoa(*s.Speaker)
+		}
+		out.Segments = append(out.Segments, aigc.TranscriptionUnit{StartMS: s.Begin, EndMS: s.End, Text: s.Text, Speaker: speaker})
+		for _, w := range s.Words {
+			out.Words = append(out.Words, aigc.TranscriptionUnit{StartMS: w.Begin, EndMS: w.End, Text: w.Text, Speaker: speaker})
+			out.Granularity = "word"
+		}
+	}
+	if err := out.Validate(300000); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func qwenBilledCharacters(raw json.RawMessage) int64 {
+	var result struct {
+		Characters int64 `json:"characters"`
+	}
+	if json.Unmarshal(raw, &result) != nil || result.Characters < 1 || result.Characters > 20000 {
+		return 0
+	}
+	return result.Characters
+}
+
 var profiles = map[string]profile{
 	"gemini-nano-banana-2.1":         {"image.generate", "gemini-nano-banana-2.1", "/v1/images/generations"},
 	"gemini-nano-banana-2.1-ext":     {"image.generate", "gemini-nano-banana-2.1-ext", "/v1/images/generations"},
@@ -614,6 +738,12 @@ var profiles = map[string]profile{
 	"midjourney-follow-up":                           {"image.generate", "midjourney", "/v1/midjourney/generations/upscale"},
 	"midjourney-inpaint":                             {"image.generate", "midjourney", "/v1/midjourney/generations/modal"},
 	"midjourney":                                     {"image.generate", "midjourney", "/v1/midjourney/generations"},
+	"qwen-image-3.5":                                 {"image.generate", "qwen-image-3.5", "/v1/images/generations"},
+	"hy-image-v3.5":                                  {"image.generate", "hy-image-v3.5", "/v1/images/generations"},
+	"flux-3.1-image":                                 {"image.generate", "flux-3.1-image", "/v1/images/generations"},
+	"nano-banana-3-ext":                              {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
+	"nano-banana-3-ext-upscale":                      {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
+	"nano-banana-3-ext-svg":                          {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
 	"apimart-zoe":                                    {"video.generate", "apimart-zoe", "/v1/videos/generations"},
 	"apimart-zoe-frames":                             {"video.generate", "apimart-zoe", "/v1/videos/generations"},
 	"apimart-zoe-edit":                               {"video.generate", "apimart-zoe", "/v1/videos/generations"},
@@ -638,6 +768,14 @@ var profiles = map[string]profile{
 	"seedance-2-5-flash-frames":                      {"video.generate", "seedance-2-5-flash", "/v1/videos/generations"},
 	"seedance-2-5-flash-edit":                        {"video.generate", "seedance-2-5-flash", "/v1/videos/generations"},
 	"seedance-2-5-flash-extend":                      {"video.generate", "seedance-2-5-flash", "/v1/videos/generations"},
+	"seedance-2-6":                                   {"video.generate", "seedance-2-6", "/v1/videos/generations"},
+	"seedance-2-6-frames":                            {"video.generate", "seedance-2-6", "/v1/videos/generations"},
+	"seedance-2-6-edit":                              {"video.generate", "seedance-2-6", "/v1/videos/generations"},
+	"seedance-2-6-extend":                            {"video.generate", "seedance-2-6", "/v1/videos/generations"},
+	"seedance-2-6-flash":                             {"video.generate", "seedance-2-6-flash", "/v1/videos/generations"},
+	"seedance-2-6-flash-frames":                      {"video.generate", "seedance-2-6-flash", "/v1/videos/generations"},
+	"seedance-2-6-flash-edit":                        {"video.generate", "seedance-2-6-flash", "/v1/videos/generations"},
+	"seedance-2-6-flash-extend":                      {"video.generate", "seedance-2-6-flash", "/v1/videos/generations"},
 	"seedance-2.5-draft":                             {"video.generate", "seedance-2.5", "/v1/videos/generations"},
 	"seedance-2.5-draft-frames":                      {"video.generate", "seedance-2.5", "/v1/videos/generations"},
 	"seedance-2.5-final-1080p":                       {"video.generate", "seedance-2.5", "/v1/videos/generations"},
@@ -781,17 +919,101 @@ var profiles = map[string]profile{
 	"happywan-prime-reference":                       {"video.generate", "happywan-prime", "/v1/videos/generations"},
 	"happywan-prime-edit":                            {"video.generate", "happywan-prime", "/v1/videos/generations"},
 	"happywan-prime-extend":                          {"video.generate", "happywan-prime", "/v1/videos/generations"},
+	"MiniMax-H3-Lite":                                {"video.generate", "MiniMax-H3-Lite", "/v1/videos/generations"},
+	"MiniMax-H3-Lite-frames":                         {"video.generate", "MiniMax-H3-Lite", "/v1/videos/generations"},
+	"MiniMax-H3-Highspeed":                           {"video.generate", "MiniMax-H3-Highspeed", "/v1/videos/generations"},
+	"MiniMax-H3-Highspeed-frames":                    {"video.generate", "MiniMax-H3-Highspeed", "/v1/videos/generations"},
+	"magi-2.5":                                       {"video.generate", "magi-2.5", "/v1/videos/generations"},
+	"magi-2.5-frames":                                {"video.generate", "magi-2.5", "/v1/videos/generations"},
+	"magi-2.5-reference":                             {"video.generate", "magi-2.5", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Ads":                               {"video.generate", "Bach-1.0-Pro-Ads", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Ads-frames":                        {"video.generate", "Bach-1.0-Pro-Ads", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Ads-reference":                     {"video.generate", "Bach-1.0-Pro-Ads", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Ads-edit":                          {"video.generate", "Bach-1.0-Pro-Ads", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Film":                              {"video.generate", "Bach-1.0-Pro-Film", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Film-frames":                       {"video.generate", "Bach-1.0-Pro-Film", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Film-reference":                    {"video.generate", "Bach-1.0-Pro-Film", "/v1/videos/generations"},
+	"Bach-1.0-Pro-Film-edit":                         {"video.generate", "Bach-1.0-Pro-Film", "/v1/videos/generations"},
+	"flux-3.1-video":                                 {"video.generate", "flux-3.1-video", "/v1/videos/generations"},
+	"flux-3.1-video-frames":                          {"video.generate", "flux-3.1-video", "/v1/videos/generations"},
 	"flowmusic":                                      {"music.generate", "flowmusic", "/v1/music/generations"},
 	"flowmusic-lyria-3.5":                            {"music.generate", "flowmusic", "/v1/music/generations"},
 	"flowmusic-lyria-4":                              {"music.generate", "flowmusic", "/v1/music/generations"},
 	"flowmusic-lyrics":                               {"music.generate", "flowmusic", "/v1/music/generations/lyricsFlowMusic"},
 	"flowmusic-upload":                               {"music.generate", "flowmusic", "/v1/music/generations/uploadAudioFlowMusic"},
+	"suno-lyrics":                                    {"music.generate", "suno", "/v1/music/generations/lyrics"},
+	"suno-tags":                                      {"music.generate", "suno", "/v1/music/generations/upsampleTags"},
 	"suno-sounds":                                    {"music.generate", "suno", "/v1/music/generations/sounds"},
 	"suno-inspiration":                               {"music.generate", "suno", "/v1/music/generations/inspo"},
 	"suno-upload-cover":                              {"music.generate", "suno", "/v1/music/generations/uploadCover"},
 	"suno-upload-extend":                             {"music.generate", "suno", "/v1/music/generations/uploadExtend"},
 	"suno-follow-up":                                 {"music.generate", "suno", "/v1/music/generations"},
 	"flowmusic-follow-up":                            {"music.generate", "flowmusic", "/v1/music/generations"},
-	"suno-lyrics":                                    {"music.generate", "suno", "/v1/music/generations/lyrics"},
-	"suno-tags":                                      {"music.generate", "suno", "/v1/music/generations/upsampleTags"},
+	"qwen-audio-4-tts":                               {"speech.generate", "qwen-audio-4-tts", "/v1/audios/generations"},
+	"qwen-audio-4-asr":                               {"speech.transcribe", "qwen-audio-4-asr", "/v1/audios/generations"},
+	"seed-audio-1.5":                                 {"music.generate", "seed-audio-1.5", "/v1/audios/generations"},
+	"seed-audio-1.5-separate":                        {"music.generate", "seed-audio-1.5", "/v1/audios/generations"},
+	"seed-audio-1.5-dubbing":                         {"music.generate", "seed-audio-1.5", "/v1/audios/generations"},
+	"acemusic":                                       {"music.generate", "acemusic", "/v1/music/generations"},
+	"acemusic-score-transcribe":                      {"music.generate", "acemusic", "/v1/music/generations/scoreTranscribeAceMusic"},
+	"acemusic-song-describe":                         {"music.generate", "acemusic", "/v1/music/generations/songDescribeAceMusic"},
+}
+
+var added160 = map[string]bool{
+	"qwen-image-3.5":              true,
+	"hy-image-v3.5":               true,
+	"flux-3.1-image":              true,
+	"nano-banana-3-ext":           true,
+	"nano-banana-3-ext-upscale":   true,
+	"nano-banana-3-ext-svg":       true,
+	"seedance-2-6":                true,
+	"seedance-2-6-frames":         true,
+	"seedance-2-6-edit":           true,
+	"seedance-2-6-extend":         true,
+	"seedance-2-6-flash":          true,
+	"seedance-2-6-flash-frames":   true,
+	"seedance-2-6-flash-edit":     true,
+	"seedance-2-6-flash-extend":   true,
+	"MiniMax-H3-Lite":             true,
+	"MiniMax-H3-Lite-frames":      true,
+	"MiniMax-H3-Highspeed":        true,
+	"MiniMax-H3-Highspeed-frames": true,
+	"magi-2.5":                    true,
+	"magi-2.5-frames":             true,
+	"magi-2.5-reference":          true,
+	"Bach-1.0-Pro-Ads":            true,
+	"Bach-1.0-Pro-Ads-frames":     true,
+	"Bach-1.0-Pro-Ads-reference":  true,
+	"Bach-1.0-Pro-Ads-edit":       true,
+	"Bach-1.0-Pro-Film":           true,
+	"Bach-1.0-Pro-Film-frames":    true,
+	"Bach-1.0-Pro-Film-reference": true,
+	"Bach-1.0-Pro-Film-edit":      true,
+	"flux-3.1-video":              true,
+	"flux-3.1-video-frames":       true,
+	"qwen-audio-4-tts":            true,
+	"qwen-audio-4-asr":            true,
+	"seed-audio-1.5":              true,
+	"seed-audio-1.5-separate":     true,
+	"seed-audio-1.5-dubbing":      true,
+	"acemusic":                    true,
+	"acemusic-score-transcribe":   true,
+	"acemusic-song-describe":      true,
+}
+
+var musicPaths = map[string]bool{
+	"suno":                true,
+	"flowmusic":           true,
+	"flowmusic-lyria-3.5": true,
+	"flowmusic-lyria-4":   true,
+	"flowmusic-lyrics":    true,
+	"flowmusic-upload":    true,
+	"suno-lyrics":         true,
+	"suno-tags":           true,
+	"suno-sounds":         true,
+	"suno-inspiration":    true,
+	"suno-upload-cover":   true,
+	"suno-upload-extend":  true,
+	"suno-follow-up":      true,
+	"flowmusic-follow-up": true,
 }

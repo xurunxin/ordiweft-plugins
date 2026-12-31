@@ -32,7 +32,7 @@ func TestFrozenSnapshots(t *testing.T) {
 }
 
 func TestReferenceExecutionScope(t *testing.T) {
-	for _, model := range []string{"seedance-2.5-frames", "MiniMax-H3", "magi-2-reference"} {
+	for _, model := range []string{"seedance-2.5-frames", "MiniMax-H3", "magi-2-reference", "magi-2.5-reference", "MiniMax-H3-Lite", "seedance-2-6-flash-frames"} {
 		if !ReferenceExecution("apimart", model) || ReferenceExecution("other", model) || ReferenceExecution("apimart", model+"-alias") {
 			t.Fatal("changed video reference scope", model)
 		}

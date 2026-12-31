@@ -45,6 +45,10 @@ func ReviewedDigest(profile, version string) string {
 }
 
 func Recognizes(provider, release, model string) bool {
+	// A new decoder never extends the authority of historical release digests.
+	if added160[model] {
+		return false
+	}
 	if release != apimartRelease152 && release != apimartRelease151 && release != apimartRelease150 && (model == "suno-tags" || model == "suno-lyrics") {
 		return false
 	}

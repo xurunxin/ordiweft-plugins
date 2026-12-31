@@ -23,6 +23,14 @@ func modelPricing(model, region string) *aigc.PricingSpec {
 	case "wan2.7-image-pro", "wan2.7-image":
 		// In sequential mode n is an upper bound rather than an exact count.
 		rule(map[string]string{"enable_sequential": "false"}, component("image", "1", region))
+	case "qwen-image-3.5":
+		for _, size := range qwen35Sizes {
+			dimension := region + "/1k"
+			if strings.Contains(size, "2048") {
+				dimension = region + "/2k"
+			}
+			rule(map[string]string{"size": size}, component("image", "1", dimension), component("input_image", "1", dimension))
+		}
 	case "qwen-image-3.0-pro", "qwen-image-3.0":
 		for _, size := range []struct{ value, dimension string }{{"1024*1024", "1k"}, {"2048*2048", "2k"}} {
 			rule(map[string]string{"size": size.value}, component("image", "1", region+"/"+size.dimension), component("input_image", "1", region+"/"+size.dimension))

@@ -144,7 +144,7 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 			return empty, err
 		}
 	}
-	if spec.Model.Capability == "speech.transcribe" {
+	if spec.Upstream == "whisper-1" {
 		return p.transcribe(ctx, spec, key, body, files[0].input)
 	}
 	urls, uploads, err := p.referenceURLs(ctx, key, request.Identity, files)
@@ -216,6 +216,12 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 		}
 		images[0].(map[string]any)["audio_url"] = actorVoice
 	}
+	if spec.Model.ID == "seed-audio-1.5" {
+		if voices, ok := body["voices"].([]any); ok && len(voices) > 0 {
+			grouped["audio_urls"] = append(grouped["audio_urls"], voices...)
+		}
+		delete(body, "voices")
+	}
 	for field, values := range grouped {
 		body[field] = values
 	}
@@ -273,7 +279,7 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 	if spec.Endpoint == "/v1/chat/completions" {
 		return decodeChatAudio(reply)
 	}
-	if spec.Model.Capability == "speech.generate" {
+	if spec.Endpoint == "/v1/audio/speech" {
 		if len(reply) == 0 || json.Valid(reply) {
 			return empty, errors.New("APIMart returned no synthesized audio")
 		}
@@ -295,11 +301,23 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 	}
 	taskList := make([]remoteTask, 0, len(tasks))
 	var all []aigc.Media
+	var transcript *aigc.Transcription
 	sourceEligible := p.canProduceTaskSource(spec, request)
 	for _, id := range tasks {
 		task, err := p.wait(ctx, key, path, id)
 		if err != nil {
 			return empty, err
+		}
+		if spec.Model.Capability == "speech.transcribe" {
+			if len(tasks) != 1 {
+				return empty, errors.New("unexpected APIMart ASR task count")
+			}
+			transcript, err = decodeQwenTranscript(task.Result)
+			if err != nil {
+				return empty, err
+			}
+			taskList = append(taskList, task)
+			continue
 		}
 		media, err := decodeTaskMedia(spec, body, task.Result)
 		if err != nil {
@@ -311,7 +329,7 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 		}
 		all = append(all, media...)
 	}
-	if len(all) == 0 || len(all) > limit {
+	if len(all) == 0 && transcript == nil || len(all) > limit {
 		return empty, errors.New("APIMart returned an unsupported number of outputs")
 	}
 	meta := map[string]any{
@@ -352,6 +370,11 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 	}
 	meta["receipts"] = receipts
 	usage := map[string]int64{}
+	if spec.Model.ID == "qwen-audio-4-tts" && len(taskList) == 1 {
+		if n := qwenBilledCharacters(taskList[0].Result); n > 0 {
+			usage["billable_units"] = n
+		}
+	}
 	if usageComplete {
 		usage["completion_tokens"] = completionTokens
 	}
@@ -362,7 +385,7 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 		meta["usage"] = usage
 	}
 	resultMetadata, _ := json.Marshal(meta)
-	return aigc.Result{Media: all, Metadata: resultMetadata, TaskOrigins: origins}, nil
+	return aigc.Result{Media: all, Transcription: transcript, Metadata: resultMetadata, TaskOrigins: origins}, nil
 }
 
 func decodeChatAudio(reply []byte) (aigc.Result, error) {
@@ -531,7 +554,7 @@ func decodeMedia(capability string, raw json.RawMessage) ([]aigc.Media, error) {
 		if len(rows) == 0 {
 			rows = result.Music
 		}
-	case "music.generate":
+	case "speech.generate", "music.generate":
 		kind, rows, fallback = "audio", result.Music, result.AudioURL
 		rows = append(rows, result.Audios...)
 	default:

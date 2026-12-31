@@ -20,7 +20,7 @@ import (
 
 const (
 	provider = "apimart"
-	version  = "1.5.2"
+	version  = "1.6.0"
 	secret   = "API_KEY"
 	api      = "https://api.apimart.ai"
 )
@@ -81,6 +81,7 @@ func loadPlugin() (*plugin, error) {
 			Nodes: []aigc.Node{
 				{ID: "image", Label: "APIMart 图片", Capability: "image.generate", Model: "gemini-nano-banana-2.1"},
 				{ID: "video", Label: "APIMart 视频", Capability: "video.generate", Model: "magi-2"},
+				{ID: "speech", Label: "APIMart 配音", Capability: "speech.generate", Model: "qwen-audio-4-tts"},
 				{ID: "music", Label: "APIMart 音乐", Capability: "music.generate", Model: "suno"},
 			},
 		},
@@ -252,7 +253,7 @@ func (p *plugin) prepare(request aigc.Request) (modelSpec, map[string]any, []att
 	}
 	if len(files) > 0 {
 		switch spec.Model.ID {
-		case "seedance-2.5", "seedance-2-5-flash", "seedance-2.5-draft", "apimart-zoe", "apimart-zoe-draft":
+		case "seedance-2-6", "seedance-2-6-flash", "seedance-2.5", "seedance-2-5-flash", "seedance-2.5-draft", "apimart-zoe", "apimart-zoe-draft":
 			body["omni_reference_task_type"] = "reference"
 		case "wan3.0-video", "wan3.0-video-prime", "Omni-Flash-Ext":
 			body["generation_type"] = "reference"
@@ -339,6 +340,11 @@ func run(args []string) error {
 		})
 	case "manifest":
 		return json.NewEncoder(os.Stdout).Encode(p.manifest)
+	case "moderate":
+		if len(args) != 1 {
+			return errors.New("expected moderate without arguments")
+		}
+		return p.moderate(context.Background(), os.Getenv("APIMART_API_KEY"), os.Stdin, os.Stdout)
 	case "balance":
 		if len(args) != 1 {
 			return errors.New("expected balance without arguments")
@@ -353,7 +359,7 @@ func run(args []string) error {
 	case "status":
 		return p.printStatus(context.Background(), args[1:])
 	default:
-		return errors.New("expected package, manifest, balance, prices or status")
+		return errors.New("expected package, manifest, moderate, balance, prices or status")
 	}
 }
 

@@ -4220,7 +4220,58 @@
         },
         "seedance-2.5-final-1080p": {
           "continuation": "draft-frame-tokens"
+        },
+        "seedance-2-6": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-6-frames": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-6-edit": {
+          "duration": "fixed-30s"
+        },
+        "seedance-2-6-extend": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-6-flash": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-6-flash-frames": {
+          "duration": "auto-30s"
+        },
+        "seedance-2-6-flash-edit": {
+          "duration": "fixed-30s"
+        },
+        "seedance-2-6-flash-extend": {
+          "duration": "auto-30s"
+        },
+        "MiniMax-H3-Highspeed": {
+          "reference": "measured"
+        },
+        "MiniMax-H3-Lite": {
+          "reference": "measured"
+        },
+        "magi-2.5-reference": {
+          "reference": "measured"
+        },
+        "Bach-1.0-Pro-Ads-reference": {
+          "reference": "measured"
+        },
+        "Bach-1.0-Pro-Film-reference": {
+          "reference": "measured"
+        },
+        "seed-audio-1.5-dubbing": {
+          "reference": "measured"
+        },
+        "Bach-1.0-Pro-Ads-edit": {
+          "reference": "output"
+        },
+        "Bach-1.0-Pro-Film-edit": {
+          "reference": "output"
         }
+      },
+      "weightedUnits": {
+        "qwen-audio-4-tts": "prompt"
       }
     },
     "breeze-tts-api": {

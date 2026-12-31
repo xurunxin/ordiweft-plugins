@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { add, decimal, flag, generationMode, line, number, options, ref, sunoVersions, sunoModelVersions, sunoCustomModelID } from './definitions.mjs'
+import { add, decimal, flag, generationMode, line, list, object, number, options, ref, sunoVersions, sunoModelVersions, sunoCustomModelID } from './definitions.mjs'
 
 const flowPrompt = {required:false,label:'音乐风格',placeholder:'描述曲风、乐器与氛围，也可在歌词栏直接填写歌词'}
 const flowFields = {
@@ -126,3 +126,56 @@ add('speech','gpt-audio-mini',{
   name:'GPT Audio Mini',maxPrompt:4096,endpoint:'/v1/chat/completions',defaultDisabled:true,
   usage:'生成语音回复。使用兼容 Chat Completions 的音频输出参数，启用前需核对账号兼容性。',
 })
+
+const audioEndpoint = '/v1/audios/generations'
+const qwenVoices = 'longanhuan_v4 longanlingxin_v4 longanlingxi_v4 longanfengyue_v4 xunanchuan_v4 chenganhe_v4 linyujia_v4 qiaoqingyou_v4 suyuan_v4 fangtinglan_v4 chenzhaoyang_v4 suhuaining_v4 chengshuyan_v4 longxiu_v4 liangmoheng_v4 huozhuoshi_v4 anmingyuan_v4 xuyanchu_v4 wenhuaizhi_v4 yuxiaoyun_v4 fangqingyue_v4 hanjinzhou_v4 heyaochen_v4 zhouzhiheng_v4 tangxiaoning_v4 longling_v4 longniuniu_v4 longxiaoxia_v4 Ethan_v4 Claire_v4 Beth_v4 Cally_v4 Abby_v4'
+add('speech','qwen-audio-4-tts',{
+  voice:options(qwenVoices,'longanhuan_v4'),output_format:options('mp3 wav opus','mp3'),
+  language:options('zh en en-us en-gb zh-yue zh-sh zh-sc zh-ne zh-nan zh-hz zh-tj zh-sx zh-ha zh-hn zh-cmn-tw zh-cmn-hk zh-cmn-gx ja de es it pt ru id tr hi'),
+  instruction:line(100,{label:'语气与角色'}),enable_ssml:flag(false,{label:'使用 SSML'}),seed:number(0,65535),
+  enable_llm_tn:flag(true,{label:'按语境读数字'}),enable_markdown_filter:flag(false,{label:'过滤 Markdown'}),
+  audio_config:object({sample_rate:options([8000,12000,16000,22050,24000,44100,48000],undefined,{label:'采样率'}),
+    volume:number(0,100,50,{label:'音量'}),rate:decimal(0.5,2,1,{label:'语速',step:0.05}),pitch:decimal(0.5,2,1,{label:'音调',step:0.05}),
+    duration:decimal(0.1,60,undefined,{label:'目标时长（秒）',step:0.1})},{label:'声音设置'}),
+},[],{name:'Qwen Audio 4 TTS',endpoint:audioEndpoint,promptKey:'prompt',maxPrompt:20000,usage:'汉字按两个字符计算，最多 20,000 个计数字符。'})
+add('transcription','qwen-audio-4-asr',{
+  prompt:line(400,{label:'背景提示'}),language_hints:list(line(20),{label:'语种提示',maxItems:4}),
+  diarization_enabled:flag(false,{label:'区分说话人'}),keep_dialect:flag(false,{label:'保留方言'}),
+  acoustic_scene:options('far_field near_field','far_field',{label:'声学场景'}),
+  vocabulary:list(object({word:line(100,{label:'热词',required:true}),weight:options([1,2,3,4,5,50],3,{label:'权重'})}),{label:'热词表',maxItems:50}),
+},[ref('audio_urls','audio',1,{min:1,array:true,inline:true,role:'source_audio'})],{
+  name:'Qwen Audio 4 ASR',endpoint:audioEndpoint,hidden:true,
+  transcription:{maxBytes:25000000,maxDurationMs:300000,languages:[],wordTimestamps:false,speakerDiarization:true},
+})
+
+const seedAudioSettings = {upstream:'seed-audio-1.5',endpoint:audioEndpoint,musicTask:false,maxPrompt:10000}
+const seedSampleRate = number(8000,48000,undefined,{label:'采样率（Hz）'})
+const seedFormat = {output_format:options('mp3 wav ogg_opus','mp3'),watermark:flag(false),audio_config:object({sample_rate:seedSampleRate},{label:'声音设置'})}
+add('music','seed-audio-1.5',{...seedFormat,
+  voices:list(line(180,{label:'音色地址'}),{label:'预置或自有音色',description:'speaker://音色ID 或 file://voice-…，顺序接在音频素材之后。',maxItems:6}),
+  audio_config:object({sample_rate:seedSampleRate,speech_rate:number(-50,100,0,{label:'语速'}),loudness_rate:number(-50,100,0,{label:'响度'}),pitch_rate:number(-12,12,0,{label:'音调'})},{label:'声音设置'}),
+},[ref('audio_urls','audio',6),ref('video_urls','video',1,{array:true}),ref('image_urls','image',1,{array:true})],{
+  ...seedAudioSettings,name:'Seed Audio 1.5',fixed:{task_type:'generate'},...generationMode('reference','参考生成',{textLabel:'文字生成'}),
+  usage:'参考图需单独使用。可配合视频和最多 6 个音频，用 @音频1 等指定音色。'})
+add('music','seed-audio-1.5-separate',seedFormat,[ref('audio_urls','audio',1,{min:1,array:true})],{
+  ...seedAudioSettings,name:'Seed Audio 1.5 · 分轨',fixed:{task_type:'separate'},...generationMode('reference','分轨',{manualOnly:true}),
+  outputCount:[{maximum:6}],usage:'在提示词里说明要分离的音轨。'})
+add('music','seed-audio-1.5-dubbing',{...seedFormat,
+  target_language:options('zh en ja ko th vi id ms fil hi ar tr ru de fr it es-ES es-MX pt-BR pt-PT nl pl sv no da fi cs hu ro el','zh',{label:'目标语言'}),
+  dialogue_enhancement:options('off low medium high','off',{label:'对白增强'}),
+},[ref('video_urls','video',1,{min:1,array:true})],{
+  ...seedAudioSettings,name:'Seed Audio 1.5 · 视频翻配',fixed:{task_type:'dubbing',include:['video_url']},promptKey:false,
+  ...generationMode('reference','视频翻配',{manualOnly:true}),outputKinds:['audio','video'],outputCount:[{maximum:2}]})
+
+add('music','acemusic',{
+  version:options('v1 v1.1-preview','v1'),instrumental:flag(false),
+  lyrics:line(5000,{label:'歌词',control:'textarea',placement:'body',section:'common',visibleWhen:{instrumental:false}}),
+  duration_sec:decimal(30,360,undefined,{label:'目标时长（秒）',step:0.01}),format:options('mp3 wav flac','mp3',{label:'文件格式'}),
+  with_timestamps:flag(false,{label:'歌词时间轴',visibleWhen:{instrumental:false}}),
+  abc:line(204800,{label:'ABC 参考谱',control:'textarea',visibleWhen:{version:'v1.1-preview'}}),
+},[],{name:'ACE Music',...generationMode('text','生成音乐'),promptKey:'caption',maxPrompt:2000,musicTask:false,usage:'描述曲风、情绪和配器。歌词留空生成纯音乐。'})
+for (const [action,endpoint,label] of [['score_transcribe','scoreTranscribeAceMusic','扒谱'],['song_describe','songDescribeAceMusic','歌曲描述']]) {
+  add('music','acemusic-'+action.replace('_','-'),{},[ref('audio_url','audio',1,{min:1})],{
+    upstream:'acemusic',name:'ACE Music · '+label,action,endpoint:'/v1/music/generations/'+endpoint,musicTask:false,promptKey:false,
+    outputKinds:['text'],...generationMode('reference',label,{manualOnly:true})})
+}

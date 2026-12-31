@@ -45,7 +45,8 @@
       "qwen-image-2.1-pro",
       "qwen-image-2.1-turbo",
       "qwen-image-3.0",
-      "qwen-image-3.0-pro"
+      "qwen-image-3.0-pro",
+      "qwen-image-3.5"
     ],
     "skill": "prompt-qwen-image"
   },
@@ -169,7 +170,11 @@
       "MiniMax-H3",
       "MiniMax-H3-Max",
       "MiniMax-H3-Max-frames",
-      "MiniMax-H3-frames"
+      "MiniMax-H3-frames",
+      "MiniMax-H3-Lite",
+      "MiniMax-H3-Lite-frames",
+      "MiniMax-H3-Highspeed",
+      "MiniMax-H3-Highspeed-frames"
     ],
     "skill": "prompt-h3"
   },
@@ -232,7 +237,10 @@
     "models": [
       "magi-2",
       "magi-2-frames",
-      "magi-2-reference"
+      "magi-2-reference",
+      "magi-2.5",
+      "magi-2.5-frames",
+      "magi-2.5-reference"
     ],
     "skill": "prompt-magi"
   },
@@ -259,7 +267,8 @@
       "qwen-image-2.0",
       "qwen-image-2.0-pro",
       "qwen-image-3.0",
-      "qwen-image-3.0-pro"
+      "qwen-image-3.0-pro",
+      "qwen-image-3.5"
     ],
     "skill": "prompt-qwen-image"
   },
@@ -275,7 +284,11 @@
       "seedance-2.0-mini",
       "seedance-2.0-mini-frames",
       "seedance-2.5",
-      "seedance-2.5-frames"
+      "seedance-2.5-frames",
+      "seedance-2-6",
+      "seedance-2-6-frames",
+      "seedance-2-6-flash",
+      "seedance-2-6-flash-frames"
     ],
     "skill": "prompt-seedance"
   },
