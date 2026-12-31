@@ -74,3 +74,20 @@ func TestSearchVoicesFailuresAreBoundedAndPrivate(t *testing.T) {
 		t.Fatal("upstream error exposed or repeated")
 	}
 }
+
+func TestMissingVoiceOnlyOnModelNotFound(t *testing.T) {
+	for _, status := range []int{200, 401, 403, 404, 429, 500} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path != "/model/fixture" || r.Header.Get("Authorization") != "Bearer fixture-key" {
+				t.Error("wrong identity")
+			}
+			w.WriteHeader(status)
+		}))
+		catalog := NewCatalog()
+		catalog.baseURL = server.URL
+		if catalog.MissingVoice(t.Context(), "fixture", "fixture-key") != (status == 404) {
+			t.Errorf("unexpected status %d", status)
+		}
+		server.Close()
+	}
+}

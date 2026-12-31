@@ -53,7 +53,7 @@ func TestBailianSpeechBoundCalls(t *testing.T) {
 	check(speech, "", "")
 	in.Path = bailianVoicePath
 	in.Resolve = true
-	clone := `{"model":"voice-enrollment","input":{"action":"create_voice","target_model":"qwen-audio-3.1-tts-flash","prefix":"cv12345678","url":"oss://fixture/sample"},"parameters":{}}`
+	clone := `{"model":"voice-enrollment","input":{"action":"create_voice","target_model":"qwen-audio-3.1-tts-flash","prefix":"cvf16d05ec","url":"oss://fixture/sample"},"parameters":{}}`
 	check(clone, "", "")
 	s.uploadURL = "oss://fixture/sample"
 	check(clone, "create-voice", origin+in.Path)
@@ -61,7 +61,7 @@ func TestBailianSpeechBoundCalls(t *testing.T) {
 	check(strings.Replace(clone, target, "other", 1), "", "")
 	in.Resolve = false
 	check(clone, "", "")
-	if _, err := s.recordResponse(http.StatusOK, []byte(`{"output":{"voice_id":"fixture-id","voice":"old-id"}}`)); err != nil || s.createdVoice != "fixture-id" {
+	if _, err := s.recordResponse("create-voice", http.StatusOK, []byte(`{"output":{"voice_id":"fixture-id","voice":"old-id"}}`)); err != nil || s.createdVoice != "fixture-id" {
 		t.Fatal("voice id receipt lost", err)
 	}
 	s.clone = &aigc.Voice{ID: s.createdVoice, Kind: "clone", CompatibleModels: []string{target}}
@@ -90,6 +90,8 @@ func TestBailianSpeechBoundCalls(t *testing.T) {
 	}
 	design, _ := json.Marshal(map[string]any{"model": s.model.ID, "input": map[string]any{"action": "create_voice", "prefix": params["prefix"], "voice_prompt": "处理图1", "target_model": params["target_model"], "preview_text": params["preview_text"], "language_hints": []string{"zh"}}, "parameters": map[string]any{"sample_rate": 24000, "response_format": "wav"}})
 	check(string(design), "create-voice", origin+in.Path)
+	check(strings.Replace(string(design), "24000", "8000", 1), "", "")
+	check(strings.Replace(string(design), `"prefix":`, `"url":"extra","prefix":`, 1), "", "")
 	check(strings.Replace(string(design), "处理", "改写", 1), "", "")
 }
 

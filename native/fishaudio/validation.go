@@ -162,3 +162,13 @@ func validateInputs(r aigc.Request, g aigc.Generation, params map[string]any) er
 	}
 	return nil
 }
+
+// SingleVoiceID follows the same precedence as the canonical wire encoder.
+// A recording cannot stand in for one part of a multi-speaker script.
+func SingleVoiceID(r aigc.Request, params map[string]any) string {
+	ids := selectedVoices(r, params)
+	if len(ids) == 1 && ValidVoiceID(ids[0]) {
+		return ids[0]
+	}
+	return ""
+}

@@ -131,6 +131,18 @@ func NewCatalog() *Catalog {
 	return &Catalog{Client: &http.Client{Timeout: 10 * time.Second}, baseURL: "https://api.fish.audio"}
 }
 
+var errMissingVoice = errors.New("Fish Audio 音色不存在")
+
+// Only an explicit missing model may select zero-shot synthesis. A scoped
+// key may allow TTS without reading models. Keep the original route then.
+func (p *Catalog) MissingVoice(ctx context.Context, id, key string) bool {
+	if !ValidVoiceID(id) {
+		return false
+	}
+	_, err := p.request(ctx, "/model/"+url.PathEscape(id), key, 1<<20)
+	return errors.Is(err, errMissingVoice)
+}
+
 func (p *Catalog) request(ctx context.Context, path, key string, limit int64) ([]byte, error) {
 	if strings.TrimSpace(key) == "" || strings.ContainsAny(key, "\r\n") {
 		return nil, errors.New("请配置 FISH_AUDIO_API_KEY 环境变量引用")
@@ -147,6 +159,9 @@ func (p *Catalog) request(ctx context.Context, path, key string, limit int64) ([
 		return nil, errors.New("Fish Audio 音色目录暂不可用")
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusNotFound && strings.HasPrefix(path, "/model/") {
+		return nil, errMissingVoice
+	}
 	if res.StatusCode < 200 || res.StatusCode >= 300 {
 		return nil, errors.New("Fish Audio 音色目录请求失败")
 	}

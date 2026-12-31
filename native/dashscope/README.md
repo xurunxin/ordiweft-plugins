@@ -79,3 +79,11 @@ go test github.com/xurunxin/ordiweft-plugins/native/dashscope ./internal/httpapi
 go run ./cmd/ordiweft-plugin bailian-manifest -version 1.1.0
 go run ./cmd/ordiweft-plugin verify -root ../ordiweft-plugins/plugins/ordiweft-migrations/dashscope/1.1.0/source
 ```
+
+## 音色容量和失效恢复
+
+百炼[音色设计](https://help.aliyun.com/zh/model-studio/voice-design-user-guide)和[复刻](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide)共用每个账号 1,000 个名额。完整执行器的受信控制器在创建前分页核对当前工作空间可见的音色。达到上限后，按创建时间从早到晚查找本人的设计音色或自动复刻音色，确认有可读取、符合时长和大小要求的本地试听，再核对远端 ID、目标模型与状态。一次至多删除一个，保留本地音频和原 ID。不会删除手动保存的复刻、其他用户的音色或正在合成的音色。无安全候选时停止创建。其他工作空间、外部客户端和未更新的实例可能影响可见数量或争用空位。
+
+同一部署的注册操作共用 PostgreSQL 锁。合成期间共享持有音色锁，回收只尝试获取独占锁。复刻按凭据、工作空间、地域、用户、目标模型和录音摘要合并。原始设计的试听和原文由宿主保存。建议使用能连续朗读至少 5 秒的试听文本，推荐 10 到 20 秒。过短或不可读的录音不用于回收。
+
+Qwen-Audio 3.1 Flash、3.0 Plus 和 4 合成时检查自定义音色及复刻缓存。确认 ID 消失且仍有授权试听后，复用可用的缓存或自动复刻一次，再合成。复刻可能产生额外费用，音色和韵律可能有差异。审核拒绝、限流、认证错误或结果不明不触发重建。回收与注册分别记录回执，恢复只读原任务，不重发删除或创建。该机制依赖新版宿主和受信适配器，独立旧版执行器不具备管理权限。

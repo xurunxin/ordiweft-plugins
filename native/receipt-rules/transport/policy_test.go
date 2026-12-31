@@ -74,3 +74,9 @@ func TestPaidLimitRejectsAnUnboundGrant(t *testing.T) {
 		t.Fatal("changed provider")
 	}
 }
+
+func TestPCMVoiceSample(t *testing.T) {
+	if !PCMVoiceSample("breeze-tts-api", "breeze-tts-2", "speaker") || !PCMVoiceSample("breeze-tts-local", "breeze-tts-2-local", "speaker") || PCMVoiceSample("breeze-tts-api", "breeze-tts-2", "voice_preview") || PCMVoiceSample("other", "breeze-tts-2", "speaker") {
+		t.Fatal("unexpected voice transport")
+	}
+}
