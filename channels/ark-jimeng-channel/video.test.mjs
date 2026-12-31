@@ -47,6 +47,19 @@ test('video quote and paid command agree on effective duration, adaptive ratio a
  assert.equal(calls.filter(a=>a[0]==='generate-video').length,2);
 });
 
+test('only an explicit local Node bootstrap refusal proves non-submission',async()=>{
+ const cli=cliProtocol({stateRoot:'',identity:'cli',watermark:false,teamId:'0',command:async()=>assert.fail('no resubmission or probing')});
+ const error={code:'DEPENDENCY_MISSING',message:'Node.js executable not found in PATH',retryable:false,submitted:false,details:{}};
+ const submission={status:'error',context:{command:'generate-image'},data:{},error};
+ const saved={submission,teamId:'0',createdAt:1};
+ assert.deepEqual(await cli.observe(saved,{}),{state:'rejected',submission:'not_submitted',errorCode:'cli_dependency_missing'});
+ for(const patch of [{error:{...error,submitted:true}},{error:{...error,submitted:undefined}},{error:{...error,retryable:true}},
+  {error:{...error,message:'ambiguous'}},{data:{run_id:'id'}},{usage:{}},{context:{command:'generate-image',taskId:'x'}}]){
+  assert.equal((await cli.observe({...saved,submission:{...submission,...patch}},{})).state,'unknown');
+ }
+ for(const patch of [{runId:'id'},{nodeId:'id'},{usage:{}}])assert.equal((await cli.observe({...saved,...patch},{})).state,'unknown');
+});
+
 test('an original CLI reference validation refusal is terminal only without a run receipt',async()=>{
  const cli=cliProtocol({stateRoot:'',identity:'cli',watermark:false,teamId:'0',verifyAccount:async()=>{},command:async()=>assert.fail('must not call CLI for a saved refusal')});
  const submission={status:'error',error:{code:'INVALID_ARGUMENT',submitted:false,details:{referenceNames:[],unbound:['Image 1','Image 2']}}};

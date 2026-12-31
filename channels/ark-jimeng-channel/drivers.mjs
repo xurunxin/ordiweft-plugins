@@ -89,6 +89,18 @@ function imageReferenceLimit(spec){
 }
 function cliRejectionCode(out,receipt){
  if(out?.status!=='error'||out.error?.submitted!==false)return;
+ if(out.error.code==='DEPENDENCY_MISSING'){
+  // Only the local bootstrap failure has this shape. Never infer a refusal
+  // from stderr, a timeout, or an error accompanying a task or usage record.
+  const only=(obj,keys)=>obj!=null&&typeof obj==='object'&&!Array.isArray(obj)&&Object.keys(obj).every(k=>keys.includes(k));
+  if(out.error.retryable!==false||out.error.message!=='Node.js executable not found in PATH'||
+     !only(out,['status','error','context','data'])||!only(out.error,['code','message','retryable','submitted','hint','details'])||
+     (out.data!=null&&!only(out.data,[]))||(out.error.details!=null&&!only(out.error.details,[]))||
+     !only(out.context,['command','invocation_id','projectId','teamId'])||!['generate-image','generate-video','generate-audio'].includes(out.context.command)||
+     !only(receipt,['createdAt','teamId','submission','threadId','runId','projectId','nodeId'])||
+     [receipt.threadId,receipt.runId,receipt.projectId,receipt.nodeId].some(v=>v!=null))return;
+  return 'cli_dependency_missing';
+ }
  if(out.error.code==='SUBMIT_REJECTED'&&out.data?.submissionRejected===true&&out.data.submissionStatus==='rejected')return 'cli_submission_rejected';
  if(out.error.code!=='INVALID_ARGUMENT'||receipt.runId||receipt.threadId)return;
  if(out.data!=null&&(typeof out.data!=='object'||Array.isArray(out.data)||Object.keys(out.data).length!==0))return;
