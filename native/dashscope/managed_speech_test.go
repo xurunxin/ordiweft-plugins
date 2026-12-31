@@ -14,7 +14,11 @@ import (
 )
 
 func TestManagedSpeechProcessAndCustodianAgree(t *testing.T) {
-	const target = "qwen-audio-3.1-tts-flash"
+	for _, target := range []string{"qwen-audio-3.1-tts-flash", Qwen4TTS} {
+		t.Run(target, func(t *testing.T) { testManagedSpeech(t, target) })
+	}
+}
+func testManagedSpeech(t *testing.T, target string) {
 	const region = "ap-southeast-1"
 	const guest = contract.BailianBridgeWorkspace + "." + region + ".maas.aliyuncs.com"
 	const origin = "https://fixture." + region + ".maas.aliyuncs.com"
@@ -57,9 +61,17 @@ func TestManagedSpeechProcessAndCustodianAgree(t *testing.T) {
 			var response string
 			switch slot {
 			case "create-voice":
-				response = `{"output":{"voice_id":"fixture-id","target_model":"qwen-audio-3.1-tts-flash"}}`
+				if target == Qwen4TTS {
+					if !bytes.Contains(body, []byte("data:audio/wav;base64,")) || s.UploadURL != "" {
+						t.Fatal("missing bound inline reference")
+					}
+					if _, _, ok := s.Authorize(in, bytes.Replace(body, []byte("UklG"), []byte("VklG"), 1), guest, origin); ok {
+						t.Fatal("changed reference accepted")
+					}
+				}
+				response = `{"output":{"voice_id":"fixture-id","target_model":"` + target + `"}}`
 			case "":
-				response = `{"output":{"status":"OK","target_model":"qwen-audio-3.1-tts-flash"}}`
+				response = `{"output":{"status":"OK","target_model":"` + target + `"}}`
 			case "submit":
 				altered := bytes.Replace(body, []byte("fixture-style"), []byte("changed-style"), 1)
 				if bytes.Equal(body, altered) {

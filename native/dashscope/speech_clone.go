@@ -28,8 +28,8 @@ func (p *Plugin) qwenBase(base string) string {
 // Cache identity by account, user, exact source bytes and target model. Creating a
 // voice and synthesizing speech are each submitted once; failures never replay.
 func (p *Plugin) cloneForSpeech(ctx context.Context, base string, g aigc.Generation, r aigc.Request, checkpoint func(aigc.Result)) (*aigc.Voice, error) {
-	if g.Model != "qwen-audio-3.1-tts-flash" && g.Model != "qwen-audio-3.0-tts-plus" {
-		return nil, errors.New("当前合成入口不支持音频自动复刻，请使用 Qwen-Audio 3.1 Flash 或 3.0 Plus")
+	if g.Model != Qwen4TTS && g.Model != "qwen-audio-3.1-tts-flash" && g.Model != "qwen-audio-3.0-tts-plus" {
+		return nil, errors.New("当前合成入口不支持音频自动复刻，请使用 Qwen-Audio 4、3.1 Flash 或 3.0 Plus")
 	}
 	if len(r.Inputs) != 1 || r.Inputs[0].Kind != "audio" {
 		return nil, errors.New("请只接入一段音色参考音频")

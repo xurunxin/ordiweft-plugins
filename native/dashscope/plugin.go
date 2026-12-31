@@ -83,10 +83,10 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 	if json.Unmarshal(r.Payload, &requested) == nil {
 		switch requested.Model {
 		case "qwen-voice-design", "qwen-voice-enrollment", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22":
-			return errors.New("Qwen3 音色设计和复刻暂不可用，已禁用生成；已有音色 ID 和记录已保留。请使用 Qwen-Audio 3.1 Flash 或 3.0 Plus")
+			return errors.New("Qwen3 音色设计和复刻暂不可用，已禁用生成；已有音色 ID 和记录已保留。请使用 Qwen-Audio 4、3.1 Flash 或 3.0 Plus")
 		case "qwen3-tts-flash":
 			if len(r.Inputs) > 0 || r.Voice != nil && r.Voice.Kind != "official" {
-				return errors.New("Qwen3 Flash 仅支持系统音色，请移除音频或自定义音色连线，或改用 Qwen-Audio 3.1 Flash / 3.0 Plus")
+				return errors.New("Qwen3 Flash 仅支持系统音色，请移除音频或自定义音色连线，或改用 Qwen-Audio 4 / 3.1 Flash / 3.0 Plus")
 			}
 		}
 	}
@@ -99,6 +99,18 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 	g, params, err := p.generation(r)
 	if err != nil {
 		return err
+	}
+	if (g.Model == Qwen4TTS || params["target_model"] == Qwen4TTS) && modelPricing(Qwen4TTS, p.region) == nil {
+		return errors.New("Qwen-Audio 4 合成和复刻仅支持北京或新加坡工作空间")
+	}
+	if g.Model == Qwen4ASR {
+		if modelPricing(Qwen4ASR, p.region) == nil {
+			return errors.New("Qwen-Audio 4 识别仅支持北京、新加坡或法兰克福工作空间")
+		}
+		if len(r.Inputs) != 1 || r.Inputs[0].Role != "source_audio" || r.Voice != nil {
+			return aigc.ErrTranscription
+		}
+		return nil
 	}
 	if strings.HasPrefix(g.Model, "qwen-image-") && len(r.Inputs) > 0 && params["prompt_extend_mode"] == "agent" {
 		return errors.New("智能体提示词增强仅支持无参考图的文生图")
@@ -166,6 +178,7 @@ func (p *Plugin) endpoint(secrets map[string]string) (string, error) {
 }
 
 type response struct {
+	asrResponse
 	Code      string         `json:"code"`
 	RequestID string         `json:"request_id"`
 	Usage     map[string]any `json:"usage"`
@@ -224,9 +237,12 @@ func (p *Plugin) call(ctx context.Context, method, base, path, key string, body 
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Authorization", "Bearer "+key)
+
 	resolve := bytes.Contains(data, []byte("oss://"))
 	if request, ok := body.(map[string]any); ok {
-		if model, _ := request["model"].(string); IsHappyWan(model) {
+		if model, _ := request["model"].(string); model == Qwen4ASR {
+			req.Header.Set("X-DashScope-SSE", "disable")
+		} else if IsHappyWan(model) {
 			input, _ := request["input"].(map[string]any)
 			resolve = input["media"] != nil
 		} else if IsKlingV4(model) {
@@ -303,6 +319,17 @@ func (p *Plugin) Execute(ctx context.Context, r aigc.Request, checkpoint func(ai
 	queueContext := ctx
 	ctx, cancel := context.WithTimeout(ctx, 12*time.Minute)
 	defer cancel()
+	if g.Model == Qwen4ASR {
+		body, err := asrRequest(params, r.Inputs)
+		if err != nil {
+			return aigc.Result{}, err
+		}
+		out, err := p.call(ctx, http.MethodPost, base, multimodalPath, r.Secrets["API_KEY"], body, false)
+		if err != nil {
+			return aigc.Result{}, err
+		}
+		return asrResult(out, params)
+	}
 	if g.Capability == "voice.design" {
 		if strings.HasPrefix(g.Model, "qwen-voice-") {
 			base = p.qwenBase(base)

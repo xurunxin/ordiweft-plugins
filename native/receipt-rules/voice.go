@@ -22,7 +22,7 @@ type VoiceProfile struct {
 func Voice(provider string) VoiceProfile {
 	switch provider {
 	case "dashscope":
-		return VoiceProfile{SnapshotDate: "2026-10-17", PersistentReference: true}
+		return VoiceProfile{SnapshotDate: "2026-12-31", PersistentReference: true}
 	case "minimax-design", "minimax-api":
 		return VoiceProfile{SnapshotDate: "2026-10-17", PublicCatalogProvider: "minimax"}
 	case "minimax":

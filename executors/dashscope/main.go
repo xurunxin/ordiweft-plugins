@@ -143,6 +143,9 @@ func run(ctx context.Context) error {
 		return checkpointError
 	}
 	outputs := make([]string, 0, len(result.Media))
+	if result.Transcription != nil {
+		outputs = append(outputs, dashscope.TranscriptOutput)
+	}
 	for _, media := range result.Media {
 		if len(media.Data) > 0 {
 			if err := b.write(ctx, bytes.NewReader(media.Data), pluginhost.BailianMaxResponseBytes); err != nil {

@@ -45,6 +45,24 @@ func (s *ManagedExecutor) validateRequest(ctx context.Context, in contract.Baili
 		Input      map[string]any `json:"input"`
 		Parameters map[string]any `json:"parameters"`
 	}
+	if s.model.ID == Qwen4ASR {
+		if in.Path != bailianImagePath || in.Async || in.Resolve || s.model.Capability != "speech.transcribe" || modelPricing(Qwen4ASR, s.env.Region) == nil {
+			return deny()
+		}
+		params, err := aigc.NormalizeParameters(s.model, s.generation.Parameters)
+		if err != nil {
+			return deny()
+		}
+		expected, err := asrRequest(params, s.original)
+		if err != nil {
+			return deny()
+		}
+		want, err := json.Marshal(expected)
+		if err != nil || !bytes.Equal(body, want) {
+			return deny()
+		}
+		return "submit", origin + in.Path, nil
+	}
 	if IsHappyWan(s.model.ID) {
 		if in.Path != bailianVideoPath || !in.Async || in.Resolve != (len(s.original) > 0) {
 			return deny()

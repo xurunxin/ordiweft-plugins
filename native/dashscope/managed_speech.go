@@ -43,7 +43,10 @@ const ManagedCacheDir = "dashscope-voice-cache"
 func ValidManagedUpload(value string) bool { return strings.HasPrefix(value, "oss://") }
 
 func (s ManagedSpeech) AcceptsUpload(model string) bool {
-	return model == ManagedUploadModel && (s.Model.ID == "voice-enrollment-clone" || strings.HasPrefix(s.Model.ID, "qwen-audio-"))
+	if s.Model.ID == Qwen4TTS || s.Generation.Parameters["target_model"] == Qwen4TTS {
+		return false
+	}
+	return model == ManagedUploadModel && (s.Model.ID == "voice-enrollment-clone" || s.Model.Capability == "speech.generate" && strings.HasPrefix(s.Model.ID, "qwen-audio-"))
 }
 
 func ManagedCloneKey(secrets map[string]string, region, owner, model string, sample []byte) string {
@@ -82,6 +85,13 @@ func speechRequest(g aigc.Generation, params map[string]any, voice *aigc.Voice) 
 	if strings.HasPrefix(g.Model, "qwen-audio-") {
 		path = speechPath
 		input = map[string]any{"text": g.Prompt, "voice": input["voice"], "format": "wav", "sample_rate": 24000}
+		if g.Model == Qwen4TTS {
+			for _, k := range []string{"duration", "speech_mode"} {
+				if v, ok := params[k]; ok {
+					input[k] = v
+				}
+			}
+		}
 		if v, ok := params["instruction"]; ok {
 			input["instruction"] = v
 		}
@@ -136,7 +146,21 @@ func (s ManagedSpeech) Authorize(in contract.BailianRequest, body []byte, guest,
 			}
 			return "", origin + in.Path, true
 		case "create_voice":
-			if g.Model == ManagedUploadModel {
+			if g.Model == Qwen4TTS || g.Model == "voice-enrollment-clone" && params["target_model"] == Qwen4TTS {
+				if in.Resolve || len(s.Inputs) != 1 || s.Inputs[0].Kind != "audio" || modelPricing(Qwen4TTS, s.Region) == nil {
+					return "", "", false
+				}
+				prefix := text(params["prefix"])
+				if g.Model == Qwen4TTS {
+					digest := sha256.Sum256(s.Inputs[0].Data)
+					prefix = "cv" + hex.EncodeToString(digest[:4])
+				}
+				expected, err := qwen4CloneInput(s.Inputs[0].Data, prefix)
+				want, marshalErr := json.Marshal(map[string]any{"model": ManagedUploadModel, "input": expected, "parameters": map[string]any{}})
+				if err != nil || marshalErr != nil || !bytes.Equal(body, want) {
+					return "", "", false
+				}
+			} else if g.Model == ManagedUploadModel {
 				if in.Resolve || request.Input["url"] != nil || request.Input["target_model"] != params["target_model"] ||
 					request.Input["voice_prompt"] != g.Prompt || request.Input["preview_text"] != params["preview_text"] {
 					return "", "", false
