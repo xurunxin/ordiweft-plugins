@@ -498,6 +498,15 @@
       "npmPackage": "@daoxialiuren/ordiweft-minimax-api"
     },
     {
+      "packageId": "ordiweft-migrations/minimax-asr",
+      "version": "1.0.0",
+      "releaseDigest": "5e020ef5af085abf12711189fbede3d86f642d2efba29b08a216abb8310f2921",
+      "target": "packages/ordiweft-migrations/minimax-asr/1.0.0/5e020ef5af085abf12711189fbede3d86f642d2efba29b08a216abb8310f2921.zip",
+      "sha256": "e666035f873bbbd21d9b5633deb6a74f47b7bee7c3cb3c352f8ca5328f56c852",
+      "bytes": 22804,
+      "npmPackage": "@daoxialiuren/ordiweft-minimax-asr"
+    },
+    {
       "packageId": "ordiweft-migrations/minimax-design",
       "version": "1.0.0",
       "releaseDigest": "ec4ceb3461755a666ed4ae75405ce143bd05687fa65678d3967d1fd7f0f162fa",

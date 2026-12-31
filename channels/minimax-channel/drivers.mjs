@@ -31,7 +31,9 @@ async function responseJSON(response,quota){
 function transport(origin,headers,fetcher,commonParameters={}){return async(method,path,body,extra={},timeout=120000)=>{
  const url=new URL(origin+path);for(const [key,value]of Object.entries(commonParameters))url.searchParams.set(key,value);
  const response=await fetcher(url.toString(),{method,headers:{...headers,...extra},body:body===undefined?undefined:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(timeout)});
- const data=await responseJSON(response,quotaPaths.has(path));
+ let data;
+ try{data=await responseJSON(response,quotaPaths.has(path));}
+ catch(error){error.httpStatus=response.status;throw error;}
  return {status:response.status,data,requestId:response.headers.get('x-request-id'),headers:response.headers};
 };}
 function ok(reply){if(reply.status<200||reply.status>=300||reply.data?.base?.code||reply.data?.base_resp?.status_code)throw new ChannelError('provider_http_'+reply.status);return reply.data;}
@@ -245,7 +247,9 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
    // A dedicated channel leaves queueing and account selection to the host.
    if(video&&!await videoRate.reserve(deadline,retryRateLimit))return checkedRefusal('minimax-api',
     {submission:'not_submitted',receipt:{reason:'local_rate_window'},errorCode:'api_rate_capacity'});
-   let reply=await calls[kind]('POST',path,body,headers,video?240000:undefined);
+   let reply;
+   try{
+   reply=await calls[kind]('POST',path,body,headers,video?240000:undefined);
    let refusal=officialRejection(reply);
    let initialRateLimit;
    if(video&&refusal?.errorCode==='official_rate_limited'){
@@ -279,12 +283,28 @@ export function officialDriver({imageAudioKey='',videoKey='',regenerationSource=
     if(!safeID(id))throw new ChannelError('task_id_unconfirmed');
     return {receipt:{id,kind,input:body}};
    }
+   if(kind==='image'&&(!Array.isArray(out?.data)||!out.data.length))throw new ChannelError('image_result_missing');
    const outputs=kind==='image'?(out.data??[]).map(x=>media(x.url,'image')):[media(kind==='voice'?out.trial_audio:out.data?.audio,'audio')];
    if(kind==='voice'){
     if(typeof out.voice_id!=='string'||!out.voice_id)throw new ChannelError('voice_id_unconfirmed');
     outputs[0].voice={provider:'minimax',id:out.voice_id,kind:'design',channel:'api',account:identityFor(r),compatibleModels:['speech-2.8-hd','speech-2.8-turbo','speech-2.6-hd','speech-2.6-turbo',...['speech-2.8-hd','speech-2.8-turbo','speech-2.6-hd','speech-2.6-turbo'].map(m=>m+'-auto')]};
    }
    return {receipt:{responseDigest:hash(canonical(out)),kind},observation:{state:'done',media:outputs,metadata:{model:modelID(r),endpoint:path,requestId:out.request_id??out.trace_id,usage:out.usage??out.extra_info??{},aigc_watermark:body.aigc_watermark}}};
+   }catch(error){
+    // Whitelist diagnostic fields only. A provider error or a transport
+    // failure never establishes non-submission and cannot authorize a retry.
+    const status=reply?.status??error?.httpStatus;
+    const code=reply?.data?.base_resp?.status_code??reply?.data?.error?.code;
+    const reason=['provider_response_unknown','provider_response_oversize','image_result_missing',
+     'provider_media_unknown','task_id_unconfirmed','voice_id_unconfirmed','submission_unconfirmed'].includes(error?.code)
+     ?error.code:reply?'upstream_response':error?.name==='TimeoutError'?'timeout':'transport';
+    const failure=new ChannelError(error instanceof ChannelError?error.code:'submission_unconfirmed');
+    failure.diagnostic={reason};
+    if(Number.isInteger(status)&&status>=100&&status<600)failure.diagnostic.httpStatus=status;
+    if((typeof code==='number'||typeof code==='string')&&/^\d{1,8}$/.test(String(code)))failure.diagnostic.providerCode=String(code);
+    if(error?.rateLimit)failure.rateLimit=error.rateLimit;
+    throw failure;
+   }
   },
   async observe(receipt,r){
    if(capability(r)==='transcription')return transcriptionObservation(receipt,r.parameters?.source_duration_ms);

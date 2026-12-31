@@ -1,4 +1,4 @@
-// The four process entry points own their route. Caller data never selects a
+// The five process entry points own their route. Caller data never selects a
 // driver, an executable, a journal, an upstream URL, or a fallback account.
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
@@ -29,6 +29,7 @@ const providers = new Map([
   target('volcengine-ark', 'ark', 'api', [...generation, 'seed-audio']),
   target('minimax-design', 'minimax', 'subscription', [...audio, 'minimax-subscription', 'design-models',
     'design-audio-reference', 'design-video-reference', 'subscription-credential']),
+  target('minimax-asr', 'minimax', 'api', ['transcription']),
   target('minimax-api', 'minimax', 'api', [...audio, 'transcription'])
 ].map(item => [item.id, item]));
 
@@ -148,6 +149,8 @@ export function acceptsRequest(channel, request, allowExisting = true) {
   }
   if (!provider) return true;
   if (request?.channel !== provider.route) return false;
+  if (provider.id === 'minimax-asr' && request.model !== 'asr-1.0') return false;
+  if (provider.id === 'minimax-api' && request.model === 'asr-1.0' && !channel.records.has(request.jobId)) return false;
   if (typeof request.model !== 'string' || request.model.endsWith('-auto')) return false;
   const grant = accountGrant(channel, request);
   if (!grant) return false;
@@ -180,6 +183,7 @@ export function acceptsEndpoint(req, provider) {
       req.headers['x-ordiweft-review-scope'] !== undefined) return false;
   if (req.url === '/v1/tasks' || req.url === '/v1/quotes') return typeof grant === 'string';
   if (req.url === '/v1/settings') return true;
+  if (req.url === '/v1/api-credential') return api && req.method === 'PUT' && grant === undefined;
   if (req.url === '/v1/api-connections') return api;
   if (req.url === '/v1/review-peer' || req.url === '/v1/image-review-inputs') return false;
   if (req.url === '/v1/image-review' || req.url === '/v1/image-review-lease') {

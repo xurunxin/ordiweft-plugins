@@ -6,9 +6,10 @@ import { ImageReviews } from '../ark-jimeng-channel/image-reviews.mjs';
 import { arkAssets } from '../ark-jimeng-channel/ark-assets.mjs';
 import { startServer } from '../ark-jimeng-channel/server.mjs';
 
+import { installCredentials } from '../api-credentials.mjs';
+
 export async function openAPI({ root, options, env }) {
   const key = arkAPIKey(env).trim();
-  if (!key) throw Error('api_credentials_unconfigured');
   const api = arkDriver(key, options.models);
   const drivers = { api };
   if (options.seedAudio) {
@@ -18,10 +19,12 @@ export async function openAPI({ root, options, env }) {
   }
   const channel = await Channel.open({ root, drivers, provider: 'volcengine-ark' });
   try {
+    await installCredentials(channel, root, { 'ark-api': key }, keys => arkDriver(keys['ark-api'], options.models));
     if (options.assets) {
+      if (!channel.drivers.api.accountConnections.length) throw Error('review_requires_generation_key');
       const { project, realGroupId, validDays = 7, capacity = 50 } = options.assets;
       const assets = arkAssets({ accessKey: env.VOLCENGINE_ACCESS_KEY_ID, secretKey: env.VOLCENGINE_SECRET_ACCESS_KEY,
-        project, realGroupId, generationIdentity: api.identity });
+        project, realGroupId, generationIdentity: channel.drivers.api.identity });
       if (!assets) throw Error('review_credentials_unconfigured');
       channel.reviews = await ImageReviews.open(root, assets, { ttlMS: validDays * 86400000, capacity });
     }

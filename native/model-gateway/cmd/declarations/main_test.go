@@ -9,7 +9,7 @@ import (
 
 func TestSplitAndAdditionalProposalsStaySeparate(t *testing.T) {
 	split, next := declarations(false), declarations(true)
-	if len(split) != 4 || len(next) != 7 {
+	if len(split) != 5 || len(next) != 7 {
 		t.Fatalf("unexpected providers: %d split, %d additional", len(split), len(next))
 	}
 	for _, m := range catalog.Catalog() {

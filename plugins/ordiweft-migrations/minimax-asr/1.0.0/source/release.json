@@ -1,0 +1,348 @@
+{
+  "formatVersion": 1,
+  "packageId": "ordiweft-migrations/minimax-asr",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "runtime": "node",
+  "hostProtocol": 1,
+  "contributions": [
+    {
+      "id": "minimax-asr",
+      "kind": "provider"
+    }
+  ],
+  "compatibility": {
+    "version": 1,
+    "host": [
+      {
+        "id": "runtime.negotiation",
+        "version": 1
+      },
+      {
+        "id": "generation.output-count",
+        "version": 1
+      },
+      {
+        "id": "channel.negotiation",
+        "version": 1
+      },
+      {
+        "id": "generation.voice-bindings",
+        "version": 1
+      },
+      {
+        "id": "outputs.voice-identity",
+        "version": 1
+      },
+      {
+        "id": "generation.quote",
+        "version": 1
+      },
+      {
+        "id": "connections.video-reference-duration",
+        "version": 1
+      },
+      {
+        "id": "generation.transcription",
+        "version": 1
+      },
+      {
+        "id": "generation.reference-media-limits",
+        "version": 1
+      },
+      {
+        "id": "connections.audio-reference-duration",
+        "version": 1
+      }
+    ],
+    "sdk": {
+      "minimumVersion": "0.1.15",
+      "capabilities": [
+        {
+          "id": "invocation.negotiate",
+          "version": 1
+        }
+      ]
+    },
+    "channel": {
+      "version": 1,
+      "minimumVersion": "1.0.0",
+      "capabilities": [
+        {
+          "id": "channel.tasks",
+          "version": 1
+        },
+        {
+          "id": "channel.explicit-rejection",
+          "version": 1
+        },
+        {
+          "id": "channel.readonly-quote",
+          "version": 1
+        },
+        {
+          "id": "channel.transcription",
+          "version": 1
+        },
+        {
+          "id": "channel.provider-minimax-asr",
+          "version": 1
+        },
+        {
+          "id": "channel.gateway-admission",
+          "version": 1
+        },
+        {
+          "id": "channel.api-connection-grants",
+          "version": 1
+        }
+      ]
+    }
+  },
+  "requirements": [
+    {
+      "service": "connections",
+      "version": 1,
+      "operations": [
+        "request"
+      ]
+    },
+    {
+      "service": "assets",
+      "version": 1,
+      "operations": [
+        "read",
+        "decode",
+        "release"
+      ]
+    },
+    {
+      "service": "jobs",
+      "version": 1,
+      "operations": [
+        "checkpoint",
+        "wait"
+      ]
+    },
+    {
+      "service": "transfers",
+      "version": 1,
+      "operations": [
+        "download"
+      ]
+    },
+    {
+      "service": "outputs",
+      "version": 1,
+      "operations": [
+        "stage"
+      ]
+    },
+    {
+      "service": "media",
+      "version": 1,
+      "operations": [
+        "inspect"
+      ]
+    }
+  ],
+  "generation": {
+    "apiVersion": 2,
+    "id": "minimax-asr",
+    "name": "MiniMax ASR",
+    "version": "1.0.0",
+    "runtime": "process",
+    "auth": "api-key",
+    "secrets": [
+      "CHANNEL_URL",
+      "CHANNEL_TOKEN"
+    ],
+    "nodes": [],
+    "models": [
+      {
+        "id": "asr-1.0",
+        "label": "MiniMax ASR 1.0",
+        "capability": "speech.transcribe",
+        "hidden": true,
+        "inputKinds": [
+          "audio"
+        ],
+        "maxInputs": 1,
+        "inputRoles": {
+          "source_audio": {
+            "kind": "audio",
+            "label": "固定源音频",
+            "required": true
+          }
+        },
+        "transcription": {
+          "maxDurationMs": 500000,
+          "maxBytes": 50000000,
+          "wordTimestamps": true,
+          "speakerDiarization": true,
+          "languages": [
+            "zh",
+            "yue",
+            "en",
+            "ja",
+            "ko",
+            "th",
+            "vi",
+            "id",
+            "ms",
+            "fil",
+            "ar",
+            "tr",
+            "fr",
+            "de",
+            "es",
+            "it",
+            "pt",
+            "pl",
+            "ru",
+            "uk"
+          ]
+        },
+        "fields": {
+          "language": {
+            "type": "string",
+            "label": "识别语言",
+            "default": "",
+            "enum": [
+              "",
+              "zh",
+              "yue",
+              "en",
+              "ja",
+              "ko",
+              "th",
+              "vi",
+              "id",
+              "ms",
+              "fil",
+              "ar",
+              "tr",
+              "fr",
+              "de",
+              "es",
+              "it",
+              "pt",
+              "pl",
+              "ru",
+              "uk"
+            ]
+          },
+          "source_duration_ms": {
+            "type": "integer",
+            "label": "固定源时长（毫秒）",
+            "required": true,
+            "minimum": 1,
+            "maximum": 500000
+          },
+          "access": {
+            "type": "string",
+            "label": "接入方式",
+            "default": "api",
+            "enum": [
+              "api"
+            ],
+            "optionLabels": {
+              "api": "api"
+            }
+          }
+        }
+      }
+    ],
+    "scheduling": {
+      "independent": true,
+      "concurrency": 64,
+      "maxQueued": 20,
+      "cancelable": false
+    }
+  },
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "3ddf9be5c28fe27dad143a5dc76eea25222ad1dd68934a047064e56ed2fa40c5",
+      "bytes": 11560
+    },
+    {
+      "path": "NOTICE",
+      "sha256": "087b51a0629a3f2825a3a9732ec584b830c1d85c3c5af7c0acf26d56daf57783",
+      "bytes": 634
+    },
+    {
+      "path": "README.md",
+      "sha256": "34ac4136d052061887206186b924fc3de4e67ab2051c99d101b2aaf8c21fda9d",
+      "bytes": 205
+    },
+    {
+      "path": "adapter.mjs",
+      "sha256": "5ba5f9cd704060ca3bf4942991d68904bce1bf6eae3ed0f56f4692ab046a4d16",
+      "bytes": 3389
+    },
+    {
+      "path": "fixtures/connection.json",
+      "sha256": "5963426473809fbb9c7dc315b0ffca1ce2b2fdfaaf5e199f1b763f62a5390aa1",
+      "bytes": 4510
+    },
+    {
+      "path": "fixtures/connection.template.json",
+      "sha256": "5963426473809fbb9c7dc315b0ffca1ce2b2fdfaaf5e199f1b763f62a5390aa1",
+      "bytes": 4510
+    },
+    {
+      "path": "fixtures/policies/generate.json",
+      "sha256": "9ce94fdca3b0c2a35e4fd808ad9713a1ee342ecb798ab9b778f88ad823c190a7",
+      "bytes": 1636
+    },
+    {
+      "path": "fixtures/policies/quote.json",
+      "sha256": "97c2611f0cfa4bf9664bad08749062f970143c133878d26ef9cc42c49c559737",
+      "bytes": 1306
+    },
+    {
+      "path": "fixtures/verification.json",
+      "sha256": "8640e50cb4bfbb05b4c64d33226970d8e1b711e91c2b3cc14350ecd3411d0d9a",
+      "bytes": 89565
+    },
+    {
+      "path": "host.mjs",
+      "sha256": "5b7ae81b310ce2f6d2ed0b78db31461f967aa5fd0815f2debe667355bf98adf9",
+      "bytes": 20428
+    },
+    {
+      "path": "package.json",
+      "sha256": "d2089cc528667d913dbcfbefe884dfdb6c569427c2b3dbe93511784445ec0d44",
+      "bytes": 179
+    },
+    {
+      "path": "preflight.mjs",
+      "sha256": "f8e41bf3704153496bc2ed4f462932a5fc818cd736913430c3170468ee09b2e2",
+      "bytes": 5054
+    },
+    {
+      "path": "response.mjs",
+      "sha256": "87faffaf49c832eed63c709cdf2b68499e1e282da5dc18cf1a1a6b890607876e",
+      "bytes": 1497
+    }
+  ],
+  "channelAccounts": {
+    "subscription": "",
+    "slots": [
+      {
+        "purpose": "minimax-asr",
+        "label": "MiniMax ASR",
+        "scope": "仅用于语音转写，使用独立订阅凭据"
+      }
+    ]
+  },
+  "gatewayMappings": {
+    "asr-1.0": {
+      "channelId": "minimax-asr/api",
+      "converter": "v1",
+      "key": "asr-1.0",
+      "receipt": "channel-v1"
+    }
+  }
+}

@@ -10,10 +10,11 @@ const identity=/^[a-z][a-z0-9-]{0,62}\/[a-z][a-z0-9-]{0,62}\/[0-9]+\.[0-9]+\.[0-
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..')
 
 function requireValue(test,message){if(!test)throw Error(message)}
-const dedicatedRoutes=new Map([['jimeng','cli'],['volcengine-ark','api'],['minimax-design','subscription'],['minimax-api','api']])
+const dedicatedRoutes=new Map([['jimeng','cli'],['volcengine-ark','api'],['minimax-design','subscription'],['minimax-api','api'],['minimax-asr','api']])
 // Pin the reviewed 1.0.0 model schemas and mappings independently of the
 // candidate's recipe, including follow-ups which must have no mapping.
 const reviewedDeclarations=new Map([
+ ['minimax-asr','6bce04404b98a4196fce890c6081d2aa05ca9a5798254a43c9708bcc93c81e74'],
  ['jimeng','4a7fcd8766ce8f0dc1e7e5408970e7009a36e3c349c551ed997edbd8e1d90628'],
  ['volcengine-ark','980ec638d30bd75a8215dbccf5c09f078acdc89f3f3d496a7b7981cc9b064e85'],
  ['minimax-api','fd8b352de53b8697827ad350928ea078a9a66126d8b49c797c201f89871da076'],
@@ -28,10 +29,11 @@ async function checkDedicatedChannel(key,name,recipe,descriptor){
  const route=dedicatedRoutes.get(name),mini=name.startsWith('minimax-')
  const conversion=recipe.conversion,g=descriptor.generation
  exact(conversion,['generatorSHA256','declarationsSHA256'])
- requireValue(recipe.source.commit==='14c7da995567f9314387ce0f037c68acb82b9d08'&&
+ const asr=name==='minimax-asr'
+ requireValue(recipe.source.commit===(asr?'8dd2020b9900e48ba3fe3de1095a007452d13380':'14c7da995567f9314387ce0f037c68acb82b9d08')&&
   recipe.source.repository==='https://github.com/xurunxin/ordiweft-plugins'&&
-  recipe.source.path==='plugins/ordiweft-migrations/'+(mini?'minimax/2.2.10':'volcengine/2.2.11')+'/source'&&
-  conversion.generatorSHA256===sha(await regular(await anchored('scripts/split-channels.mjs')))&&
+  recipe.source.path==='plugins/ordiweft-migrations/'+(asr?'minimax-api/1.0.0':mini?'minimax/2.2.10':'volcengine/2.2.11')+'/source'&&
+  conversion.generatorSHA256===sha(await regular(await anchored(asr?'scripts/split-asr.mjs':'scripts/split-channels.mjs')))&&
   conversion.declarationsSHA256===sha(JSON.stringify(sorted(descriptor.gatewayMappings??{}))),'Dedicated channel conversion differs')
  const required=descriptor.compatibility?.channel
  const grants=route==='api'?'api-connection-grants':'subscription-grants'

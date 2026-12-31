@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/minimax-asr",
+  "releaseVersion": "1.0.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "8dd2020b9900e48ba3fe3de1095a007452d13380",
+    "path": "plugins/ordiweft-migrations/minimax-api/1.0.0/source"
+  },
+  "runtimeImage": "sha256:dc26ae92c9fb15cf6b1d63e20f0944b2efe0f115b20e00be48fb23fceb061c54",
+  "conversion": {
+    "generatorSHA256": "2800291487df97eefa8f8d567d5457be263107c37bc742d22ec07f4a43954481",
+    "declarationsSHA256": "2879d6f81b1faaa0a38cffc7c4b5bea248f719504d88b3a67d73533a65e4facc"
+  }
+}

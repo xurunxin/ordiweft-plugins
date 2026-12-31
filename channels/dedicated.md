@@ -8,6 +8,7 @@
 | volcengine-ark | [火山方舟](volcengine-ark-channel/README.md) | api | ark-api |
 | minimax-design | [MiniMax Design](minimax-design-channel/README.md) | subscription | 本实例的订阅账号和空间 |
 | minimax-api | [MiniMax API](minimax-api-channel/README.md) | api | minimax-image-audio、minimax-video 分别授权 |
+| minimax-asr | [MiniMax ASR](minimax-asr-channel/README.md) | api | minimax-asr，仅管理员转写 |
 
 ## 启动与授权
 
@@ -74,3 +75,9 @@ MiniMax Design 查余额、预估费用或查并发时，响应中如有重复�
 - 保留旧组合服务、安装记录、账号、令牌和原日志用于旧任务。确认旧普通生成已在宿主关闭后，可在升级后的组合服务配置文件设置 `compatibilityOnly` 为 `true`，经排空和备份后重启。兼容模式拒绝普通新任务，只允许重新读取已落盘的原命令和依赖原任务、账号及路线的操作。未设置时保留原行为。旧版已发布程序不识别该配置，应另由宿主限制入口。
 - 新旧服务不可共享可写目录、登录缓存或可续期的令牌文件。在旧账号仍有未决任务时保持其原服务。新环境完成独立授权前不切流。同一额度由宿主的共享额度组约束。回滚先停新增分配，保留两套日志和各自的查询入口，按原安装、原任务和原账号归属核实结果。
 - 部署前在仓库根目录运行 `node --test channels/dedicated.test.mjs deploy/channel-manager/manager.test.mjs`。测试包含本地进程和合成驱动，读取四个 1.0.0 清单验证协商，不执行发行包。真实供应商登录、身份、价格、额度、产物和真实 CLI 隔离仍需另行核验。
+
+## 独立登录和密钥设置
+
+即梦通过本实例的隔离系统身份完成设备登录，MiniMax Design 核对预登记的用户与空间后才保存凭据。用各自的订阅信息核实登录状态，余额读失败时保留上一次观察时间。后台可为独立 API 服务的空用途设置密钥。服务只在回环地址接受持有实例令牌并完成协议协商的宿主，密钥写入独占状态目录，响应只含用途和账号摘要。设置后仍需登记连接并明确授权模型。更换账号时另开实例，保留旧目录、账号和原任务查询路径。已配置的环境变量或已有文件不会被覆盖。
+
+服务重启前核对任务和存储，避免双写同一个目录。重启后核对协议、账号摘要、活动任务和原回执。MiniMax API 派发后状态不明时只记录分类、HTTP 状态和数字错误码。禁止从诊断推断未受理或自动重发。

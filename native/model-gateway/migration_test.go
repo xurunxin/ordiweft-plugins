@@ -85,7 +85,7 @@ func TestPhysicalMapping(t *testing.T) {
 	if len(total) != 56 {
 		t.Fatalf("expected 56 ordinary models plus 3 original-task models, got %d ordinary", len(total))
 	}
-	for provider, n := range map[string]int{"jimeng": 16, "volcengine-ark": 13, "minimax-design": 24, "minimax-api": 13} {
+	for provider, n := range map[string]int{"jimeng": 16, "volcengine-ark": 13, "minimax-design": 24, "minimax-api": 12, "minimax-asr": 1} {
 		if len(found[provider]) != n {
 			t.Fatalf("%s: %d models", provider, len(found[provider]))
 		}
@@ -104,7 +104,7 @@ func TestMigrationCoverage(t *testing.T) {
 	if _, err := os.Stat(root); os.IsNotExist(err) {
 		t.Skip("plugin source tree not present")
 	}
-	for provider, version := range map[string]string{"minimax": "2.2.10", "volcengine": "2.2.11", "minimax-api": "1.0.0", "minimax-design": "1.0.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0"} {
+	for provider, version := range map[string]string{"minimax": "2.2.10", "volcengine": "2.2.11", "minimax-api": "1.0.0", "minimax-asr": "1.0.0", "minimax-design": "1.0.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0"} {
 		raw, err := os.ReadFile(filepath.Join(root, provider, version, "source", "release.json"))
 		if err != nil {
 			t.Fatal(err)
@@ -128,6 +128,11 @@ func TestMigrationCoverage(t *testing.T) {
 		}
 		count := 0
 		for _, model := range body.Generation.Models {
+			// Frozen 1.0.0 declared transcription. Its original receipts remain readable.
+			if provider == "minimax-api" && model.ID == "asr-1.0" {
+				delete(body.GatewayMappings, model.ID)
+				continue
+			}
 			if slices.Contains([]string{"seedance-2.5-final", "kling-4.5-preview-final", "MiniMax-H3-Regeneration"}, model.ID) {
 				if _, present := body.GatewayMappings[model.ID]; present {
 					t.Fatal("continuation in gateway")
