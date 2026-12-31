@@ -6,8 +6,9 @@ import (
 	"gitea.nkit.top/xurx/Ordiweft/pkg/pluginhost"
 )
 
-func TestAPIMart152Receipts(t *testing.T) {
+func TestAPIMartReviewedReceipts(t *testing.T) {
 	for version, digest := range map[string]string{
+		"1.6.0": "5e5505164deb4726314a0d00d2c87b77b12991a776e68e759e2cf3545cf50ecc",
 		"1.5.1": "b23777ab3f0ddedb55cb985dfcf95fd7d47bdc12d831853b906f02fd9e56bcbd",
 		"1.5.2": "643ff2b1d9ab1e087bcaf2bc03399cc47d6d3ca67a3bbf0a08fdd4099cd52805",
 	} {

@@ -19,7 +19,7 @@ import (
 
 var pins = map[string]string{
 	"gpt-image": "1.1.7",
-	"apimart":   "1.5.2", "dashscope": "1.5.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.1.1", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
+	"apimart":   "1.6.0", "dashscope": "1.6.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.1.1", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
 	"higgsfield": "1.1.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0", "minimax-api": "1.0.0", "minimax-design": "1.0.0", "volcengine": "2.2.11", "minimax": "2.2.10",
 	"tapnow": "1.1.0", "tapnow-web": "1.1.0", "comfyui": "1.0.0", "mediatrack": "1.6.0", "morpheus-models": "1.0.0", "product-skills": "1.4.0",
 }
@@ -84,6 +84,9 @@ func details(provider string, x model) (key, label, route string) {
 		key, label = g.Family, g.FamilyLabel
 	}
 	switch x.ID {
+	// Different voice references and request contracts from Bailian and Ark.
+	case "qwen-audio-4-tts", "seed-audio-1.5":
+		key, label = x.ID+"-apimart", x.Label+" · APIMart"
 	case "gpt-image-1", "gpt-image-1-official":
 		key, label = "gpt-image-1", "GPT Image 1"
 	case "gpt-image-1.5", "gpt-image-1.5-official":
@@ -108,7 +111,10 @@ func details(provider string, x model) (key, label, route string) {
 		key, label = "kling-4.5-preview", "可灵 4.5 预览"
 	// A reused upstream ID and intent can still name unrelated actions.
 	// Give them distinct editor identities, grants and price bindings.
-	case "suno", "suno-sounds", "suno-inspiration", "suno-upload-cover", "suno-upload-extend", "suno-lyrics", "suno-tags",
+	case "nano-banana-3-ext-upscale", "nano-banana-3-ext-svg",
+		"acemusic-score-transcribe", "acemusic-song-describe",
+		"seed-audio-1.5-separate", "seed-audio-1.5-dubbing",
+		"suno", "suno-sounds", "suno-inspiration", "suno-upload-cover", "suno-upload-extend", "suno-lyrics", "suno-tags",
 		"flowmusic-lyria-3.5", "flowmusic-lyria-4", "flowmusic-lyrics", "flowmusic-upload",
 		"muse-video-ext", "muse-video-2-ext-reference", "wan2.6-template", "wan3.0-video-document", "wan3.0-video-prime-document",
 		"skyreels-v4-fast-grid", "skyreels-v4-fast-voice", "skyreels-v4-std-grid", "skyreels-v4-std-voice",

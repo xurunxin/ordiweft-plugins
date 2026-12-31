@@ -53,6 +53,51 @@ func modeInputs(m Mapping) []string {
 	return nil
 }
 
+func TestH3APIMartVariants(t *testing.T) {
+	for _, variant := range []string{"Highspeed", "Lite"} {
+		id := "MiniMax-H3-" + variant
+		a, b := route("apimart", id, "api"), route("minimax-api", id, "api")
+		params, err := Translate(b, a, map[string]any{"resolution": "480P", "aigc_watermark": false}, nil)
+		if err != nil || params["resolution"] != "480P" {
+			t.Fatal(id, params, err)
+		}
+		if _, err = Translate(a, b, params, nil); err != nil {
+			t.Fatal(id, err)
+		}
+		if variant == "Highspeed" {
+			if _, exists := params["watermark"]; exists {
+				t.Fatal("unsupported watermark")
+			}
+			if _, err = Translate(b, a, map[string]any{"aigc_watermark": true}, nil); err == nil {
+				t.Fatal("dropped watermark")
+			}
+		}
+	}
+}
+
+func TestQwen35ExactEditProjection(t *testing.T) {
+	a := route("apimart", "qwen-image-3.5", "api")
+	b := route("dashscope", "qwen-image-3.5", "api")
+	images := strings.Fields(strings.Repeat("image ", 10))
+	original := map[string]any{"size": "16:9", "resolution": "2K", "prompt_extend_mode": "agent", "consistent_edit": true, "n": 6}
+	params, err := Translate(a, b, original, images)
+	if err != nil || params["size"] != "2048*1152" || params["resolution"] != nil {
+		t.Fatal(params, err)
+	}
+	back, err := Translate(b, a, params, images)
+	if err != nil || !maps.Equal(original, back) {
+		t.Fatal(back, err)
+	}
+	for _, invalid := range []map[string]any{{"size": "auto"}, {"size": "1:1", "force_rgba": true, "consistent_edit": true}, {"size": "1:1", "nsfw_check": true}} {
+		if _, err := Translate(a, b, invalid, images); err == nil {
+			t.Fatal(invalid)
+		}
+	}
+	if _, err := Translate(a, a, original, append(images, "image")); err == nil {
+		t.Fatal("accepted 11 references")
+	}
+}
+
 func TestCatalog(t *testing.T) {
 	list := Catalog()
 	seen := map[[3]string]bool{}

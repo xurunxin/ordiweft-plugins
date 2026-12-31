@@ -52,10 +52,19 @@ func TestAdditionalOperations(t *testing.T) {
 			}
 		}
 	}
-	for _, op := range []string{"suno-lyrics", "suno-tags", "suno-sounds", "flowmusic-upload", "flowmusic-lyrics", "wan3.0-video-document", "skyreels-v4-fast-grid", "wan2.6-template", "seedance-2.5-draft"} {
+	for _, op := range []string{"nano-banana-3-ext-upscale", "nano-banana-3-ext-svg", "acemusic-score-transcribe", "acemusic-song-describe", "seed-audio-1.5-separate", "seed-audio-1.5-dubbing", "suno-lyrics", "suno-tags", "suno-sounds", "flowmusic-upload", "flowmusic-lyrics", "wan3.0-video-document", "skyreels-v4-fast-grid", "wan2.6-template", "seedance-2.5-draft"} {
 		m := route("apimart", op, "api")
 		if m.Key != op || PricingMode(m) != op {
 			t.Errorf("missing separate operation for %s", op)
+		}
+	}
+}
+
+func TestSeparateAudioContracts(t *testing.T) {
+	for _, id := range []string{"qwen-audio-4-tts", "seed-audio-1.5"} {
+		m := route("apimart", id, "api")
+		if m.Key != id+"-apimart" || PricingMode(m) != id {
+			t.Fatal(m)
 		}
 	}
 }

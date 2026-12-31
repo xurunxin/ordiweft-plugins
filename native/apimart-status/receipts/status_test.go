@@ -35,6 +35,9 @@ func TestAllAsyncProfiles(t *testing.T) {
 			}
 			result := map[string]string{"image.generate": `{"images":[{"url":["https://example.org/i"]}]}`, "video.generate": `{"videos":[{"url":"https://example.org/v"}]}`, "music.generate": `{"music":[{"audio_url":"https://example.org/a"}]}`}[p.capability]
 			want := 1
+			if !Recognizes("apimart", apimartRelease160, name) {
+				t.Fatal("new digest missing async profile")
+			}
 			if added160[name] && Recognizes("apimart", apimartRelease152, name) {
 				t.Fatal("old digest accepted future profile")
 			}

@@ -2,6 +2,79 @@ package gatewaycatalog
 
 import "strings"
 
+// Qwen 3.5 has the same edit controls and pixel presets on both channels.
+// Automatic sizing is provider-specific when a reference image sets the ratio.
+func qwen35(from, to Mapping, p parameters, m media) error {
+	if m.total() != m.image || m.image > 10 {
+		return ErrInputs
+	}
+	if n, ok := p.integer("n", 1); !ok || n < 1 || n > 6 {
+		return ErrParameters
+	}
+	for _, k := range []string{"consistent_edit", "force_rgba"} {
+		if v, has := p[k]; has {
+			if _, ok := v.(bool); !ok {
+				return ErrParameters
+			}
+		}
+	}
+	if p["consistent_edit"] == true && (m.image == 0 || p["force_rgba"] == true) {
+		return ErrParameters
+	}
+	if mode := p.str("prompt_extend_mode", "agent"); mode != "direct" && mode != "agent" {
+		return ErrParameters
+	}
+	const common = "size n prompt_extend prompt_extend_mode enable_thinking seed watermark consistent_edit force_rgba"
+	presets := map[string][2]string{
+		"1:1": {"1024*1024", "2048*2048"}, "4:3": {"1152*864", "2048*1536"}, "3:4": {"864*1152", "1536*2048"},
+		"16:9": {"1280*720", "2048*1152"}, "9:16": {"720*1280", "1152*2048"}, "3:2": {"1248*832", "2048*1360"}, "2:3": {"832*1248", "1360*2048"},
+	}
+	size := p.str("size", "auto")
+	if from.Provider == "apimart" {
+		resolution := p.str("resolution", "1K")
+		pair, known := presets[size]
+		if !known && size != "auto" || resolution != "1K" && resolution != "2K" {
+			return ErrParameters
+		}
+		if from.Provider == to.Provider {
+			return p.only(common + " resolution nsfw_check")
+		}
+		if size == "auto" {
+			if m.image != 0 {
+				return ErrParameters
+			}
+			pair = presets["1:1"]
+		}
+		p["size"] = pair[0]
+		if resolution == "2K" {
+			p["size"] = pair[1]
+		}
+		delete(p, "resolution")
+		return p.only(common)
+	}
+	if err := p.only(common); err != nil {
+		return err
+	}
+	if size == "auto" {
+		if from.Provider == to.Provider {
+			return nil
+		}
+		return ErrParameters
+	}
+	for ratio, pair := range presets {
+		for i, pixel := range pair {
+			if pixel == size {
+				if to.Provider == "apimart" {
+					p["size"] = ratio
+					p["resolution"] = [2]string{"1K", "2K"}[i]
+				}
+				return nil
+			}
+		}
+	}
+	return ErrParameters
+}
+
 func qwen(from, to Mapping, p parameters, m media) error {
 	if m.total() != m.image || m.image > 3 {
 		return ErrInputs
