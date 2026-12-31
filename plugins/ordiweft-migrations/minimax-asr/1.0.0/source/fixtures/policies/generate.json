@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "models": {
+    "asr-1.0": "asr-1.0"
+  },
+  "modelPointer": "/model",
+  "countPointer": "/count",
+  "body": {
+    "jobId": {
+      "$host": "job"
+    },
+    "actor": {
+      "$host": "actor-hash"
+    },
+    "model": {
+      "$host": "model"
+    },
+    "prompt": {
+      "$host": "prompt"
+    },
+    "count": {
+      "$host": "count"
+    },
+    "channel": "api",
+    "parameters": {
+      "language": {
+        "$host": "parameter",
+        "name": "language",
+        "optional": true
+      },
+      "source_duration_ms": {
+        "$host": "parameter",
+        "name": "source_duration_ms",
+        "optional": true
+      }
+    },
+    "inputs": {
+      "image": {
+        "$host": "inputs",
+        "kind": "image",
+        "encoding": "data-url"
+      },
+      "video": {
+        "$host": "inputs",
+        "kind": "video",
+        "encoding": "public-url"
+      },
+      "videoURLs": {
+        "$host": "inputs",
+        "kind": "video",
+        "encoding": "public-url"
+      },
+      "videoDurationMs": {
+        "$host": "inputs",
+        "kind": "video",
+        "encoding": "video-duration-ms"
+      },
+      "audio": {
+        "$host": "inputs",
+        "kind": "audio",
+        "encoding": "data-url"
+      },
+      "audioURLs": {
+        "$host": "inputs",
+        "kind": "audio",
+        "encoding": "public-url"
+      },
+      "avatarAudioDurationMs": {
+        "$host": "inputs",
+        "kind": "audio",
+        "role": "avatar_audio",
+        "encoding": "audio-duration-ms"
+      }
+    },
+    "sourceJob": {
+      "$host": "parameter",
+      "name": "sourceJob",
+      "optional": true
+    }
+  }
+}

@@ -1,10 +1,10 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hcfb5e23b6b99416ad8b980fd h1:OExGKFQ375gtpV+WufuCUajARFMcwA3bfQUa0nyXLh4=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hcfb5e23b6b99416ad8b980fd/go.mod h1:8QNdLjwBnXEPm4Aq+zn0DZstiiWvqKHh0Azq/js8C84=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h8cc89a75f9c0417f79be1286 h1:x6antxLfmUSlD/ZOUvjdZ9O0rnAba4YOT3CAoxhIs/Y=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h8cc89a75f9c0417f79be1286/go.mod h1:CGDD7R1YCc59vOex6pdRAWtAGbnafiFiRWDHUAiNglU=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=
 github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h9ea449544822657791bb1c49 h1:Fd1knRUt2vy/gMVoFpudBSKNFjrIHKdjUr1XeLT3mZo=
-github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h9ea449544822657791bb1c49/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.ha7ec5db46fb7282440bf4dc1 h1:fnRMWTksJr4zA7ryVOYI9LvhkhzeAJDlNA7ExgMOtSE=
+github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.ha7ec5db46fb7282440bf4dc1/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553/go.mod h1:yLgylt9V3tC2zQU62ZvyQaPQM2EAEi0xAQlOOKunMgI=

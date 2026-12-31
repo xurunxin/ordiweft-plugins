@@ -43,6 +43,7 @@ var channelTariffs = sync.OnceValue(func() string {
 		{"jimeng", "volcengine", slices.Concat(seed, []string{"doubao-seedance-2-6-261215", "doubao-seedance-2-6-flash", "happywan"}), true},
 		{"volcengine-ark", "volcengine", slices.Concat(seed, []string{"seed-audio-1.0"}), false},
 		{"minimax-design", "minimax", slices.Concat(mini, []string{"nano_banana_2_flash", "nano_banana_2", "elevenlabs-music-v2", "happywan", "happywan-prime", "wan3.0-video", "wan3.0-video-prime", "kling-v3-omni-video", "seed-audio-1.0"}), true},
+		{"minimax-asr", "minimax", []string{"asr-1.0"}, false},
 		{"minimax-api", "minimax", slices.Concat(mini, []string{"MiniMax-H3-Regeneration", "asr-1.0"}), false},
 	} {
 		for _, price := range base {

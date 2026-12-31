@@ -61,6 +61,9 @@
     "singleVideoCredit": "MINIMAX_CREDIT",
     "creditReason": "人民币秒价已配置，仍需核实本次 MiniMax Design 积分报价"
   },
+  "minimax-asr": {
+    "audioDuration": "asr-1.0"
+  },
   "minimax-api": {
     "patchImages": [
       "MiniMax-H3-Image",

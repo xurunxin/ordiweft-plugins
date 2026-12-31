@@ -14,6 +14,7 @@ on:
       - plugins/ordiweft-migrations/volcengine-ark/**
       - plugins/ordiweft-migrations/minimax-design/**
       - plugins/ordiweft-migrations/minimax-api/**
+      - plugins/ordiweft-migrations/minimax-asr/**
       - repository/npm-candidates.json
       - scripts/npm-gateway-review*
       - scripts/npm-catalog-pr.sh
@@ -47,6 +48,7 @@ on:
           - ordiweft-examples/gpt-image
           - ordiweft-migrations/jimeng
           - ordiweft-migrations/minimax-api
+          - ordiweft-migrations/minimax-asr
           - ordiweft-migrations/minimax-design
           - ordiweft-migrations/volcengine-ark
       reviewed_sha256:
@@ -131,7 +133,7 @@ jobs:
           [[ "$PACKAGE_ID" =~ ^[a-z0-9-]+/[a-z0-9-]+$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
           node scripts/registry.mjs check
           case "$PACKAGE_ID" in
-            ordiweft-examples/gpt-image|ordiweft-migrations/jimeng|ordiweft-migrations/minimax-api|ordiweft-migrations/minimax-design|ordiweft-migrations/volcengine-ark)
+            ordiweft-examples/gpt-image|ordiweft-migrations/jimeng|ordiweft-migrations/minimax-asr|ordiweft-migrations/minimax-api|ordiweft-migrations/minimax-design|ordiweft-migrations/volcengine-ark)
               node scripts/npm-gateway-review.mjs check "$PACKAGE_ID" "$VERSION" "$REVIEWED_SHA256" ;;
             *) [[ "$STAGE_GATEWAY" == 'false' ]] ;;
           esac

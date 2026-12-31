@@ -13,6 +13,7 @@ export const gatewayPackages = new Map([
   ['ordiweft-migrations/jimeng', '1.0.0'],
   ['ordiweft-migrations/volcengine-ark', '1.0.0'],
   ['ordiweft-migrations/minimax-design', '1.0.0'],
+  ['ordiweft-migrations/minimax-asr', '1.0.0'],
   ['ordiweft-migrations/minimax-api', '1.0.0']
 ])
 

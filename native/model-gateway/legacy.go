@@ -38,6 +38,9 @@ func physicalMapping(m Mapping) (Mapping, bool) {
 			m.Provider = "minimax-design"
 		case "api":
 			m.Provider = "minimax-api"
+			if m.Model == "asr-1.0" {
+				m.Provider = "minimax-asr"
+			}
 		default:
 			return Mapping{}, false
 		}
@@ -56,7 +59,7 @@ func parameterSchema(m Mapping) Mapping {
 	switch m.Provider {
 	case "jimeng", "volcengine-ark":
 		m.Provider = "volcengine"
-	case "minimax-design", "minimax-api":
+	case "minimax-design", "minimax-api", "minimax-asr":
 		m.Provider = "minimax"
 		if m.Route == "subscription" && (strings.HasPrefix(m.Key, "speech-2.") || m.Key == "music-3.0") {
 			m.Model += "-auto"

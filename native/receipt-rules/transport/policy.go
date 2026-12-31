@@ -74,7 +74,7 @@ func DedicatedRoute(provider string) string {
 		return "cli"
 	case "minimax-design":
 		return "subscription"
-	case "volcengine-ark", "minimax-api":
+	case "volcengine-ark", "minimax-api", "minimax-asr":
 		return "api"
 	}
 	return ""
@@ -88,6 +88,8 @@ func ChannelPolicy(provider string) (Channel, bool) {
 		return Channel{RouteField: "channel", ImageReview: true, Slots: []CredentialSlot{{Purpose: ReviewPurpose}}}, true
 	case "minimax-design":
 		return Channel{Currency: "MINIMAX_CREDIT", RouteField: "access", SubscriptionRoute: "subscription", VerifyBalance: true}, true
+	case "minimax-asr":
+		return Channel{RouteField: "access", Slots: []CredentialSlot{{Purpose: "minimax-asr", capability: "speech.transcribe"}}}, true
 	case "minimax-api":
 		return Channel{RouteField: "access", Slots: miniMaxSlots()}, true
 	}

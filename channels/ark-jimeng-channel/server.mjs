@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {serveCredential} from '../api-credentials.mjs';
 import {acceptsEndpoint,acceptsRequest,acceptsReceipt} from '../dedicated.mjs';
 import {timingSafeEqual} from 'node:crypto';
 import {pipeline} from 'node:stream/promises';
@@ -30,10 +31,11 @@ export async function startServer({channel,token,port=0}){
     if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>k!=='restart')||input.restart!==undefined&&typeof input.restart!=='boolean')throw new ChannelError('invalid_login_request');
     send(200,await channel.subscriptionLogin.start({restart:input.restart===true}));return;
    }
+   if(await serveCredential(req,send,channel))return;
    if(req.method==='GET'&&req.url==='/v1/api-connections'){
     const driver=channel.reviews?.driver,scope=channel.reviewPeer?.scope??(driver?.generationIdentity===channel.drivers.api?.identity?driver?.scope:undefined);
     const review=scope?{mode:channel.reviewPeer?'external':'local',scopeHint:'…'+scope.slice(-6)}:{mode:'unavailable'};
-    send(200,{version:1,items:channel.drivers.api?.accountConnections??[],review});return;
+    send(200,{version:1,...(channel.configureAPI?{credentialWritable:true}:{}),items:channel.drivers.api?.accountConnections??[],review});return;
    }
    if(req.method==='GET'&&req.url==='/v1/review-peer'){
     const driver=channel.reviews?.driver;

@@ -614,6 +614,24 @@
     "cliLabel": "MiniMax Design",
     "apiLabel": "MiniMax Design"
   },
+  "minimax-asr": {
+    "capability": "channel.provider-minimax-asr",
+    "resultPath": "/v1/status",
+    "probeSummary": "MiniMax ASR 暂未响应，未提交转写",
+    "channel": "MiniMax ASR",
+    "apiChannel": "MiniMax ASR",
+    "reasons": {
+      "asr_input_unsupported": {
+        "summary": "转写音频格式或时长不符合要求"
+      },
+      "asr_http_401": {
+        "summary": "转写密钥鉴权失败，请管理员核对独立转写授权"
+      }
+    },
+    "format": "task-v1",
+    "cliLabel": "MiniMax ASR",
+    "apiLabel": "MiniMax ASR"
+  },
   "minimax-api": {
     "capability": "channel.provider-minimax-api",
     "resultPath": "/v1/status",

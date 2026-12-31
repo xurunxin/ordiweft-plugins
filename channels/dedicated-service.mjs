@@ -38,6 +38,11 @@ async function open(provider, root, options, concurrency, env) {
       const { openAPI } = await import('./volcengine-ark-channel/runtime.mjs');
       return openAPI({ root, options, env });
     }
+    case 'minimax-asr': {
+      fields(options, []);
+      const { openASR } = await import('./minimax-asr-channel/runtime.mjs');
+      return openASR({ root, env });
+    }
     case 'minimax-api': {
       fields(options, ['regenerationSource']);
       check(['base_video', 'task_id'].includes(options.regenerationSource ?? 'base_video'));

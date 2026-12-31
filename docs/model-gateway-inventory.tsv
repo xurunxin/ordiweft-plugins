@@ -518,6 +518,7 @@ minimax-api	1.0.0	MiniMax-H3-Lite	video.generate	mapped	MiniMax-H3-Lite	api
 minimax-api	1.0.0	MiniMax-H3-Max	video.generate	mapped	MiniMax-H3-Max	api
 minimax-api	1.0.0	MiniMax-H3-Regeneration	video.generate	original-task	-	-
 minimax-api	1.0.0	asr-1.0	speech.transcribe	system	-	-
+minimax-asr	1.0.0	asr-1.0	speech.transcribe	system	-	-
 minimax-design	1.0.0	speech-2.8-hd	speech.generate	mapped	speech-2.8-hd	subscription
 minimax-design	1.0.0	speech-2.8-turbo	speech.generate	mapped	speech-2.8-turbo	subscription
 minimax-design	1.0.0	speech-2.6-hd	speech.generate	mapped	speech-2.6-hd	subscription

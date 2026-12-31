@@ -2,7 +2,7 @@
 
 本表按原清单顺序记录 59 条声明。56 条普通模型含别名，合并重复 ID 后，四包声明 66 条物理映射。另有 3 个型号只处理原任务。表中「可映射」指本地清单核验和合成转换已通过，实际开启仍需来源、版本、授权、价格、计量与回执兼容检查。没有执行真实供应商生成。
 
-- `jimeng/cli` 与 `minimax-design/subscription` 分属两个订阅空间。方舟的 `volcengine-ark/api` 使用 `ark-api`。表中「图音」和「视频」均为 `minimax-api/api`，分别要求 `minimax-image-audio` 和 `minimax-video` 授权。四包基线均为 1.0.0。
+- `jimeng/cli` 与 `minimax-design/subscription` 分属两个订阅空间。方舟的 `volcengine-ark/api` 使用 `ark-api`。表中「图音」和「视频」均为 `minimax-api/api`，分别要求 `minimax-image-audio` 和 `minimax-video` 授权。转写只用独立 minimax-asr 授权。五包基线均为 1.0.0。
 - 「默认」列依次写原渠道枚举默认值和原 `input_mode`。没有该字段的模型只列渠道。旧自动节点只能在表中原范围选路。渠道固定时只保留对应一项。范围不明时请保留原节点供核对。原任务操作只用原插件版本、账号及产物。后续新建草稿按实际签发服务处理。
 - 新包目标型号沿用旧具体 ID。MiniMax 别名去掉末尾 `-auto`，`seedream-5.5-auto` 和 `seedance-2.5-auto` 分别对应 `doubao-seedream-5-5-261028` 和 `doubao-seedance-2-5-260628`。如一行列出两个标准键，按目标列顺序对应，禁止跨键回退。
 - 价格核对以每行的原包版本、旧型号、原计量参数及已有有效产品价表为依据。旧作业沿用冻结价格。新映射要以标准键及计价参数对照用户积分，采购成本按目标渠道独立核验。缺价、成本未知、同档规则冲突不自动开放。别名和同账号的多种模式不增加可用额度。
@@ -67,7 +67,7 @@
 | `nano_banana_2` | subscription | Design | `nano_banana_2` | 版本待证，与 APIMart 隔离 |
 | `midjourney-8.2` | subscription | Design | `midjourney-8.2` | 独立四图，与拼图隔离 |
 | `elevenlabs-music-v2` | subscription | Design | `elevenlabs-music-v2` | 仅原渠道及原能力 |
-| `asr-1.0` | api | 图音 | `asr-1.0` | 仅管理员选定转写入口 |
+| `asr-1.0` | api | minimax-asr/api | `asr-1.0` | 仅管理员选定转写入口 |
 | `happywan` | subscription · reference | Design | `happywan` | 保留普通或 Prime 及素材模式 |
 | `happywan-prime` | subscription · reference | Design | `happywan-prime` | 保留普通或 Prime 及素材模式 |
 | `wan3.0-video` | subscription · text | Design | `wan3.0-video` | 保留分辨率与输入视频计量 |

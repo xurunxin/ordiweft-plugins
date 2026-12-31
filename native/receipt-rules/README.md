@@ -28,6 +28,6 @@
 
 ## 独立生成渠道
 
-`jimeng` 和 `minimax-design` 仅接受对应订阅账号。`volcengine-ark` 只接受 `ark-api`，`minimax-api` 依生成能力区分 `minimax-video` 与 `minimax-image-audio`。四个包分别协商 `channel.provider-<提供方标识>`，没有包内跨渠道回退。仅原发布包和账号可查询旧任务，新包不能继承旧任务的授权或凭据。
+`jimeng` 和 `minimax-design` 仅接受对应订阅账号。`volcengine-ark` 只接受 `ark-api`，`minimax-api` 依生成能力区分 `minimax-video` 与 `minimax-image-audio`。独立转写插件 minimax-asr 只接受同名用途并绑定语音转写。五个包分别协商 `channel.provider-<提供方标识>`，没有包内跨渠道回退。仅原发布包和账号可查询旧任务，新包不能继承旧任务的授权或凭据。
 
 [channel_tariffs.go](channel_tariffs.go) 按已审核的模型清单从内置费率表派生初始计价记录，保留原单位，只有订阅渠道继承积分计价。新增映射、别名以及运营方提供的外部费率文件都不会自动获得对应价格。升级时需逐项核对计价来源，缺价时不应自动选用该渠道。

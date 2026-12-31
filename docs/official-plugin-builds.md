@@ -430,3 +430,7 @@ foreach ($module in 'dashscope','fishaudio','receipt-rules') {
 网关按统一模型键和明确映射选择渠道。Kling 4.5 Preview 的即梦文生视频与 APIMart 文生视频共享键，样片、转正、首尾帧仍按各自输入条件筛选。手选渠道、禁止付费、超出预算和已受理的任务保留原有约束。
 
 GPT Image 2.6 Flare、Sunburst 的 1K 自动尺寸在两个适配器中使用不同字段。跨渠道时只去掉等价的默认尺寸与关闭的流式、覆盖层开关，保留规划强度。要求特定尺寸、蒙版或流式输出时不得静默降级。Qwen Image 3.5 的纯文本自动尺寸可在百炼和 APIMart 之间转换，编辑时需使用两侧共同支持的明确尺寸。模型键、定价标识、安装包版本和旧任务回执保持原值。发布时将 native/model-gateway 的新版本锁入宿主离线依赖归档。
+
+## 独立 MiniMax ASR
+
+使用 PowerShell 7 无配置启动。在插件仓库用 rtk proxy node scripts/registry.mjs check 检查目录，用 rtk proxy node --test channels/dedicated.test.mjs tests/dedicated-channels.test.mjs scripts/npm-gateway-review.test.mjs 验证分流和审批。用 rtk proxy node scripts/split-asr.mjs <空的临时输出根> 可从冻结的 minimax-api 1.0.0 复现源码，按目录构建流程核对独立 ZIP。minimax-asr 1.0.0 只进入候选清单，npm 上架仍需单独审核和发布回执。保留旧发行字节和历史账号。

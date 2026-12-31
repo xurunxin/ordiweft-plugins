@@ -292,7 +292,7 @@ export class Channel{
   }catch(e){
    this.save(record,record.submission==='not_submitted'
     ?{state:'rejected',submission:'not_submitted',errorCode:e.code??'fallback_unavailable'}
-    :{state:'unknown',submission:'unknown',errorCode:'submission_unconfirmed',...e.rateLimit?{submitRateLimit:e.rateLimit}:{}});
+    :{state:'unknown',submission:'unknown',errorCode:'submission_unconfirmed',...e.rateLimit?{submitRateLimit:e.rateLimit}:{},...e.diagnostic&&this.provider?.id==='minimax-api'?{submissionDiagnostic:e.diagnostic}:{}});
   }
  }
  apply(record,out){

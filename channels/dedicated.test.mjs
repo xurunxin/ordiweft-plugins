@@ -338,3 +338,79 @@ test('new voice outputs and re-use are scoped to one provider, account and concr
     } finally { await channel.close(); }
   }
 });
+
+for (const [provider, purpose, options] of [
+  ['minimax-asr', 'minimax-asr', {}], ['minimax-api', 'minimax-image-audio', {}],
+  ['volcengine-ark', 'ark-api', { models: ['doubao-seedream-5-5-261028'] }]
+]) {
+  test(provider + ' authenticates setup, isolates secrets and restores exactly the enrolled connection', async t => {
+    const stateRoot = await rootFor(t);
+    const env = { ORDIWEFT_CHANNEL_TOKEN: token, MINIMAX_API_KEY: 'wrong-legacy-only-key' };
+    if (provider === 'minimax-asr') env.MINIMAX_VIDEO_API_KEY = 'wrong-generation-key';
+    const input = { purpose, apiKey: 'synthetic-account-key-for-' + purpose };
+    let service = await startDedicated(provider, { stateRoot, options }, env);
+    try {
+      const call = await client(service.url, provider);
+      const initial = await call('/v1/api-connections');
+      assert.deepEqual(initial.data.items, []);
+      assert.equal(initial.data.credentialWritable, true);
+      const put = (body, headers = {}) => call('/v1/api-credential', body, headers, 'PUT');
+      assert.equal((await put(input, { authorization: 'Bearer wrong' })).status, 401);
+      assert.equal((await put({ ...input, purpose: 'other' })).status, 409);
+      const saved = await put(input);
+      assert.equal(saved.status, 200);
+      assert.equal(saved.data.purpose, purpose);
+      assert.ok(!JSON.stringify(saved).includes(input.apiKey));
+      assert.equal((await put({ ...input, apiKey: input.apiKey + 'other' })).status, 409);
+      await service.close();
+      service = await startDedicated(provider, { stateRoot, options }, env);
+      const current = await (await client(service.url, provider))('/v1/api-connections');
+      assert.deepEqual(current.data.items, [saved.data]);
+      assert.ok(!JSON.stringify(current).includes(input.apiKey));
+    } finally { await service.close(); }
+  });
+}
+
+test('standalone transcription accepts only its own grant and submits original bytes once', async t => {
+  const root = await rootFor(t);
+  const {openASR} = await import('./minimax-asr-channel/runtime.mjs');
+  const key = 'synthetic-asr-key-only';
+  const {channel} = await openASR({root,env:{MINIMAX_ASR_API_KEY:key,MINIMAX_VIDEO_API_KEY:'unused'}});
+  const service = await serveMiniMax({channel,token});
+  const original = globalThis.fetch;
+  let submits = 0;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    if (String(url).startsWith(service.url + '/')) return original(url, init);
+    assert.equal(url,'https://api.minimax.cn/v1/speech_to_text');
+    assert.equal(init.headers.Authorization,'Bearer '+key);
+    assert.equal(await init.body.get('file').text(),'fixture');
+    submits++;
+    return Response.json({text:'你好',duration:2,trace_id:'synthetic',segments:[{start:.1,end:.5,text:'你好',speaker:'S1'}]});
+  });
+  try {
+    const call=await client(service.url,'minimax-asr');
+    const id=(await call('/v1/api-connections')).data.items[0].id;
+    const r={jobId:'asr1',actor,model:'asr-1.0',prompt:'',count:1,channel:'api',parameters:{language:'zh',source_duration_ms:2000},inputs:{audio:['data:audio/wav;base64,'+Buffer.from('fixture').toString('base64')]}};
+    const headers={'x-ordiweft-job':r.jobId,'x-ordiweft-api-connection':'minimax-asr:'+id};
+    assert.equal((await call('/v1/tasks',r,{...headers,'x-ordiweft-api-connection':'minimax-image-audio:'+id})).status,409);
+    assert.equal((await call('/v1/tasks',{...r,model:'MiniMax-H3-Image'},headers)).status,409);
+    assert.equal((await call('/v1/tasks',r,headers)).status,202);
+    await Promise.all(channel.pending.values());
+    assert.equal(channel.records.get(r.jobId)?.state,'done');
+    assert.equal((await call('/v1/tasks',r,headers)).data.state,'done');
+    assert.equal(submits,1);
+  } finally {await service.close();}
+});
+
+test('unknown image response exposes only bounded diagnostics, no response or credential',async () => {
+  const {officialDriver}=await import('./minimax-channel/drivers.mjs');
+  let calls=0;
+  const driver=officialDriver({imageAudioKey:'synthetic-api-credential',retryRateLimit:false,
+    fetcher:async()=>{calls++;return new Response('sensitive diagnostic text',{status:502});}});
+  await assert.rejects(driver.submit({model:'MiniMax-H3-Image',channel:'api',jobId:'fixture',actor,prompt:'test',count:1,parameters:{}}), error=>{
+    assert.equal(error.diagnostic?.httpStatus,502);
+    assert.doesNotMatch(JSON.stringify(error),/sensitive|credential/);
+    return true;
+  });
+  assert.equal(calls,1);
+});
