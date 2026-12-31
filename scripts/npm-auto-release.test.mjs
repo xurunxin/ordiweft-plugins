@@ -44,13 +44,22 @@ test('selects only reviewed, explicitly pinned configured versions', () => {
   assert.throws(() => plan([request,request],[candidate],[old]), /Duplicate/)
   assert.throws(() => plan([request],[candidate],[]), /manual onboarding/)
 })
-test('excludes all unfinished TTS packages, not the distinct SeedAudio package', () => {
-  for (const name of ['doubao-speech','fish-audio','breeze-tts-api','breeze-tts-local']) {
+test('keeps unconfigured speech packages manual and allows SeedAudio', () => {
+  for (const name of ['doubao-speech','fish-audio','breeze-tts-local']) {
     const tts = {...candidate,npmPackage:'@daoxialiuren/ordiweft-'+name}
     assert.throws(() => plan([request],[tts],[{...tts,version:'1.0.0'}]), /not enabled/)
   }
   const seed = {...candidate,npmPackage:'@daoxialiuren/ordiweft-doubao-audio'}
   assert.deepEqual(plan([request],[seed],[{...seed,version:'1.0.0'}]),[seed])
+})
+test('Breeze online requires an explicit pinned request and an existing npm release', () => {
+  const next = {...candidate,packageId:'ordiweft-migrations/breeze-tts-api',npmPackage:'@daoxialiuren/ordiweft-breeze-tts-api'}
+  const before = {...next,version:'1.0.0'}
+  const approval = {packageId:next.packageId,version:next.version,sha256:next.sha256}
+  assert.deepEqual(plan([], [next], [before]), [])
+  assert.throws(() => plan([approval], [next], []), /manual onboarding/)
+  assert.throws(() => plan([{...approval,sha256:'1'.repeat(64)}], [next], [before]), /digest/)
+  assert.deepEqual(plan([approval], [next], [before]), [next])
 })
 test('MiniMax direct release is bound to the reviewed ZIP and a published predecessor',()=>{
   const next = {...candidate,packageId:'ordiweft-migrations/minimax',npmPackage:'@daoxialiuren/ordiweft-minimax',version:'2.2.10'}
