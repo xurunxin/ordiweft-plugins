@@ -3,6 +3,7 @@ package breezetts
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -28,7 +29,14 @@ func onlineVoice(r aigc.Request, params map[string]any) string {
 
 func (p *Plugin) validateOnline(r aigc.Request, g aigc.Generation, params map[string]any) error {
 	if g.Capability == "speech.generate" {
-		if !identifier.MatchString(onlineVoice(r, params)) {
+		id := onlineVoice(r, params)
+		if len(r.Inputs) > 0 && r.Inputs[0].URL != "" {
+			return fmt.Errorf("Breeze 仅接受宿主读取的参考音频")
+		}
+		if id == "" && len(r.Inputs) == 1 {
+			return nil
+		}
+		if !identifier.MatchString(id) {
 			return fmt.Errorf("请填写在线音色 ID 或连接 BreezeBlue 音色")
 		}
 		for _, voice := range append(append([]aigc.Voice{}, r.Voices...), voiceSlice(r.Voice)...) {
@@ -120,8 +128,24 @@ func WeightedBillableUnits(text string) int64 {
 	return units
 }
 func (p *Plugin) onlineSpeech(ctx context.Context, r aigc.Request, g aigc.Generation, params map[string]any, key string, meta map[string]any, fn func(aigc.Result)) (aigc.Result, error) {
-	voiceID := onlineVoice(r, params)
-	meta["usage"] = map[string]any{"billable_units": WeightedBillableUnits(g.Prompt)}
+	voiceID, pin, err := p.speechVoice(ctx, r, params, key, meta, fn)
+	if err != nil {
+		return aigc.Result{}, err
+	}
+	defer pin.Close()
+	units := WeightedBillableUnits(g.Prompt)
+	if meta["voiceRoute"] == "clone" {
+		if requestID, ok := meta["previewRequestId"].(string); ok {
+			if extra := p.cloneBillableUnits(ctx, key, requestID); extra != nil {
+				units += *extra
+				meta["cloneBillableUnits"] = *extra
+			}
+		}
+		if meta["cloneBillableUnits"] == nil {
+			meta["cloneUsagePending"] = true
+		}
+	}
+	meta["usage"] = map[string]any{"billable_units": units}
 	body, _ := json.Marshal(map[string]any{"text": g.Prompt, "model_id": "breeze-tts-2", "language_code": params["language_code"], "instructions": params["instructions"], "voice_settings": map[string]any{"guidance_scale": params["guidance_scale"], "speed": params["speed"], "volume": params["volume"], "use_speaker_boost": params["use_speaker_boost"]}})
 	var job struct {
 		ID      string `json:"generation_job_id"`
@@ -219,47 +243,10 @@ func (p *Plugin) onlineCreateVoice(ctx context.Context, r aigc.Request, g aigc.G
 		}
 	} else {
 		kind = "clone"
-		if len(r.Inputs) != 1 {
-			return aigc.Result{}, fmt.Errorf("Breeze 克隆需要一段参考音频")
-		}
-		in := r.Inputs[0]
-		if err := validateWAV(in.Data, true); err != nil {
+		var err error
+		previewID, err = p.clonePreview(ctx, r, g.Prompt, params, key, meta, fn)
+		if err != nil {
 			return aigc.Result{}, err
-		}
-		if len(in.Data) > 5_000_000 {
-			return aigc.Result{}, fmt.Errorf("Breeze 在线参考音频不能超过 5 MB")
-		}
-		// validateWAV allows ancillary chunks, so compute duration from the data chunk.
-		if wavDuration(in.Data) < 3 {
-			return aigc.Result{}, fmt.Errorf("Breeze 在线克隆至少需要 3 秒参考音频")
-		}
-		var body bytes.Buffer
-		w := multipart.NewWriter(&body)
-		_ = w.WriteField("name", stringValue(params["voice_name"]))
-		_ = w.WriteField("description", g.Prompt)
-		_ = w.WriteField("remove_background_noise", fmt.Sprint(params["remove_background_noise"]))
-		if params["language_code"] == "zh" {
-			_ = w.WriteField("reference_language_code", "zh")
-		}
-		part, _ := w.CreateFormFile("files", "reference.wav")
-		_, _ = part.Write(in.Data)
-		_ = w.Close()
-		var result struct {
-			ID           string `json:"generated_voice_id"`
-			Verification bool   `json:"requires_verification"`
-		}
-		if err := p.onlineJSON(ctx, "/v1/voice-previews/clone", key, w.FormDataContentType(), body.Bytes(), meta, fn, &result); err != nil {
-			return aigc.Result{}, err
-		}
-		if !identifier.MatchString(result.ID) {
-			return aigc.Result{}, fmt.Errorf("Breeze 克隆试听票据无效")
-		}
-		previewID = result.ID
-		meta["generatedVoiceId"] = previewID
-		meta["state"] = "preview_ready"
-		checkpoint(fn, meta)
-		if result.Verification {
-			return aigc.Result{}, fmt.Errorf("Breeze 要求完成音色验证；请在官方平台处理已保留的试听票据")
 		}
 		resp, err := p.request(ctx, "GET", "/v1/voice-previews/"+previewID+"/stream?output_format=wav_24000", key, "", nil)
 		if err != nil {
@@ -273,19 +260,20 @@ func (p *Plugin) onlineCreateVoice(ctx context.Context, r aigc.Request, g aigc.G
 	if err := validateWAV(audio, false); err != nil {
 		return aigc.Result{}, err
 	}
-	body, _ := json.Marshal(map[string]any{"voice_name": params["voice_name"], "voice_description": g.Prompt, "language_code": params["language_code"]})
-	var saved struct {
-		ID   string `json:"voice_id"`
-		Name string `json:"name"`
+	saved, err := p.storePreview(ctx, r, previewID, g.Prompt, params, key, meta, fn)
+	if err != nil {
+		if kind != "design" {
+			return aigc.Result{}, err
+		}
+		// Preserve the paid audition even if the save outcome is unknown.
+		saved.ID = fmt.Sprintf("ow_preview_%x", sha256.Sum256(audio))
+		meta["state"] = "preview_only"
+		meta["saveWarning"] = err.Error()
+		meta["localVoiceId"] = saved.ID
 	}
-	if err := p.onlineJSON(ctx, "/v1/voice-previews/"+previewID+"/save", key, "application/json", body, meta, fn, &saved); err != nil {
-		return aigc.Result{}, err
+	if saved.Name == "" {
+		saved.Name = stringValue(params["voice_name"])
 	}
-	if !identifier.MatchString(saved.ID) {
-		return aigc.Result{}, fmt.Errorf("Breeze 保存音色票据无效；请检查已保留的试听")
-	}
-	meta["voiceId"] = saved.ID
-	meta["state"] = "saved"
 	if id, ok := meta["previewRequestId"].(string); kind == "clone" && ok {
 		if units := p.cloneBillableUnits(ctx, key, id); units != nil {
 			meta["usage"] = map[string]any{"billable_units": *units}
@@ -337,4 +325,51 @@ func wavDuration(data []byte) float64 {
 		pos = start + n + n%2
 	}
 	return float64(size) / float64(rate)
+}
+
+func (p *Plugin) clonePreview(ctx context.Context, r aigc.Request, description string, params map[string]any, key string, meta map[string]any, fn func(aigc.Result)) (string, error) {
+	if len(r.Inputs) != 1 {
+		return "", fmt.Errorf("Breeze 克隆需要一段参考音频")
+	}
+	in := r.Inputs[0]
+	if err := validateWAV(in.Data, false); err != nil {
+		return "", err
+	}
+	if len(in.Data) > 5_000_000 {
+		return "", fmt.Errorf("Breeze 在线参考音频不能超过 5 MB")
+	}
+	// validateWAV allows ancillary chunks, so compute duration from the data chunk.
+	if wavDuration(in.Data) < 3 {
+		return "", fmt.Errorf("Breeze 在线克隆至少需要 3 秒参考音频")
+	}
+	var body bytes.Buffer
+	w := multipart.NewWriter(&body)
+	_ = w.WriteField("name", stringValue(params["voice_name"]))
+	_ = w.WriteField("description", description)
+	_ = w.WriteField("remove_background_noise", fmt.Sprint(params["remove_background_noise"]))
+	if params["language_code"] == "zh" {
+		_ = w.WriteField("reference_language_code", "zh")
+	}
+	part, _ := w.CreateFormFile("files", "reference.wav")
+	_, _ = part.Write(in.Data)
+	_ = w.Close()
+	var result struct {
+		ID           string `json:"generated_voice_id"`
+		Verification bool   `json:"requires_verification"`
+	}
+	if err := p.onlineJSON(ctx, "/v1/voice-previews/clone", key, w.FormDataContentType(), body.Bytes(), meta, fn, &result); err != nil {
+		return "", err
+	}
+	if !identifier.MatchString(result.ID) {
+		return "", fmt.Errorf("Breeze 克隆试听票据无效")
+	}
+	previewID := result.ID
+	meta["generatedVoiceId"] = previewID
+	meta["state"] = "preview_ready"
+	checkpoint(fn, meta)
+	if result.Verification {
+		return "", fmt.Errorf("Breeze 要求完成音色验证；请在官方平台处理已保留的试听票据")
+	}
+
+	return previewID, nil
 }

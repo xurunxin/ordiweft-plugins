@@ -270,6 +270,12 @@ go -C ../ordiweft-plugins/native/deployment test -mod=readonly ./...
 
 更新源码时先在新目录指定 --lock 生成内容寻址版本，再不带 --lock 验证。宿主中的压缩依赖包只供构建，管理面安装和启用仍须独立授权。浏览器依赖用 npm pack --ignore-scripts 按新版本生成，再核对 package-lock.json 中的 SHA-512。不要替换已发行版本或复用制品输出路径。
 
+### Breeze 在线语音
+
+[在线版 1.1.0](../native/breeze-tts/README.md) 需要宿主支持单音色模型的 `voice_preview` 备用输入和可恢复设计 ID 清单。使用固定宿主提交导出 SDK 后执行 `pwsh -NoProfile -File scripts/build-breeze-tts.ps1 -SDK <SDK> -SDKCommit <提交> -OutDir <新目录>`。使用宿主 `ordiweft-plugin verify` 和 `pack` 复核新版本，再用 `go run scripts/npm-pack.go <source> <新ZIP>` 核对自动流程的摘要。
+
+仅在线包 `@daoxialiuren/ordiweft-breeze-tts-api` 使用 GitHub 自动发布。合入候选后，单独审核锁定版本和 ZIP 摘要的 `repository/npm-auto-release-requests.json`。发布后核对 npm 内嵌 ZIP 和目录 PR。部署需用 `scripts/prepare-breeze-stdio.ps1` 准备匹配的可执行文件与清单，保留插件状态目录。npm 发布不会更改运行中的渠道或本地研究版。
+
 独立推理服务的部署入口见 [IndexTTS](../deploy/indextts/compose.yaml) 和 [Breeze TTS](../deploy/breezetts/compose.yaml)。
 
 ### 产品技能

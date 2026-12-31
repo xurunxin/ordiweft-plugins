@@ -14,7 +14,7 @@ const packageId = /^[a-z0-9-]+\/[a-z0-9-]+$/
 const version = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/
 const digest = /^[a-f0-9]{64}$/
 const allowed = new Set([
-  'apimart', 'comfyui', 'dashscope', 'doubao-audio', 'higgsfield',
+  'apimart', 'breeze-tts-api', 'comfyui', 'dashscope', 'doubao-audio', 'higgsfield',
   'indextts', 'mediatrack', 'minimax', 'product-skills', 'tapnow', 'tapnow-web', 'volcengine'
 ].map(name => '@daoxialiuren/ordiweft-' + name))
 const key = entry => entry.packageId + '@' + entry.version

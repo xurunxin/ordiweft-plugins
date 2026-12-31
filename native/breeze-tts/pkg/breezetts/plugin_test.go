@@ -143,6 +143,8 @@ func TestOnlineAsyncReceiptAndNoRetry(t *testing.T) {
 			t.Error("missing key")
 		}
 		switch r.URL.Path {
+		case "/v1/voices/voc_test":
+			fmt.Fprint(w, `{"voice_id":"voc_test"}`)
 		case "/v1/text-to-speech/voc_test":
 			posts.Add(1)
 			var body struct {
@@ -192,6 +194,10 @@ func TestOnlineAsyncReceiptAndNoRetry(t *testing.T) {
 func TestOnlineFailedSubmissionKeepsRecoveryHeader(t *testing.T) {
 	var posts atomic.Int32
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "GET" {
+			fmt.Fprint(w, `{"voice_id":"voc_test"}`)
+			return
+		}
 		posts.Add(1)
 		w.Header().Set("history-item-id", "hist_recover")
 		w.WriteHeader(503)
@@ -212,6 +218,10 @@ func TestOnlineDesignSavesReusableVoice(t *testing.T) {
 	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		paths = append(paths, r.URL.Path)
 		switch r.URL.Path {
+		case "/v1/entitlements":
+			fmt.Fprint(w, `{"saved_voice_limit":5}`)
+		case "/v1/voices":
+			fmt.Fprint(w, `{"voices":[],"total":0,"page":1}`)
 		case "/v1/voice-previews/design":
 			var body struct {
 				Description string `json:"voice_description"`
@@ -235,13 +245,13 @@ func TestOnlineDesignSavesReusableVoice(t *testing.T) {
 	}))
 	defer s.Close()
 	p := &Plugin{Online: true, URL: s.URL}
-	r := requestFor(p, "breeze-voice-design", "温柔清晰的声音", map[string]any{"voice_name": "新音色"})
+	r := requestFor(p, "breeze-voice-design", "温柔清晰的声音", map[string]any{"voice_name": "新音色", "preview_text": "欢迎来到织序，让创意拥有声音。"})
 	var receipt string
 	result, err := p.Execute(context.Background(), r, func(v aigc.Result) { receipt = string(v.Metadata) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(paths) != 2 || result.Media[0].Voice.ID != "voc_new" || !strings.Contains(receipt, "preview_test") {
+	if len(paths) != 4 || result.Media[0].Voice.ID != "voc_new" || !strings.Contains(receipt, "preview_test") {
 		t.Fatal("voice/save receipt mismatch")
 	}
 	if !strings.Contains(string(result.Metadata), `"billable_units":28`) {
@@ -266,6 +276,10 @@ func TestOnlineCloneUsesOnlyOriginalRequestMetering(t *testing.T) {
 					writes.Add(1)
 				}
 				switch r.URL.Path {
+				case "/v1/entitlements":
+					fmt.Fprint(w, `{"saved_voice_limit":5}`)
+				case "/v1/voices":
+					fmt.Fprint(w, `{"voices":[],"total":0,"page":1}`)
 				case "/v1/voice-previews/clone":
 					w.Header().Set("X-Request-ID", "clone-request")
 					fmt.Fprint(w, `{"generated_voice_id":"preview_test","requires_verification":false}`)

@@ -80,7 +80,7 @@ npm stage publish <生成的tgz> --ignore-scripts --access public
 
 ### 自动直接发布（限已绑定的包）
 
-- 保留上面的人工暂存流程。自动通道使用同一个 `npm-release.yml` 与 `npm-release` GitHub 环境，但 npm 的包级 Trusted Publisher 必须另允许 `npm publish`；不需要 `npm dist-tag` 或长效发布 token。首发新包、未配置的豆包语音 TTS、Fish Audio TTS、Breeze TTS API/Local 继续人工处理；单独的豆包 SeedAudio 已列入自动通道。
+- 保留上面的人工暂存流程。自动通道使用同一个 `npm-release.yml` 与 `npm-release` GitHub 环境，但 npm 的包级 Trusted Publisher 必须另允许 `npm publish`；不需要 `npm dist-tag` 或长效发布 token。首发新包、未配置的豆包语音 TTS、Fish Audio TTS、Breeze TTS Local 继续人工处理。Breeze TTS API 和豆包 SeedAudio 已列入自动通道。
 - 将已审核的不可变候选加入 `repository/npm-candidates.json`，并在单独审核的发版变更中向 `repository/npm-auto-release-requests.json` 追加 `{"packageId":"<候选包ID>","version":"<确切版本>","sha256":"<ZIP摘要>"}`。只有该请求文件在 `main` 的变化触发自动通道；安装工作流时清单为空，不补发历史版本。普通代码、配方和目录变更均不会触发。
 - 工作流先核对候选并向 npm 查精确版本。若已存在，只校验公开 tarball 与内嵌 ZIP，不覆盖、不重发；若不存在，只发比该包当前 `latest` 更新的版本。请求明确且字节匹配才发版。npm 状态未知时，先查原版，再用工作流的 `reconcile_automatic` 重新核对，不能人工换版本重试。
 - 目录更新 job 没有 npm OIDC 权限，只会重新验证公开字节、递增修订并生成或更新官方目录 PR，不直接写入 `main`，也不自动批准或合并。GitHub 若禁止 Actions 创建 PR，先保留 npm 已发布事实，按原手工目录核对流程处理，不为此放宽分支保护。只有目录 PR 审核并合入，插件中心才看到该版本；TUF 与部署流程不变。为了避免重复，目录已收录的请求以后只校验登记一致性。
