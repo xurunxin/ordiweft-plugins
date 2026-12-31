@@ -12,14 +12,19 @@ import (
 )
 
 func main() {
+	aliases := flag.Bool("aliases", false, "print secondary keys separately for review, never overwrite primary declarations")
 	additional := flag.Bool("additional", false, "print only the additional reviewed declarations, instead of the four split channels")
 	flag.Parse()
-	if err := json.NewEncoder(os.Stdout).Encode(declarations(*additional)); err != nil {
+	if err := json.NewEncoder(os.Stdout).Encode(proposals(*additional || *aliases, *aliases)); err != nil {
 		log.Fatal(err)
 	}
 }
 
 func declarations(additional bool) map[string]map[string]map[string]string {
+	return proposals(additional, false)
+}
+func proposals(additional, aliases bool) map[string]map[string]map[string]string {
+	seen := map[[2]string]string{}
 	out := map[string]map[string]map[string]string{}
 	for _, m := range catalog.Catalog() {
 		target, ok := catalog.PhysicalMapping(m)
@@ -27,6 +32,16 @@ func declarations(additional bool) map[string]map[string]map[string]string {
 			target, ok = m, catalog.Additional(m)
 		}
 		if !ok {
+			continue
+		}
+		id := [2]string{target.Provider, target.Model}
+		prev := seen[id]
+		alias := prev != "" && prev != target.Key
+		if alias && (target.Provider != "apimart" || target.Route != "api-extended") {
+			log.Fatal("unreviewed alias")
+		}
+		seen[id] = target.Key
+		if aliases != alias {
 			continue
 		}
 		if out[target.Provider] == nil {

@@ -40,9 +40,9 @@ func TestPinnedInventory(t *testing.T) {
 	for _, row := range rows[1:] {
 		counts[row[4]]++
 	}
-	// Snapshot of the reviewed 577 models plus six packages without static
+	// Snapshot of the reviewed 584 models plus six packages without static
 	// declarations. New releases must undergo a new classification review.
-	want := map[string]int{"new": 226, "mapped": 195, "system": 6, "hidden": 19, "original-task": 23, "disabled": 108, "dynamic": 3, "content": 3}
+	want := map[string]int{"new": 233, "mapped": 195, "system": 6, "hidden": 19, "original-task": 23, "disabled": 108, "dynamic": 3, "content": 3}
 	if !maps.Equal(counts, want) {
 		t.Fatalf("unreviewed inventory change: %v", counts)
 	}

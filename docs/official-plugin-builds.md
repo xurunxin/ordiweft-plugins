@@ -147,6 +147,38 @@ APIMart 1.3.12 新增 [Nano Banana 3 官方版](../native/apimart/README.md#参�
 
 1.3.0 的构建需使用包含 `aigc.ModelGenerationMode` 的 Go SDK 导出。宿主通过该声明合并模型菜单并判定自动模式，定价、提交与原任务恢复继续按具体模型 ID 处理。1.3.1 需使用含 `Model.AudioRequiresVisual` 与 `PromptSpec.ReferenceSyntax` 的宿主和 SDK，以便在画布与适配器执行相同的多模态约束。1.3.2 需要支持 `ModelGenerationMode.TextLabel` 的宿主和 Go SDK，才能用同一执行模型呈现文生和有素材的生成方式。1.3.3 使用支持背景音频模式、可省略的模式参数和可编辑续写提示词的宿主与 Go SDK。1.3.4 使用含 `Model.OutputCount` 的 SDK，支持按参数接收尾帧和 Seedream 图层。宿主同时处理 MOV 资产与 Seedance 4K、Zoe 样片续作估算。参数范围与公开文档缺口见 [APIMart 源码说明](../native/apimart/README.md#134-参数核对)。1.3.5 使用支持字段 `deprecated` 的宿主与 Go SDK，保持旧草稿可读并省略已退役的请求字段。宿主提供可灵源视频时长校验及基于源视频时长的估算。1.3.6 需使用支持 promptText、imageLayer、音频 ZIP 和图片／音乐原任务绑定的宿主与 SDK。验证时核对 H3 增强结果写回、Seedream OCR 按 URL 顺序绑定、Suno 回执内音轨序号以及 Midjourney 四宫格。1.3.7 需使用支持无环续作链、mask 与 allowOptionalPrompt 的宿主和 SDK。合成验证应覆盖四宫格到放大单图再到遮罩重绘、原图版本绑定、PNG 真实尺寸、MODAL 回执及一次提交。线上安装需先审查并登记正式制品摘要。
 
+## APIMart 1.7.0 标准与 Ext 路由
+
+[发行配方](../plugins/ordiweft-migrations/apimart/1.7.0/recipe.json)固定插件源提交。构建后用宿主打包并比对描述符摘要。同步核对 `native/apimart-status/receipts` 的离线解码快照及版本白名单，再生成宿主模块锁。原任务按原版本查询。新型号不可使用旧摘要查询。仅打包和注册表检查不会安装或发布插件。
+
+下表列出 9 组新增与 8 组复核。表内标准渠道按目录分别使用 `api` 或 `api-official`，扩展渠道使用 `api-extended`。型号名是否含 ext 不能作为判断依据。完整渠道和历史独立键见[生成目录](model-gateway-inventory.tsv)。兼容性按操作、输入与显式参数逐次判断。
+
+| 范围 | 统一模型 | 标准或官方执行型号 | Ext 执行型号 |
+| --- | --- | --- | --- |
+| 新增 | `gpt-image-2.5-flare` | `gpt-image-2.5-flare` | `gpt-image-2.5-ext-flare` |
+| 新增 | `gpt-image-2.5-sunburst` | `gpt-image-2.5-sunburst` | `gpt-image-2.5-ext-sunburst` |
+| 新增 | `gpt-image-2.6-flare` | `gpt-image-2.6-flare` | `gpt-image-2.6-ext-flare` |
+| 新增 | `gpt-image-2.6-sunburst` | `gpt-image-2.6-sunburst` | `gpt-image-2.6-ext-sunburst` |
+| 新增 | `gemini-nano-banana-3` | `gemini-nano-banana-3` | `nano-banana-3-ext` |
+| 新增 | `grok-imagine-image-2.0` | `grok-imagine-image-2.0`、`grok-imagine-image-2.0-reference` | `grok-imagine-2.0-ext` |
+| 新增 | `grok-imagine-video-1.5` | `grok-imagine-video-1.5` | `grok-imagine-1.5-video-apimart`、`grok-imagine-1.5-video-apimart-reference`、`grok-imagine-1.5-video-apimart-frames` |
+| 新增 | `gemini-omni-1.1-flash` | `gemini-omni-1.1-flash`、`gemini-omni-1.1-flash-frames`、`gemini-omni-1.1-flash-edit`、`gemini-omni-1.1-flash-extend` | `Omni-Flash-Ext`、`Omni-Flash-Ext-frames` |
+| 新增 | `gemini-omni-1.2-flash` | `gemini-omni-1.2-flash`、`gemini-omni-1.2-flash-frames`、`gemini-omni-1.2-flash-edit`、`gemini-omni-1.2-flash-extend` | `gemini-omni-1.2-flash-ext`、`gemini-omni-1.2-flash-ext-frames`、`gemini-omni-1.2-flash-ext-edit`、`gemini-omni-1.2-flash-ext-extend` |
+| 复核 | `gemini-2.5-flash-image-preview` | `gemini-2.5-flash-image-preview-official` | `gemini-2.5-flash-image-preview` |
+| 复核 | `gemini-3-pro-image-preview` | `gemini-3-pro-image-preview-official` | `gemini-3-pro-image-preview` |
+| 复核 | `gemini-3.1-flash-image-preview` | `gemini-3.1-flash-image-preview-official` | `gemini-3.1-flash-image-preview` |
+| 复核 | `gemini-3.1-flash-lite-image` | `gemini-3.1-flash-lite-image` | `gemini-3.1-flash-lite-image-ext` |
+| 复核 | `gemini-nano-banana-2.1` | `gemini-nano-banana-2.1` | `gemini-nano-banana-2.1-ext` |
+| 复核 | `gpt-image-2` | `gpt-image-2-official` | `gpt-image-2` |
+| 复核 | `veo3.1-fast` | `veo3.1-fast-official`、`veo3.1-fast-official-frames` | `veo3.1-fast` |
+| 复核 | `veo3.1-quality` | `veo3.1-quality-official`、`veo3.1-quality-official-frames` | `veo3.1-quality` |
+
+- GPT Image 2.5/2.6 的固定型号只向原 Ext 接口传对应的 `version`。禁止跨 Flare 和 Sunburst。2.6 Ext 只接单张常规输出，透明背景、精确尺寸与无法确认的 SVG 不自动换入。
+- [Nano Banana 3 标准接口](https://docs.apimart.ai/en/api-reference/images/gemini-nano-banana-3/generation.md)已补齐视频、文档、搜索、系统指令与拆层等接入。文档通过 `document_urls`，视频通过有序素材输入。标准支持 TXT，Ext 排除 TXT。12 MB 单图可走标准，超出 Ext 普通编辑限制。标准的 `size`、`google_image_search` 分别对应 Ext 的 `aspect_ratio`、`image_search`。标准的超分、SVG 与同名任务分别对接 `nano-banana-3-ext-upscale`、`nano-banana-3-ext-svg`。PNG 拆层、蒙版和分层 SVG 不互换。Ext 分层 SVG 按两张计采购成本，蒙版缺价时阻止报价。
+- Grok 图片的明确分辨率和带参考多张不能转给 Ext。视频首尾帧不降为普通参考。[Omni 1.1 标准时长](https://docs.apimart.ai/en/api-reference/videos/gemini-omni-1.1-flash/generation.md)由供应商决定，共同样本不填秒数。明确时长仅可选支持该档的 Ext（4、6、8、10 秒）。编辑和续写保留各自模式。
+- [供应商价目表](https://apimart.ai/zh/pricing)用于复核采购档位。不能从某一规格的折扣推断其他规格，也不能据此改写平台积分价或用户的选路策略。
+
+
 ## Node 适配器
 
 使用 Node 24.20.0，并按各项目锁文件准备原 SDK、私有维护工具归档及 TypeScript 缓存。归档由维护者单独取得。按包 README 在隔离构建目录执行 `npm ci --offline --ignore-scripts --no-audit --no-fund`、`npm test` 和 `npm run build`，再用可信 CLI 打包。MiniMax 和即梦渠道进程由部署者独立安装和管理。

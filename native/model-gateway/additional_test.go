@@ -33,7 +33,16 @@ func TestAdditionalOperations(t *testing.T) {
 			if dest.Key != m.Key || m == dest || PricingMode(m) == "" {
 				continue
 			}
-			// Only these four identical products share the existing APIMart tariff.
+			if m.Key == "grok-imagine-image-2.0" && m.Route != dest.Route && (m.Mode == "reference" && dest.Mode == "reference") {
+				continue
+			}
+			if op, ok := sharedOperation(m); ok && op == PricingMode(dest) && (m.Route == "api-extended" || dest.Route == "api-extended") {
+				if m.Mode != dest.Mode && m.Key != "grok-imagine-video-1.5" && m.Key != "grok-imagine-image-2.0" && m.Key != "gemini-omni-1.1-flash" && m.Provider == dest.Provider {
+					t.Fatal("unreviewed mode", m, dest)
+				}
+				continue
+			}
+			// The standalone GPT plugin shares the standard tariff.
 			switch m.Key {
 			case "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
 				if m.Model == m.Key && dest.Model == m.Model && m.Route == "api" && dest.Route == "api" &&

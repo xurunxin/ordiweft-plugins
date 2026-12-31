@@ -1,4 +1,4 @@
-"""Extract only the reviewed, network-free APIMart 1.6.0 result decoders.
+"""Extract only the reviewed, network-free APIMart 1.7.0 result decoders.
 Run python snapshot.py PATH_TO_ORDIWEFT_PLUGINS. Never run plugin code.
 """
 import hashlib
@@ -11,11 +11,11 @@ root = Path(__file__).resolve().parent
 revision = "161abaac835996900185edd41818256c7c3dfb2d"
 
 
-# Unreleased 1.6.0 files over the existing offline decoder baseline. Pin
+# Unreleased 1.7.0 files over the existing offline decoder baseline. Pin
 # normalized source bytes independently of the release artifact allowlist.
 sources = {
-    "native/apimart/client.go": "f5ebb480dc66b73b810ad8fefc378c57d3cc37c9f55bef3b25ef6eb013727853",
-    "native/apimart/catalog.json": "c558a8929daf0e9b901f1bd93f2126232ce32b743af3fe599bb93d84255adf7e",
+    "native/apimart/client.go": "92afed6b573be31bdee00473a1295e4becc45266c6a0326443c2079a3945042f",
+    "native/apimart/catalog.json": "c35b92089129800fd5f785f0d71544ed31ce040b33d976688ccfd99b2d636a9c",
     "native/apimart/task_result.go": "81ed626192c97d09ea83954fc166b83306553bfee421a92c8496d25f8df9d698"
 }
 
@@ -68,21 +68,26 @@ code += part("task_result", "func singleVideoOutput")
 code += "\nvar profiles = map[string]profile{\n"
 legacy = json.loads(subprocess.check_output(["git", "-C", sys.argv[1], "show", revision+":native/apimart/catalog.json"]))
 previous = {item["model"]["id"] for item in legacy}
+v160 = json.loads(subprocess.check_output(["git", "-C", sys.argv[1], "show", "a2b6dd0a77cd6666ea65f7dfbe10a8ec3eacf71c:native/apimart/catalog.json"]))
+existing = {item["model"]["id"] for item in v160}
 new_profiles = []
+new_170 = []
 music_paths = []
 for item in json.loads(read("native/apimart/catalog.json")):
     model = item["model"]
     if model["capability"].startswith("speech.") and item["endpoint"] != "/v1/audios/generations":
         continue
     key = model["id"]
-    if key not in previous:
+    if key not in existing:
+        new_170.append(key)
+    elif key not in previous:
         new_profiles.append(key)
     if item["musicTask"]:
         music_paths.append(key)
     values = [model["capability"], item.get("upstream") or key, item["endpoint"]]
     code += json.dumps(key)+": {"+", ".join(map(json.dumps, values))+"},\n"
 code += "}\n"
-for name, keys in [("added160",new_profiles), ("musicPaths",music_paths)]:
+for name, keys in [("added160",new_profiles), ("added170",new_170), ("musicPaths",music_paths)]:
     code += "\nvar "+name+" = map[string]bool{\n"
     for key in keys:
         code += json.dumps(key)+":true,\n"

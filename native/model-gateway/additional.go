@@ -41,6 +41,9 @@ func PricingMode(m Mapping) string {
 	case "gpt-image-1", "gpt-image-1.5", "gpt-image-2", "veo3.1-fast", "veo3.1-quality", "s2.1-pro":
 		return ""
 	}
+	if operation, ok := sharedOperation(m); ok {
+		return operation
+	}
 	return m.Model
 }
 
@@ -79,6 +82,15 @@ func additional(from, to Mapping, p parameters, m media) error {
 	d := additionalByMapping[to]
 	if d == nil || !Additional(from) || from.Capability != to.Capability {
 		return ErrMapping
+	}
+	if _, ok := sharedOperation(to); ok && to.Provider == "apimart" && (from.Provider == "apimart" || to.Route == "api-extended") {
+		if !d.accepts(m) {
+			return ErrInputs
+		}
+		if err := projectVariant(from, to, p, m); err != nil {
+			return err
+		}
+		return p.only(d.fields)
 	}
 	if from.Provider != to.Provider {
 		// Only reviewed fields of identical GPT operations may cross providers.

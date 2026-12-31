@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { add, decimal, flag, generationMode, imageAndText, images, line, list, number, object, officialFallback, options, publicURL, ratios, ref, wideRatios } from './definitions.mjs'
+import { entries, add, decimal, flag, generationMode, imageAndText, images, line, list, number, object, officialFallback, options, publicURL, ratios, ref, wideRatios } from './definitions.mjs'
 
 const gptRatios = ratios + ' 2:1 1:2 9:21 3:1 1:3'
 const ratios7 = '1:1 16:9 9:16 4:3 3:4 3:2 2:3'
@@ -51,16 +51,33 @@ for (const [id, name] of Object.entries(nanoLabels)) {
   }, images(id.startsWith('gemini-2.5') ? 3 : 14), {name, fixed: !official ? {n: 1} : undefined})
 }
 
+const nanoReferences = [ref('image_urls','image',14,{inline:true,maxBytes:20_000_000})]
 addImage('gemini-nano-banana-3', {
+  output_format:options('png jpeg',undefined), google_search:flag(undefined), google_image_search:flag(undefined),
+  document_urls:list(publicURL('PDF 或 TXT 网址'),{label:'参考文档',maxItems:10}),
+  media_resolution:options('low medium high ultra_high',undefined,{label:'输入精度'}),
+  system_instruction:line(8000,{label:'系统指令',control:'textarea'}),
+  layer_decomposition:flag(undefined,{label:'拆分 PNG 图层'}),
   size: ratio('auto ' + wideRatios, 'auto'),
   resolution: res('1K 2K 4K 8K'),
   n: {...n(4), description:'8K 每次只可生成一张。'},
   thinking_level: options('minimal medium high', 'medium', {label:'思考强度', optionLabels:{minimal:'最低',medium:'中',high:'高'}}),
   background: options('auto transparent opaque', 'auto', {optionLabels:{auto:'自动',transparent:'透明 PNG',opaque:'不透明 JPEG'}}),
-}, [ref('image_urls','image',14,{inline:true,maxBytes:20_000_000})], {
+}, [...nanoReferences,ref('video_urls','video',10)], {
+  outputCount:[{when:{layer_decomposition:true},maximum:32}],
   name:'Nano Banana 3 · 官方版', ...imageAndText('参考图编辑'),
-  usage:'最多接入 14 张参考图，每张 20 MB。报价按分辨率和张数估算，实际费用按 Token 用量结算。',
+  usage:'最多 14 张图，单张 20 MB、合计 64 MB。可引用视频、PDF 和 TXT。报价按分辨率和张数估算，实际费用按 Token 用量结算。',
 })
+
+const officialNano = {upstream:'gemini-nano-banana-3'}
+addImage('gemini-nano-banana-3-upscale',{resolution:res('2K 4K 8K','2K'),output_format:options('png jpeg',undefined)},
+  [{...nanoReferences[0],min:1}],{...officialNano,name:'Nano Banana 3 · 批量超分',promptKey:false,
+  fixed:{task:'upscale'},...generationMode('reference','批量超分',{manualOnly:true})})
+addImage('gemini-nano-banana-3-svg',{size:ratio('auto '+wideRatios,'auto'),resolution:res('1K 2K','2K')},nanoReferences,{
+  ...officialNano,name:'Nano Banana 3 · 分层 SVG',optionalPrompt:true,fixed:{task:'svg'},
+  ...generationMode('reference','分层 SVG',{manualOnly:true,textLabel:'文生 SVG'})})
+addImage('gemini-nano-banana-3-mask',{},[ref('image_urls','image',1,{inline:true,min:1,array:true}),ref('mask_url','image',1,{role:'mask',min:1,inline:true})],
+  {...officialNano,name:'Nano Banana 3 · 蒙版编辑',...generationMode('reference','蒙版编辑',{manualOnly:true})})
 
 const commonGPT = {
   quality: options('auto low medium high','auto'),
@@ -282,3 +299,20 @@ addImage('nano-banana-3-ext-upscale',{resolution:res('2K 4K 8K','2K'),output_for
 addImage('nano-banana-3-ext-svg',{...ext3,resolution:res('1K 2K'),background:options('auto opaque','auto')},images(14),{
   upstream:'nano-banana-3-ext',name:'Nano Banana 3 Ext · 分层 SVG',optionalPrompt:true,
   fixed:{generation_type:'svg_layering'},...generationMode('reference','分层 SVG',{manualOnly:true,textLabel:'文生 SVG'})})
+
+// Fixed execution identities keep gateway pricing, requests and receipts on
+// the same variant. The original version-selecting models stay addressable.
+for (const generation of ['2.5','2.6']) {
+  const upstream = 'gpt-image-'+generation+'-ext'
+  const source = entries.find(entry=>entry.model.id===upstream)
+  for (const version of ['flare','sunburst']) {
+    const entry=structuredClone(source)
+    entry.upstream=upstream
+    entry.model.id=upstream+'-'+version
+    entry.model.label='GPT Image '+generation+' · Ext '+version
+    delete entry.model.fields.version
+    entry.fixed={...entry.fixed,version}
+    entry.presentation={intent:'reference',label:'Ext '+version,textLabel:'Ext '+version,manualOnly:true}
+    entries.push(entry)
+  }
+}

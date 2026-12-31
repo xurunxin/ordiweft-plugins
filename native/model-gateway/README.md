@@ -48,3 +48,9 @@ rtk proxy node scripts/registry.mjs check
 ```
 
 仅复制 Go 模块时，`TestPinnedManifests`、`TestPinnedInventory` 和 `TestMigrationCoverage` 会跳过。请在完整插件仓库中执行三项测试。
+
+## APIMart 1.7.0
+
+标准和扩展渠道使用独立审核与授权。新增 GPT Image 2.5、2.6 各 Flare 与 Sunburst 四条固定版本，Nano Banana 3、Grok Imagine Image 2.0、Video 1.5 和 Omni Flash 1.1、1.2 五组映射。Nano 3 拆层 SVG、超分、蒙版有独立操作。旧 Ext 键保留原范围。运行命令加 -aliases 单独导出同一模型的第二组审核建议，不可将第二组覆盖到原清单。未明确审核的模式禁止跨路。
+
+回归组为 Nano Banana、Pro、2、2 Lite、2.1、GPT Image 2、Veo 3.1 Fast 与 Quality。供应商内部自动回退保持关闭。Omni 1.1 标准时长由模型决定，指定秒数需匹配扩展版。2.6 扩展版的 SVG 暂不自动跨路。用户计费按操作与输入条件绑定，供应商结算使用实际目标。

@@ -682,6 +682,9 @@ var profiles = map[string]profile{
 	"gemini-3.1-flash-lite-image":                    {"image.generate", "gemini-3.1-flash-lite-image", "/v1/images/generations"},
 	"gemini-3.1-flash-lite-image-ext":                {"image.generate", "gemini-3.1-flash-lite-image-ext", "/v1/images/generations"},
 	"gemini-nano-banana-3":                           {"image.generate", "gemini-nano-banana-3", "/v1/images/generations"},
+	"gemini-nano-banana-3-upscale":                   {"image.generate", "gemini-nano-banana-3", "/v1/images/generations"},
+	"gemini-nano-banana-3-svg":                       {"image.generate", "gemini-nano-banana-3", "/v1/images/generations"},
+	"gemini-nano-banana-3-mask":                      {"image.generate", "gemini-nano-banana-3", "/v1/images/generations"},
 	"gpt-image-1":                                    {"image.generate", "gpt-image-1", "/v1/images/generations"},
 	"gpt-image-1-official":                           {"image.generate", "gpt-image-1-official", "/v1/images/generations"},
 	"gpt-image-1.5":                                  {"image.generate", "gpt-image-1.5", "/v1/images/generations"},
@@ -744,6 +747,10 @@ var profiles = map[string]profile{
 	"nano-banana-3-ext":                              {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
 	"nano-banana-3-ext-upscale":                      {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
 	"nano-banana-3-ext-svg":                          {"image.generate", "nano-banana-3-ext", "/v1/images/generations"},
+	"gpt-image-2.5-ext-flare":                        {"image.generate", "gpt-image-2.5-ext", "/v1/images/generations"},
+	"gpt-image-2.5-ext-sunburst":                     {"image.generate", "gpt-image-2.5-ext", "/v1/images/generations"},
+	"gpt-image-2.6-ext-flare":                        {"image.generate", "gpt-image-2.6-ext", "/v1/images/generations"},
+	"gpt-image-2.6-ext-sunburst":                     {"image.generate", "gpt-image-2.6-ext", "/v1/images/generations"},
 	"apimart-zoe":                                    {"video.generate", "apimart-zoe", "/v1/videos/generations"},
 	"apimart-zoe-frames":                             {"video.generate", "apimart-zoe", "/v1/videos/generations"},
 	"apimart-zoe-edit":                               {"video.generate", "apimart-zoe", "/v1/videos/generations"},
@@ -999,6 +1006,16 @@ var added160 = map[string]bool{
 	"acemusic":                    true,
 	"acemusic-score-transcribe":   true,
 	"acemusic-song-describe":      true,
+}
+
+var added170 = map[string]bool{
+	"gemini-nano-banana-3-upscale": true,
+	"gemini-nano-banana-3-svg":     true,
+	"gemini-nano-banana-3-mask":    true,
+	"gpt-image-2.5-ext-flare":      true,
+	"gpt-image-2.5-ext-sunburst":   true,
+	"gpt-image-2.6-ext-flare":      true,
+	"gpt-image-2.6-ext-sunburst":   true,
 }
 
 var musicPaths = map[string]bool{

@@ -19,7 +19,7 @@ import (
 
 var pins = map[string]string{
 	"gpt-image": "1.1.7",
-	"apimart":   "1.6.0", "dashscope": "1.6.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.1.1", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
+	"apimart":   "1.7.0", "dashscope": "1.6.0", "fish-audio": "1.2.0", "breeze-tts-api": "1.1.1", "breeze-tts-local": "1.0.0", "doubao-speech": "1.0.0",
 	"higgsfield": "1.1.0", "jimeng": "1.0.0", "volcengine-ark": "1.0.0", "minimax-api": "1.0.0", "minimax-asr": "1.0.0", "minimax-design": "1.0.0", "volcengine": "2.2.11", "minimax": "2.2.10",
 	"tapnow": "1.1.0", "tapnow-web": "1.1.0", "comfyui": "1.0.0", "mediatrack": "1.6.0", "morpheus-models": "1.0.0", "product-skills": "1.4.0",
 }
@@ -111,7 +111,11 @@ func details(provider string, x model) (key, label, route string) {
 		key, label = "kling-4.5-preview", "可灵 4.5 预览"
 	// A reused upstream ID and intent can still name unrelated actions.
 	// Give them distinct editor identities, grants and price bindings.
-	case "nano-banana-3-ext-upscale", "nano-banana-3-ext-svg",
+	case "gpt-image-2.5-ext-flare", "gpt-image-2.5-ext-sunburst", "gpt-image-2.6-ext-flare", "gpt-image-2.6-ext-sunburst":
+		key = strings.Replace(x.ID, "-ext-", "-", 1)
+		label, route = key, "api-extended"
+	case "gemini-nano-banana-3-upscale", "gemini-nano-banana-3-svg", "gemini-nano-banana-3-mask",
+		"nano-banana-3-ext-upscale", "nano-banana-3-ext-svg",
 		"acemusic-score-transcribe", "acemusic-song-describe",
 		"seed-audio-1.5-separate", "seed-audio-1.5-dubbing",
 		"suno", "suno-sounds", "suno-inspiration", "suno-upload-cover", "suno-upload-extend", "suno-lyrics", "suno-tags",
@@ -128,6 +132,24 @@ func details(provider string, x model) (key, label, route string) {
 		route = "api-official"
 	}
 	return
+}
+
+// Keep original keys for saved nodes and authorizations. Only these exact
+// operations can additionally participate in their standard model's policy.
+var extended = map[string]string{
+	"nano-banana-3-ext":                        "gemini-nano-banana-3",
+	"nano-banana-3-ext-svg":                    "gemini-nano-banana-3-svg",
+	"nano-banana-3-ext-upscale":                "gemini-nano-banana-3-upscale",
+	"grok-imagine-2.0-ext":                     "grok-imagine-image-2.0",
+	"grok-imagine-1.5-video-apimart":           "grok-imagine-video-1.5",
+	"grok-imagine-1.5-video-apimart-reference": "grok-imagine-video-1.5",
+	"grok-imagine-1.5-video-apimart-frames":    "grok-imagine-video-1.5",
+	"Omni-Flash-Ext":                           "gemini-omni-1.1-flash",
+	"Omni-Flash-Ext-frames":                    "gemini-omni-1.1-flash",
+	"gemini-omni-1.2-flash-ext":                "gemini-omni-1.2-flash",
+	"gemini-omni-1.2-flash-ext-frames":         "gemini-omni-1.2-flash",
+	"gemini-omni-1.2-flash-ext-edit":           "gemini-omni-1.2-flash",
+	"gemini-omni-1.2-flash-ext-extend":         "gemini-omni-1.2-flash",
 }
 
 func generate(root string) ([]byte, []byte) {
@@ -204,7 +226,20 @@ func generate(root string) ([]byte, []byte) {
 				if label == "" || key == "" {
 					panic(x.ID)
 				}
-				fmt.Fprintf(&code, "{Mapping{%q,%q,%q,%q,%q,%q,%q,%q,%q}, %q, %q, %d, %d, %#v, [3]int{%d,%d,%d}},\n", key, label, x.Capability, p, v, x.ID, route, "", mode, fields, strings.Join(x.InputKinds, " "), g.MinInputs, x.MaxInputs, x.minimum(), g.Images.Max, g.Videos.Max, g.Audios.Max)
+				emit := func(key, label, route string) {
+					fmt.Fprintf(&code, "{Mapping{%q,%q,%q,%q,%q,%q,%q,%q,%q}, %q, %q, %d, %d, %#v, [3]int{%d,%d,%d}},\n", key, label, x.Capability, p, v, x.ID, route, "", mode, fields, strings.Join(x.InputKinds, " "), g.MinInputs, x.MaxInputs, x.minimum(), g.Images.Max, g.Videos.Max, g.Audios.Max)
+				}
+				emit(key, label, route)
+				if unified := extended[x.ID]; p == "apimart" && unified != "" {
+					i := slices.IndexFunc(release.Generation.Models, func(m model) bool { return m.ID == unified })
+					if i < 0 {
+						panic(unified)
+					}
+					_, name, _ := details(p, release.Generation.Models[i])
+					emit(unified, strings.TrimSuffix(name, " · 官方版"), "api-extended")
+					key += "," + unified
+					route += ",api-extended"
+				}
 			}
 			fmt.Fprintf(&report, "%s\t%s\t%s\t%s\t%s\t%s\t%s\n", p, v, x.ID, x.Capability, class, key, route)
 		}

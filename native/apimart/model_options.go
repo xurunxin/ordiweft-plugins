@@ -31,10 +31,8 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 	}
 
 	switch spec.Upstream {
-	case "gemini-nano-banana-3":
-		if body["resolution"] == "8K" && body["n"] != float64(1) {
-			return errors.New("Nano Banana 3 在 8K 下每次只能生成一张图片")
-		}
+	case "gemini-nano-banana-3", "nano-banana-3-ext":
+		return normalizeNano3(body, files, images, videos, hasMask, spec.Upstream == "nano-banana-3-ext")
 	case "gpt-image-2.6-ext", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst":
 		return normalizeGPTImageOptions(spec.Upstream, body, images, hasMask, hasMarkup)
 	case "qwen-image-3.5":
@@ -66,29 +64,6 @@ func normalizeModelOptions(spec modelSpec, body map[string]any, files []attachme
 			if body["output_format"] != "png" {
 				return errors.New("透明图必须使用 PNG")
 			}
-		}
-	case "nano-banana-3-ext":
-		if body["layer_decomposition"] == true && (body["output_format"] != "png" || body["background"] != "auto") {
-			return errors.New("图层分解需要 PNG 格式和自动背景")
-		}
-		documents, _ := body["document_urls"].([]any)
-		for _, document := range documents {
-			address, _ := document.(string)
-			if !publicHTTPURL(address) {
-				return errors.New("请使用公开的 PDF 网址")
-			}
-		}
-		if body["background"] == "transparent" && body["output_format"] != "png" {
-			return errors.New("透明图必须使用 PNG")
-		}
-		if body["image_search"] == true {
-			body["google_search"] = true
-		}
-		if images == 0 {
-			delete(body, "media_resolution")
-		}
-		if body["generation_type"] == "svg_layering" && images == 0 && body["prompt"] == nil {
-			return errors.New("分层 SVG 需要提示词或参考图")
 		}
 	case "Bach-1.0-Pro-Ads", "Bach-1.0-Pro-Film":
 		duration, _ := body["duration"].(float64)
@@ -494,4 +469,63 @@ func prepareSuno(id string, body map[string]any, prompt string) (string, error) 
 		delete(body, "version")
 	}
 	return prompt, nil
+}
+
+func normalizeNano3(body map[string]any, files []attachment, images, videos int, mask, ext bool) error {
+	total := 0
+	for _, file := range files {
+		if file.ref.Kind != "image" {
+			continue
+		}
+		n := len(file.input.Data)
+		if ext && body["generation_type"] != "upscale" && n > 10_000_000 {
+			return errors.New("Nano Banana 3 Ext 编辑单张参考图上限为 10 MB")
+		}
+		total += n
+	}
+	if !ext && total > 64_000_000 {
+		return errors.New("Nano Banana 3 参考图合计上限为 64 MB")
+	}
+	docs, _ := body["document_urls"].([]any)
+	for _, item := range docs {
+		address, _ := item.(string)
+		u, err := url.Parse(address)
+		if err != nil || !publicHTTPURL(address) || ext && strings.HasSuffix(strings.ToLower(u.Path), ".txt") {
+			return errors.New("参考文档需要公开网址，Ext 仅支持 PDF")
+		}
+	}
+	if body["image_search"] == true || body["google_image_search"] == true {
+		body["google_search"] = true
+	}
+	search := body["google_search"] == true
+	layers := body["layer_decomposition"] == true
+	media := videos > 0 || len(docs) > 0
+	if n, ok := body["n"].(float64); ok && n != 1 {
+		if body["resolution"] == "8K" {
+			return errors.New("Nano Banana 3 在 8K 下每次只能生成一张图片")
+		}
+		if search || media || layers || mask {
+			return errors.New("搜索、媒体参考、蒙版和分层仅支持单张输出")
+		}
+	}
+	if !ext && (media && (layers || search) || layers && (search || images != 1)) {
+		return errors.New("视频或文档不能与搜索或拆层组合，拆层需要一张图片")
+	}
+	if layers {
+		if body["output_format"] != nil && body["output_format"] != "png" || body["background"] != "auto" {
+			return errors.New("图层分解需要 PNG 格式和自动背景")
+		}
+		if !ext {
+			delete(body, "background")
+			delete(body, "google_search")
+			delete(body, "google_image_search")
+		}
+	}
+	if body["background"] == "transparent" && body["output_format"] != nil && body["output_format"] != "png" {
+		return errors.New("透明图必须使用 PNG")
+	}
+	if (body["generation_type"] == "svg_layering" || body["task"] == "svg") && images == 0 && body["prompt"] == nil {
+		return errors.New("分层 SVG 需要提示词或参考图")
+	}
+	return nil
 }
