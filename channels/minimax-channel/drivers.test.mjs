@@ -5,6 +5,20 @@ import {officialQuote} from './pricing.mjs';
 const reply=(body,status=200)=>new Response(JSON.stringify(body),{status});
 const request=(model='MiniMax-H3-auto')=>({jobId:'original',actor:'a'.repeat(64),model,prompt:'original prompt',count:1,channel:'auto',parameters:{input_mode:'text',resolution:'768P',duration:5,ratio:'16:9',aigc_watermark:false},inputs:{image:[],video:[],audio:[]}});
 
+test('HTTP 402 is a terminal payment refusal without a new submission or gateway retry proof',async()=>{
+ for(const body of [{type:'error',error:{type:'billing_error',message:'private'}},{error:{code:'insufficient_balance',message:'private'}},{message:'payment required',status:402}]){
+  let attempts=0;
+  const api=officialDriver({videoKey:'synthetic',fetcher:async()=>{attempts++;return reply(body,402);}});
+  const result=await api.submit(request());
+  assert.equal(attempts,1);
+  assert.deepEqual(result,{submission:'not_submitted',errorCode:'official_payment_required',receipt:{status:402}});
+ }
+ for(const body of [{error:{code:1008},data:{task_id:'issued'}},{type:'error',error:{code:1008},usage:1},{error:{code:1045}},{error:{code:1008},base_resp:{status_code:0}}]){
+  const api=officialDriver({videoKey:'synthetic',fetcher:async()=>reply(body,402)});
+  await assert.rejects(api.submit(request()),{code:'submission_unconfirmed'});
+ }
+});
+
 test('official video failures retain only safe facts after original identity verification',async()=>{
  const receipt={id:'original-task',kind:'video'};
  const task={id:receipt.id,model:'MiniMax-H3',status:'failed',error:{code:'2013',message:'content[2].audio_url: media not accessible (HTTP 401). https://example.invalid/private?token=sensitive'}};

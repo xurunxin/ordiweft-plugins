@@ -107,11 +107,41 @@ function plainRefusal({data,requestId},expectedCode,quota=true){
  return !codes.some(code=>code===0||code==='0')&&consistent(codes)&&consistent(ids);
 }
 
+// A payment refusal is terminal. It is never quota proof for another POST.
+// MiniMax can return an error-only envelope with an outer type or a
+// non-numeric error code. Preserve conflict guards for task/billing evidence.
+function paymentRefusal(reply) {
+ const {data,requestId}=reply;
+ if(reply.status!==402||!verifiedDocuments.has(data))return false;
+ const ids=new Set([requestId,data.request_id,data.requestId].filter(v=>v!=null));
+ if(ids.size>1)return false;
+ const fields=new Set(['message','msg','error_msg','detail','status_msg','param','request_id','requestId','trace_id']);
+ const codes=new Set();
+ function clean(record,top){
+  return Object.entries(record).every(([name,value])=>{
+   if(top&&name==='data')return value==null||Array.isArray(value)&&!value.length;
+   if(top&&['error','base','base_resp'].includes(name)&&value&&typeof value==='object'&&!Array.isArray(value))return clean(value,false);
+   if(value!=null&&typeof value!=='string'&&!Number.isSafeInteger(value))return false;
+   if(name==='type')return !value||/error|payment|balance|credit|billing/i.test(value);
+   if(['status','statusCode','status_code','error_code','code'].includes(name)){
+    if(value==null||String(value)==='402')return true;
+    if(!/^(1008|payment_required|insufficient_(balance|credit|funds)|billing_error|credit_balance_exhausted)$/i.test(value))return false;
+    codes.add(String(value));return codes.size===1;
+   }
+   if(name==='request_id'||name==='requestId'){if(value)ids.add(value);return ids.size<=1;}
+   if(top&&name==='error')return typeof value==='string';
+   return fields.has(name);
+  });
+ }
+ return clean(data,true);
+}
+
 function officialRejection(reply){
  const data=reply.data;
  if(reply.status>=500||reply.status===408)return;
  const accepted=data?.task_id||data?.task?.id||data?.voice_id||data?.trial_audio||data?.data?.audio||Array.isArray(data?.data)&&data.data.length;
  if(accepted)return;
+ if(paymentRefusal(reply))return {errorCode:'official_payment_required',receipt:{status:402}};
  const code=officialErrorCode(data),type=data?.error?.type;
  // Text-derived codes are diagnostics only. Never replay a POST solely
  // because its message happens to end with a rate-limit number.
