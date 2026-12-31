@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "packageId": "ordiweft-migrations/breeze-tts-api",
+  "releaseVersion": "1.1.0",
+  "mode": "portable-pack",
+  "source": {
+    "repository": "https://github.com/xurunxin/ordiweft-plugins",
+    "commit": "e2d48a05afb21ad23f265df6ee9c5705512a2560",
+    "path": "native/breeze-tts"
+  }
+}

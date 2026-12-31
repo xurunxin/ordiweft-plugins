@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "sourceCommit": "e2d48a05afb21ad23f265df6ee9c5705512a2560",
+  "sdkCommit": "b54697d7fc3f369cf65117726013cc7903a52ffd",
+  "goVersion": "go version go1.27.5 windows/amd64",
+  "adapters": [
+    {
+      "path": "bin/linux-amd64",
+      "bytes": 7221372,
+      "sha256": "ff1ca4e3d72de3bd48297d322141aed369a61963cfbbb834163b9a0f221a65c1"
+    },
+    {
+      "path": "bin/windows-amd64.exe",
+      "bytes": 7433216,
+      "sha256": "46a8a947dd44b497dd66ce87730c3a26ee4aef72aab0dcdd3e5e4d09c0710e4a"
+    }
+  ]
+}
