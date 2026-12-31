@@ -51,7 +51,10 @@ func ReferenceExecution(provider, model string) bool {
 		"seedance-2.0-frames", "seedance-2.0-fast-frames", "seedance-2.0-mini-frames",
 		"seedance-2.5", "seedance-2.5-frames", "seedance-2-5-flash", "seedance-2-5-flash-frames",
 		"MiniMax-H3", "MiniMax-H3-Max", "MiniMax-H3-frames", "MiniMax-H3-Max-frames",
-		"magi-2", "magi-2-reference", "magi-2-frames":
+		"magi-2", "magi-2-reference", "magi-2-frames",
+		"magi-2.5", "magi-2.5-reference", "magi-2.5-frames",
+		"seedance-2-6", "seedance-2-6-frames", "seedance-2-6-flash", "seedance-2-6-flash-frames",
+		"MiniMax-H3-Lite", "MiniMax-H3-Lite-frames", "MiniMax-H3-Highspeed", "MiniMax-H3-Highspeed-frames":
 		return true
 	}
 	return false

@@ -41,7 +41,7 @@ func Catalog() []Mapping { return slices.Clone(mappings) }
 
 func buildCatalog() ([]Mapping, map[Mapping]bool) {
 	var out []Mapping
-	versions := map[string]string{"volcengine": "2.2.11", "minimax": "2.2.10", "apimart": "1.5.2", "dashscope": "1.5.0"}
+	versions := map[string]string{"volcengine": "2.2.11", "minimax": "2.2.10", "apimart": "1.6.0", "dashscope": "1.6.0"}
 	fields := map[string]string{"volcengine": "channel", "minimax": "access"}
 	add := func(key, label, capability, provider, model, mode string, routes ...string) {
 		for _, route := range routes {

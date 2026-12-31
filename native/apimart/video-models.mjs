@@ -85,9 +85,10 @@ const seedance25Prompt = {...withLastFrame,referenceSyntax:'cn-at-numbered'}
 const seedance25Output = {watermark,return_last_frame:lastFrame,output_format:videoFormat}
 const seedance25Video = {minDurationMs:2000,maxDurationMs:30000,maxTotalDurationMs:30000}
 const seedance25Media = {video:seedance25Video,audio:{mimeTypes:['audio/wav','audio/mpeg'],maxBytes:15000000,minDurationMs:2000,maxDurationMs:30000,maxTotalDurationMs:30000}}
-for (const id of ['seedance-2.5','seedance-2-5-flash']) {
+for (const id of ['seedance-2.5','seedance-2-5-flash','seedance-2-6','seedance-2-6-flash']) {
   const flash = id.endsWith('flash')
-  const fields = {...seedance25,resolution:flash?res('480p 720p'):seedance25.resolution}
+  const resolution = id.startsWith('seedance-2-6') ? res(flash?'480p 720p 1080p':'720p 1080p 4k') : flash?res('480p 720p'):seedance25.resolution
+  const fields = {...seedance25,resolution}
   add('video',id,fields,multimodal(flash?10:30,flash?5:10,flash?5:10),{...seedance25Prompt,...textAndReference(),referenceMedia:seedance25Media})
   add('video',id+'-frames',{...fields,size:undefined},taggedFrames(),{...mention(id,id+' · 首尾帧',{size:'adaptive'},'首帧必填，尾帧可选。'),...imageVideo(),...seedance25Prompt})
   add('video',id+'-edit',{resolution:fields.resolution,generate_audio:fields.generate_audio,...seedance25Output,web_search:webSearch},videoOnly('video_urls'),{...mention(id,id+' · 视频编辑',{omni_reference_task_type:'edit',size:'adaptive'},'时长和画幅跟随源视频。'),...editVideo,...seedance25Prompt,referenceMedia:{video:{...seedance25Video,minDurationMs:4000}}})
@@ -487,3 +488,47 @@ for (const [id,name] of [['happywan','HappyWan'],['happywan-prime','HappyWan Pri
     })
   }
 }
+
+const clipLimits = max => ({minDurationMs:2000,maxDurationMs:max,maxTotalDurationMs:max})
+for (const variant of ['Lite','Highspeed']) {
+  const upstream = 'MiniMax-H3-'+variant
+  const fields = {...h3,resolution:res('480P 768P','768P'),watermark:variant==='Lite'?watermark:undefined}
+  add('video',upstream,fields,multimodal(9,3,3),{...h3Reference,name:'MiniMax H3 '+variant,
+    referenceMedia:{audio:clipLimits(15000),video:clipLimits(15000)}})
+  add('video',upstream+'-frames',fields,frames(variant==='Lite'),{upstream,...h3Frames,
+    name:'MiniMax H3 '+variant+' · 首尾帧',usage:variant==='Lite'?'首帧必填，尾帧可选。':h3Frames.usage})
+}
+
+const magi25 = {duration:seconds(4,30),aspect_ratio:ratio(),generate_audio:flag(true),seed:number(0,2147483647)}
+const magi25Settings = {upstream:'magi-2.5',maxPrompt:15000,referenceSyntax:'cn-numbered',fixed:{resolution:'1080p'}}
+add('video','magi-2.5',magi25,[],{...magi25Settings,name:'MAGI-2.5 · 文生视频',...generationMode('text','文生视频')})
+add('video','magi-2.5-frames',{...magi25,aspect_ratio:options(wanRatios)},frames(true).map(r=>({...r,field:'image_urls',array:true})),{
+  ...magi25Settings,...imageVideo(),name:'MAGI-2.5 · 首尾帧',usage:'首帧必填，尾帧可选。未指定画幅时跟随首帧。'})
+add('video','magi-2.5-reference',magi25,multimodal(50,10,10),{
+  ...magi25Settings,...generationMode('reference','多模态参考',{minInputs:1}),name:'MAGI-2.5 · 多模态参考',
+  fixed:{resolution:'1080p',omni_reference_task_type:'reference'},referenceMedia:{audio:clipLimits(30000),video:clipLimits(30000)},
+  usage:'最多 50 张图、10 段视频、10 段音频。音频和视频分别合计最多 30 秒，可仅用音频。'})
+
+for (const [variant,label] of [['Ads','广告'],['Film','影视']]) {
+  const upstream = 'Bach-1.0-Pro-'+variant
+  const name = 'Bach 1.0 Pro '+label
+  const settings = {upstream,maxPrompt:6500}
+  const base = {resolution:res('480p 1080p 4k','1080p'),generate_audio:flag(true),seed:number(1,100000)}
+  const fields = {...base,duration:seconds(5,16),aspect_ratio:ratio(videoRatios+' auto')}
+  add('video',upstream,fields,[],{...settings,name,...generationMode('text','文生视频'),fixed:{task:'t2v'}})
+  add('video',upstream+'-frames',{...fields,aspect_ratio:undefined},frames(false,'end_image_url','image_url'),{
+    ...settings,name:name+' · 首尾帧',...imageVideo({minInputs:1}),fixed:{task:'i2v',aspect_ratio:'auto'},usage:'可单独使用首帧或尾帧。'})
+  const referenceMedia = {video:{...clipLimits(16000),maxBytes:30000000},audio:{...clipLimits(16000),maxBytes:15000000}}
+  add('video',upstream+'-reference',{...fields,duration:seconds(4,30)},multimodal(16,3,3),{
+    ...settings,name:name+' · 多模态参考',...generationMode('reference','多模态参考',{minInputs:1}),audioRequiresVisual:true,
+    fixed:{task:'r2v'},referenceMedia,usage:'至少一张图或一段视频。16 秒以内最多 9 张图、12 项素材，更长时最多 16 张图、18 项素材。'})
+  add('video',upstream+'-edit',base,[video(1,{min:1}),...img(9),audio(3)],{
+    ...settings,name:name+' · 视频编辑',...generationMode('edit','视频编辑',{manualOnly:true}),
+    fixed:{task:'r2v',task_mode:'edit'},referenceMedia,usage:'画幅和时长跟随待编辑的视频。'})
+}
+
+const flux31 = {mode:options('quality fast','quality'),duration:seconds(5,20),resolution:res('hd fhd qhd uhd','hd'),
+  aspect_ratio:ratio('auto 21:9 2:1 16:9 4:3 1:1 3:4 9:16 9:21','auto'),safety_tolerance:number(0,4,2,{label:'安全容忍度'})}
+add('video','flux-3.1-video',flux31,multimodal(8,8,8),{name:'FLUX 3.1 Video',...textAndReference(),maxInputs:8,
+  usage:'参考图、音频、视频合计最多 8 项。编辑时接入原视频，在提示词中说明修改内容。'})
+add('video','flux-3.1-video-frames',flux31,frames(true,null),{upstream:'flux-3.1-video',name:'FLUX 3.1 Video · 首帧',...generationMode('first_frame','首帧')})

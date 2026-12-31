@@ -81,6 +81,8 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 		err = speech(from, to, p, m)
 	case "music-3.0":
 		err = music(from, to, p, m)
+	case "qwen-image-3.5":
+		err = qwen35(from, to, p, m)
 	case "qwen-image-3.0", "qwen-image-3.0-pro":
 		err = qwen(from, to, p, m)
 	case "wan2.7-image", "wan2.7-image-pro":

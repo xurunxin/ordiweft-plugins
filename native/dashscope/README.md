@@ -1,5 +1,9 @@
 # 阿里云百炼 · 受信原生适配器
 
+### Qwen Image 3.5
+
+完整渠道 1.6.0 增加 [Qwen Image 3.5](https://help.aliyun.com/zh/model-studio/qwen-image-generation-and-editing-api-reference)。模型 ID 为 `qwen-image-3.5`，沿用同步多模态接口。支持自动尺寸、1K 和 2K，最多 10 张参考图和 6 张输出。智能体改写也可用于编辑。持续编辑需要参考图，与透明背景互斥。显式尺寸按对应档位核对输入图及输出图单价，自动尺寸在档位未知时不猜价。旧版清单保留原模型及限制。
+
 ### Qwen-Audio 4
 
 完整渠道 1.5.0 增加 [语音合成](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api) `qwen-audio-4-tts`，支持北京、新加坡。默认音色为 `longanhuan_v4`，支持风格指令、目标时长和韵律模式。仅复刻音色支持 `similarity`。在「音色创建」选择「Qwen-Audio 音色复刻」并指定第四代目标，或在合成时接入参考音频。第四代以音频数据创建，等待原 ID 就绪，不能复用旧代 ID。[文字设计](https://help.aliyun.com/zh/model-studio/voice-design-user-guide) 保留原有目标，[音色复刻](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide) 可使用设计音色的试听音频。

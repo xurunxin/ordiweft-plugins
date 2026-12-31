@@ -49,6 +49,11 @@ func addSecondBatch(add func(key, label, capability, provider, model, mode strin
 	mini("voice-design", "MiniMax 音色设计", "voice.design")
 	add("MiniMax-H3-Image", "MiniMax H3 Image", image, "apimart", "minimax-h3-image", "", "api")
 	add("MiniMax-H3-Image-Highspeed", "MiniMax H3 Image Highspeed", image, "apimart", "minimax-h3-image-highspeed", "", "api")
+	for _, variant := range []string{"Highspeed", "Lite"} {
+		id, label := "MiniMax-H3-"+variant, "MiniMax H3 "+variant
+		add(id, label, video, "apimart", id, "", "api")
+		add(id, label, video, "apimart", id+"-frames", "frames", "api")
+	}
 	add("MiniMax-H3-Max", "MiniMax H3 Max", video, "apimart", "MiniMax-H3-Max", "", "api")
 	add("MiniMax-H3-Max", "MiniMax H3 Max", video, "apimart", "MiniMax-H3-Max-frames", "frames", "api")
 	add("qwen-audio-4-asr", "Qwen-Audio-4-ASR", "speech.transcribe", "dashscope", "qwen-audio-4-asr", "", "api")
@@ -66,6 +71,7 @@ func addSecondBatch(add func(key, label, capability, provider, model, mode strin
 	}
 
 	for _, item := range []struct{ key, label string }{
+		{"qwen-image-3.5", "Qwen Image 3.5"},
 		{"qwen-image-3.0", "Qwen Image 3.0"}, {"qwen-image-3.0-pro", "Qwen Image 3.0 Pro"},
 		{"wan2.7-image", "Wan 2.7 Image"}, {"wan2.7-image-pro", "Wan 2.7 Image Pro"},
 	} {

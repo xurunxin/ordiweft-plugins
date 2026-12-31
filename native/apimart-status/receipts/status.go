@@ -63,7 +63,7 @@ func Tickets(model string, metadata []byte) []string {
 		return nil
 	}
 	path := "/v1/tasks/"
-	if p.capability == "music.generate" {
+	if musicPaths[model] {
 		path = "/v1/music/tasks/"
 	}
 	if m.TaskQueryPath != path {
@@ -130,15 +130,31 @@ func Resolve(model string, metadata []byte, options map[string]any, query func(s
 		default:
 			return empty, "", invalid
 		}
-		media, err := decodeTaskMedia(spec, options, t.Result)
-		if err != nil || len(media) == 0 || len(out.Media)+len(media) > 100 {
-			return empty, "", invalid
+		var media []aigc.Media
+		if p.capability == "speech.transcribe" {
+			if len(ids) != 1 {
+				return empty, "", invalid
+			}
+			out.Transcription, err = decodeQwenTranscript(t.Result)
+			if err != nil {
+				return empty, "", invalid
+			}
+		} else {
+			media, err = decodeTaskMedia(spec, options, t.Result)
+			if err != nil || len(media) == 0 || len(out.Media)+len(media) > 100 {
+				return empty, "", invalid
+			}
 		}
 		if t.Created > 0 && t.Created <= time.Now().Add(5*time.Minute).Unix() {
 			out.TaskOrigins = append(out.TaskOrigins, taskOrigins(spec, t, media, len(out.Media))...)
 		}
 		out.Media = append(out.Media, media...)
 		receipts = append(receipts, map[string]any{"taskId": id, "usd": t.Cost, "credits": t.CreditsCost})
+		if model == "qwen-audio-4-tts" && len(ids) == 1 {
+			if n := qwenBilledCharacters(t.Result); n > 0 {
+				tokens["billable_units"] = n
+			}
+		}
 		add("prompt_tokens", t.Usage.PromptTokens, t.Usage.InputTokens)
 		add("completion_tokens", t.Usage.CompletionTokens, t.Usage.OutputTokens)
 	}

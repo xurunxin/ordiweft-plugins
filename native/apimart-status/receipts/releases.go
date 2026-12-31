@@ -9,6 +9,7 @@ const apimartRelease1310 = "0760ebddc69478933e92026bb404c14ccf926a5ec1d44cf390f6
 const apimartRelease1311 = "8f87b85749ace45ea8df9bc8bd6c7549f405b1c4dfdaaa7a655f85eec9fb96f6"
 const apimartRelease1312 = "d0e9ebcc18fb736ad8846dd14d374409831e638493f515d44df29264eeea99d3"
 
+const apimartRelease160 = "5e5505164deb4726314a0d00d2c87b77b12991a776e68e759e2cf3545cf50ecc"
 const apimartRelease152 = "643ff2b1d9ab1e087bcaf2bc03399cc47d6d3ca67a3bbf0a08fdd4099cd52805"
 const apimartRelease151 = "b23777ab3f0ddedb55cb985dfcf95fd7d47bdc12d831853b906f02fd9e56bcbd"
 const apimartRelease150 = "fa077475431b567ddcca720616c4873b2d70280149b8d3d901ac6a6b4f39267b"
@@ -29,6 +30,8 @@ func ReviewedDigest(profile, version string) string {
 		return apimartRelease1311
 	case profile == pluginhost.APIMartStdioProfile && version == "1.3.12":
 		return apimartRelease1312
+	case profile == pluginhost.APIMartStdioProfile && version == "1.6.0":
+		return apimartRelease160
 	case profile == pluginhost.APIMartStdioProfile && version == "1.5.2":
 		return apimartRelease152
 	case profile == pluginhost.APIMartStdioProfile && version == "1.5.1":
@@ -45,6 +48,13 @@ func ReviewedDigest(profile, version string) string {
 }
 
 func Recognizes(provider, release, model string) bool {
+	// A new decoder never extends the authority of historical release digests.
+	if release == apimartRelease160 {
+		return provider == "apimart" && Capability(model) != ""
+	}
+	if added160[model] {
+		return false
+	}
 	if release != apimartRelease152 && release != apimartRelease151 && release != apimartRelease150 && (model == "suno-tags" || model == "suno-lyrics") {
 		return false
 	}
@@ -52,5 +62,5 @@ func Recognizes(provider, release, model string) bool {
 }
 
 func BalanceSupported(digest string) bool {
-	return digest == apimartRelease142 || digest == apimartRelease150 || digest == apimartRelease151 || digest == apimartRelease152
+	return digest == apimartRelease142 || digest == apimartRelease150 || digest == apimartRelease151 || digest == apimartRelease152 || digest == apimartRelease160
 }

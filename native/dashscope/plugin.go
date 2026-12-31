@@ -112,7 +112,11 @@ func (p *Plugin) Validate(_ context.Context, r aigc.Request) error {
 		}
 		return nil
 	}
-	if strings.HasPrefix(g.Model, "qwen-image-") && len(r.Inputs) > 0 && params["prompt_extend_mode"] == "agent" {
+	if g.Model == "qwen-image-3.5" {
+		if params["consistent_edit"] == true && (len(r.Inputs) == 0 || params["force_rgba"] == true) {
+			return errors.New("持续编辑需要参考图，且不能同时开启透明背景")
+		}
+	} else if strings.HasPrefix(g.Model, "qwen-image-") && len(r.Inputs) > 0 && params["prompt_extend_mode"] == "agent" {
 		return errors.New("智能体提示词增强仅支持无参考图的文生图")
 	}
 	if strings.HasPrefix(g.Model, "wan2.7-image") {

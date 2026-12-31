@@ -107,7 +107,12 @@ func (MediaEstimator) Estimate(payload sdk.MediaInput) sdk.MediaUsage {
 		if source != "prompt" {
 			text, _ = payload.Parameters[source].(string)
 		}
-		if text != "" {
+		if payload.Model == "qwen-audio-4-tts" {
+			policy := plugintariff.Quantities{DoubleHan: true, SpeechXML: payload.Parameters["enable_ssml"] == true}
+			if units, ok := speechBillingCharacters(policy, text); ok {
+				estimate.BillableUnits = &units
+			}
+		} else if text != "" {
 			// The weighted text policy counts CJK script characters twice.
 			var units int64
 			for _, r := range text {

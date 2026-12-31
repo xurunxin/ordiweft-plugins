@@ -16,6 +16,9 @@ func integer(label string, value, min, max float64, control string) aigc.Field {
 func boolean(label string, value bool) aigc.Field {
 	return aigc.Field{Type: "boolean", Label: label, Default: value}
 }
+
+var qwen35Sizes = []string{"1024*1024", "1152*864", "864*1152", "1280*720", "720*1280", "1248*832", "832*1248", "2048*2048", "2048*1536", "1536*2048", "2048*1152", "1152*2048", "2048*1360", "1360*2048"}
+
 func catalog() aigc.Manifest {
 	m := aigc.Manifest{APIVersion: 2, ID: "dashscope", Name: "阿里云百炼", Version: "1.0.0", Runtime: "builtin", Auth: "api-key", Secrets: []string{"API_KEY", "WORKSPACE_ID"},
 		Scheduling: aigc.Scheduling{Independent: true, Concurrency: aigc.RemoteHostConcurrency, MaxQueued: 100, Cancelable: false},
@@ -24,10 +27,10 @@ func catalog() aigc.Manifest {
 			{ID: "video", Label: "百炼视频生成", Capability: "video.generate", Model: "wan3.0-video"},
 			{ID: "speech", Label: "百炼语音合成", Capability: "speech.generate", Model: "qwen-audio-3.1-tts-flash"},
 		}, Models: []aigc.Model{}}
-	for _, id := range []string{"qwen-image-3.0-pro", "qwen-image-3.0", "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "wan2.7-image-pro", "wan2.7-image"} {
+	for _, id := range []string{"qwen-image-3.5", "qwen-image-3.0-pro", "qwen-image-3.0", "qwen-image-2.1-pro", "qwen-image-2.1-turbo", "wan2.7-image-pro", "wan2.7-image"} {
 		wan := id == "wan2.7-image-pro" || id == "wan2.7-image"
 		limit := 3
-		if id == "qwen-image-2.1-pro" || id == "qwen-image-2.1-turbo" {
+		if id == "qwen-image-3.5" || id == "qwen-image-2.1-pro" || id == "qwen-image-2.1-turbo" {
 			limit = 10
 		}
 		fields := map[string]aigc.Field{
@@ -51,6 +54,13 @@ func catalog() aigc.Manifest {
 			f := fields["prompt_extend_mode"]
 			f.OptionLabels = map[string]string{"direct": "直接增强", "agent": "智能体增强（仅文生图）"}
 			f.VisibleWhen = map[string]any{"prompt_extend": true}
+			if id == "qwen-image-3.5" {
+				f.Default = "agent"
+				f.OptionLabels["agent"] = "智能体增强"
+				fields["consistent_edit"] = boolean("持续编辑（需参考图）", false)
+				fields["force_rgba"] = boolean("透明背景 PNG", false)
+				fields["size"] = enum("输出尺寸", "auto", append([]string{"auto"}, qwen35Sizes...)...)
+			}
 			fields["prompt_extend_mode"] = f
 			fields["enable_thinking"] = boolean("思考模式", true)
 			f = fields["enable_thinking"]
@@ -85,6 +95,8 @@ func catalog() aigc.Manifest {
 		id := m.Models[i].ID
 		v := &aigc.ModelQueueLimit{Bucket: id, Concurrency: aigc.RemoteHostConcurrency}
 		switch id {
+		case "qwen-image-3.5":
+			v.RPM, v.IntervalMS, v.Concurrency = 60, 1000, 10
 		case "qwen-image-3.0-pro":
 			v.RPM = 5
 			v.IntervalMS = 12000

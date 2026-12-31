@@ -33,7 +33,54 @@ export function modelPricing(entry, row, checkedAt) {
   if (entry.endpoint === '/v1/videos/{task_id}/remix' || entry.model.id === 'grok-imagine-video-1.5-edit') {
     return spec
   }
-  if (entry.model.id === 'suno-follow-up') {
+  if (id === 'acemusic' && !entry.action) {
+    for (const version of fields.version.enum) {
+      const key = 'acemusic@generate-'+version
+      add({version},component('job',row.action_paid_prices?.[key],['action_paid_prices',key]))
+    }
+  } else if (id === 'qwen-audio-4-tts') {
+    add({},component('billable_character',row.paid_price,['paid_price'],10000))
+  } else if (id === 'qwen-audio-4-asr') {
+    add({},component('audio_second',row.paid_price,['paid_price'],60))
+  } else if (id === 'seed-audio-1.5') {
+    // Output duration is unknown before generation or separation. Keep the
+    // per-minute tariff visible, without fabricating a duration for the quote.
+    const charge = (tier,unit='audio_second') => component(unit,row.billing_tier_paid_prices?.[tier],['billing_tier_paid_prices',tier],60)
+    switch (entry.fixed.task_type) {
+      case 'dubbing': add({},charge('dubbing','input_video_second')); break
+      case 'separate': add({},charge('separate')); break
+      case 'generate':
+        add({reference_video_count:'0'},charge('text'))
+        add({reference_video_count:'1'},charge('reference-video'))
+        break
+    }
+  } else if (id === 'hy-image-v3.5') {
+    for (const generation_mode of fields.generation_mode.enum) for (const resolution of fields.resolution.enum) {
+      const key = resolution + (generation_mode.startsWith('transparent')?'-TRANSPARENT':'')
+      add({resolution,generation_mode},use('resolution_paid_prices',row.resolution_paid_prices?.[key],key))
+    }
+  } else if (id === 'flux-3.1-image' || id === 'flux-3.1-video') {
+    for (const mode of fields.mode.enum) for (const resolution of fields.resolution.enum) {
+      const maxVideos = entry.references.find(r=>r.kind==='video')?.max ?? 0
+      for (let i=0;i<=maxVideos;i++) {
+        const key = [mode,...(i?['REF']:[]),resolution].join('-').toUpperCase()
+        add({mode,resolution,...(maxVideos?{reference_video_count:String(i)}:{})},use('resolution_paid_prices',row.resolution_paid_prices?.[key],key))
+      }
+    }
+  } else if (id === 'magi-2.5' || id.startsWith('Bach-1.0-Pro-') || ['MiniMax-H3-Highspeed','MiniMax-H3-Lite'].includes(id)) {
+    const maxVideos = entry.references.find(r=>r.kind==='video')?.max ?? 0
+    const maxImages = row.input_image_paid_price ? entry.references.find(r=>r.field==='image_urls')?.max ?? 0 : 0
+    for (const resolution of fields.resolution?.enum ?? [entry.fixed.resolution]) {
+      const key = resolution.toUpperCase()
+      const output = id === 'magi-2.5' ? use('paid_price',row.paid_price) : use('resolution_paid_prices',row.resolution_paid_prices?.[key],key)
+      const bucket = row.video_ref_paid_prices?'video_ref_paid_prices':'resolution_paid_prices'
+      const input = component('input_video_second',row[bucket]?.[key],[bucket,key])
+      for (let v=0;v<=maxVideos;v++) for (let i=0;i<=maxImages;i++) {
+        add({...(fields.resolution?{resolution}:{}),...(maxVideos?{reference_video_count:String(v)}:{}),...(maxImages?{reference_image_count:String(i)}:{})},
+          output,...(v?[input]:[]),...Array(Math.max(0,i-5)).fill(component('job',row.input_image_paid_price,['input_image_paid_price'])))
+      }
+    }
+  } else if (entry.model.id === 'suno-follow-up') {
     for (const [operation, action] of [['extend','extend'],['cover','cover'],['replace','replace_section'],['sample','sample'],['add_stem','add_stem']]) {
       for (const version of fields.version.enum) {
         const key = 'suno@' + action + '-' + version

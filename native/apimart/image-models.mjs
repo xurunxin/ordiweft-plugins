@@ -247,3 +247,38 @@ addImage('midjourney',{
   extra:line(1000,{label:'附加参数'}),
   raw:flag(undefined,{label:'原始风格'}),draft:flag(undefined,{label:'草稿'}),hd:flag(undefined,{label:'高清'}),
 },images(4),{...imageAndText('垫图生成'),endpoint:'/v1/midjourney/generations',action:'imagine',outputCount:[{parameter:'repeat',maximum:40}],usage:'原生 Midjourney 提示词参数也可直接写在提示词末尾。'})
+
+addImage('qwen-image-3.5',{
+  size:ratio('auto '+ratios7,'auto'),resolution:res('1K 2K'),n:n(6),seed:number(0,2147483647),
+  prompt_extend:flag(true),prompt_extend_mode:options('agent direct','agent',{label:'改写方式',visibleWhen:{prompt_extend:true}}),
+  enable_thinking:flag(true,{label:'思考模式',visibleWhen:{prompt_extend:true}}),watermark:flag(false),
+  consistent_edit:flag(false,{label:'持续编辑（需参考图）'}),force_rgba:flag(false,{label:'透明背景 PNG'}),
+},images(10),{name:'Qwen Image 3.5',usage:'支持最多 10 张参考图。持续编辑与透明背景互斥。'})
+
+addImage('hy-image-v3.5',{
+  generation_mode:options('auto single_local_edit single_non_local_edit single_realistic single_non_realistic multi transparent_normal transparent_local_edit','auto',{
+    label:'生成模式',optionLabels:{auto:'自动',single_local_edit:'局部编辑',single_non_local_edit:'整体编辑',single_realistic:'写实单图',
+      single_non_realistic:'非写实单图',multi:'组图',transparent_normal:'透明背景',transparent_local_edit:'主体抠图'}}),
+  size:ratio('auto 1:1 4:3 3:4 16:9 9:16 21:9','auto'),resolution:res(),seed,negative_prompt:line(2000),
+  n:number(2,10,2,{visibleWhen:{generation_mode:'multi'}}),output_format:format('png jpeg'),
+},images(5,false),{name:'HY Image 3.5',usage:'局部或整体编辑需要参考图，透明模式仅支持 PNG。'})
+
+addImage('flux-3.1-image',{
+  mode:options('quality fast','quality'),resolution:res('1MP 2MP 4MP 8MP 12MP 16MP','1MP'),
+  aspect_ratio:ratio('auto match_first_image 21:9 2:1 16:9 3:2 7:5 4:3 5:4 1:1 4:5 3:4 5:7 2:3 9:16 1:2 9:21','auto'),
+  grounding:options('off auto force','off'),output_format:format('jpeg png','jpeg'),safety_tolerance:number(0,4,2,{label:'安全容忍度'}),
+},masked(10),{name:'FLUX 3.1 Image',usage:'最多 10 张参考图。使用蒙版时可接 1–9 张参考图，蒙版作用于第一张。'})
+
+const ext3 = {aspect_ratio:ratio('auto '+wideRatios,'auto'),thinking_level:options('minimal medium high','medium',{label:'思考强度'})}
+addImage('nano-banana-3-ext',{...ext3,resolution:res('1K 2K 4K 8K'),background:options('auto opaque transparent','auto'),
+  output_format:format('png jpeg'),google_search:flag(false),image_search:flag(false,{label:'图片搜索'}),
+  document_urls:list(publicURL('PDF 网址'),{label:'参考文档',maxItems:10}),
+  media_resolution:options('low medium high ultra_high',undefined,{label:'输入精度'}),
+  system_instruction:line(8000,{label:'系统指令',control:'textarea'}),layer_decomposition:flag(false,{label:'拆分 PNG 图层'}),
+},[...images(14),ref('video_url','video',10)],{name:'Nano Banana 3 Ext',outputCount:[{when:{layer_decomposition:true},maximum:32}]})
+addImage('nano-banana-3-ext-upscale',{resolution:res('2K 4K 8K','2K'),output_format:format('png jpeg')},
+  [ref('image_urls','image',14,{min:1,inline:true})],{upstream:'nano-banana-3-ext',name:'Nano Banana 3 Ext · 批量超分',
+    promptKey:false,fixed:{generation_type:'upscale'},...generationMode('reference','批量超分',{manualOnly:true})})
+addImage('nano-banana-3-ext-svg',{...ext3,resolution:res('1K 2K'),background:options('auto opaque','auto')},images(14),{
+  upstream:'nano-banana-3-ext',name:'Nano Banana 3 Ext · 分层 SVG',optionalPrompt:true,
+  fixed:{generation_type:'svg_layering'},...generationMode('reference','分层 SVG',{manualOnly:true,textLabel:'文生 SVG'})})

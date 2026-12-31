@@ -264,7 +264,15 @@ func h3(from, to Mapping, p parameters, m media) error {
 		return ErrParameters
 	}
 	if to.Provider == "apimart" {
-		if resolution == "1080P" {
+		if to.Key == "MiniMax-H3-Lite" {
+			if mode == "last_frame" {
+				return ErrInputs
+			}
+			if _, present := p["nsfw_check"]; present {
+				return ErrParameters
+			}
+		}
+		if resolution == "1080P" || to.Key == "MiniMax-H3-Highspeed" {
 			if p["aigc_watermark"] == true {
 				return ErrParameters
 			}

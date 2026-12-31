@@ -39,6 +39,10 @@ func PortableManifest(native aigc.Manifest, version string) aigc.Manifest {
 }
 
 func ModelsForVersion(models []aigc.Model, version string) []aigc.Model {
+	switch version {
+	case "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.5.0":
+		models = slices.DeleteFunc(models, func(m aigc.Model) bool { return m.ID == "qwen-image-3.5" })
+	}
 	// The first six releases carried a hidden, two-target clone operation.
 	switch version {
 	case "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1":

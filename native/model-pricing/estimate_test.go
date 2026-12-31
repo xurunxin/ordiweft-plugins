@@ -80,3 +80,12 @@ func TestSpeechQuantitiesAndReferenceUnits(t *testing.T) {
 		t.Fatal("unknown duration")
 	}
 }
+
+func TestQwenSpeechEstimateCountsHanAndSkipsSSML(t *testing.T) {
+	input := sdk.MediaInput{Model: "qwen-audio-4-tts", Capability: "speech.generate", Prompt: "<speak>你Aあ</speak>",
+		Parameters: map[string]any{"enable_ssml": true}, Quantities: plugintariff.Quantities{WeightedUnits: map[string]string{"qwen-audio-4-tts": "prompt"}}}
+	estimate := (MediaEstimator{}).Estimate(input)
+	if estimate.BillableUnits == nil || *estimate.BillableUnits != 4 {
+		t.Fatal(estimate)
+	}
+}
