@@ -1,5 +1,7 @@
 # 官方业务插件构建
 
+即梦渠道服务的本地依赖拒绝回执和验证步骤见 [渠道说明](../channels/ark-jimeng-channel/README.md)。渠道服务更新独立于已发布的 npm 包，保留原任务日志。
+
 ## 管理界面与渠道控制器
 
 新渠道控制器在发行清单中声明 `providerProfile: sdk-controller-v1`。包名必须是 `ordiweft-migrations/<渠道 ID>`，使用 `data` 运行时，只提供一个同名的 `provider`。清单内 `generation` 的 ID 和版本必须与发行包一致，运行时为 `builtin`。控制器包不能附带运行依赖、沙箱、额外服务请求或工作流定义。宿主仍会核对部署的受信控制器和清单，上传匹配的 JSON 不会授予凭据访问权。

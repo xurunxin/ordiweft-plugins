@@ -1,5 +1,9 @@
 # 独立方舟 / 即梦渠道服务
 
+## 即梦本地运行环境
+
+独立服务需把专用 Node.js 目录加入服务进程 PATH。CLI 明确返回本地 Node.js 缺失、未提交且没有任务或用量证据时，按原作业返回 rejected / not_submitted。重读同一份原始回执可纠正旧的 unknown。网络超时、回执矛盾或已有上游任务标识时保留原状态，禁止重新派发。
+
 ## 0.5.28 统一网关预检
 
 协商 `channel.gateway-admission@1` 后，沿用带 Bearer、协议、profile 和任务头的 `POST /v1/quotes`，另加 `X-Ordiweft-Gateway-Admission: 1`。请求须指定 `channel: "cli"` 或 `"api"`。也可传 `auto` 并用现有订阅连接头或 API 连接头锁定一个账号。授权冲突返回 409，未锁定、带原草稿或将预检头用于提交均拒绝。旧版报价无需修改。
