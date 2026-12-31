@@ -24,7 +24,7 @@ func TestConcurrentDesignRotatesOnlyRecoverableVoices(t *testing.T) {
 	sample := base64.StdEncoding.EncodeToString(pcmWAV(make([]byte, 48000*4)))
 	voices := []personalVoice{
 		{ID: "external", Origin: "designed", Created: 1, Type: "personal"},
-		{ID: "old", Origin: "designed", Created: 5, Type: "personal"},
+		{ID: "old", Origin: "cloned", Created: 5, Type: "personal"},
 		{ID: "pinned", Origin: "designed", Created: 2, Type: "personal"},
 		{ID: "first", Origin: "designed", Created: 4, Type: "personal"},
 		{ID: "manual", Origin: "cloned", Created: 3, Type: "personal"},
@@ -39,7 +39,7 @@ func TestConcurrentDesignRotatesOnlyRecoverableVoices(t *testing.T) {
 			designs++
 			fmt.Fprintf(w, `{"previews":[{"generated_voice_id":"preview%d","audio_base_64":%q}]}`, designs, sample)
 		case r.URL.Path == "/v1/entitlements":
-			fmt.Fprint(w, `{"saved_voice_limit":5}`)
+			fmt.Fprint(w, `{"saved_voice_limit":20}`)
 		case r.URL.Path == "/v1/voices":
 			if r.URL.Query().Get("voice_type") != "personal" || r.URL.Query().Get("language_code") != "" {
 				t.Error("unsafe listing filter")
@@ -71,7 +71,7 @@ func TestConcurrentDesignRotatesOnlyRecoverableVoices(t *testing.T) {
 	defer s.Close()
 	p := Plugin{Online: true, URL: s.URL}
 	r := requestFor(&p, "breeze-voice-design", "温柔的声音", map[string]any{"voice_name": "新音色"})
-	r.Options = map[string]any{"recoverableDesignIds": []string{"old", "pinned", "manual", "first"}}
+	r.Options = map[string]any{"recoverableDesignIds": []string{"pinned", "manual", "first"}, "recoverableCloneIds": []string{"old"}}
 	pool, err := p.pool(r, r.Secrets["API_KEY"])
 	if err != nil {
 		t.Fatal(err)
@@ -86,7 +86,11 @@ func TestConcurrentDesignRotatesOnlyRecoverableVoices(t *testing.T) {
 		wg.Go(func() {
 			job := r
 			job.JobID = fmt.Sprint(i)
+			job.Options = map[string]any{"recoverableDesignIds": r.Options["recoverableDesignIds"], "recoverableCloneIds": r.Options["recoverableCloneIds"], "caller": fmt.Sprintf("user-%d", i)}
 			out, err := p.Execute(t.Context(), job, nil)
+			if bytes.Contains(out.Metadata, []byte(`"old"`)) || bytes.Contains(out.Metadata, []byte(`"first"`)) {
+				t.Error("foreign ID in receipt")
+			}
 			if err != nil || len(out.Media) != 1 || !strings.HasPrefix(out.Media[0].Voice.ID, "new") {
 				t.Errorf("design %v %s", err, out.Metadata)
 			}

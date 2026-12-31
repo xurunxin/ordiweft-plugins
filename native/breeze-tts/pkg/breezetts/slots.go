@@ -18,8 +18,9 @@ import (
 // Each stdio call runs in its own process. Writers serialize catalog changes,
 // while readers hold shared pins until the asynchronous speech job finishes.
 type voicePool struct {
-	dir         string
-	recoverable map[string]bool
+	dir          string
+	recoverable  map[string]bool
+	backedClones map[string]bool
 }
 
 func (p *Plugin) pool(r aigc.Request, key string) (*voicePool, error) {
@@ -35,17 +36,21 @@ func (p *Plugin) pool(r aigc.Request, key string) (*voicePool, error) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		return nil, fmt.Errorf("Breeze 无法打开音色锁目录")
 	}
-	v := &voicePool{dir: dir, recoverable: map[string]bool{}}
+	return &voicePool{dir: dir, recoverable: backedIDs(r.Options["recoverableDesignIds"]), backedClones: backedIDs(r.Options["recoverableCloneIds"])}, nil
+}
+
+func backedIDs(value any) map[string]bool {
+	backed := map[string]bool{}
 	// Only host-confirmed local designs are candidates. Never trust names or
 	// editable tags as proof that another private voice can be discarded.
-	ids, _ := json.Marshal(r.Options["recoverableDesignIds"])
+	ids, _ := json.Marshal(value)
 	var list []string
 	if json.Unmarshal(ids, &list) == nil {
 		for _, id := range list {
-			v.recoverable[id] = true
+			backed[id] = true
 		}
 	}
-	return v, nil
+	return backed
 }
 
 func (v *voicePool) lock(ctx context.Context, id string, exclusive, wait bool) (*os.File, error) {
@@ -104,7 +109,7 @@ func (p *Plugin) catalog(ctx context.Context, key string, v *voicePool) (*catalo
 	}
 	c := &catalog{limit: 5, clones: map[string]string{}}
 	if plan.Limit != nil {
-		c.limit = *plan.Limit
+		c.limit = min(c.limit, *plan.Limit)
 	}
 	seen := map[string]bool{}
 	for page := 1; ; page++ {
@@ -183,7 +188,9 @@ func (c *catalog) reserve(ctx context.Context, v *voicePool) (string, *os.File, 
 			if voice.Favorite || voice.Publication != "" || voice.Created <= 0 {
 				continue
 			}
-			if !(voice.Origin == "designed" && v.recoverable[voice.ID]) && c.clones[voice.ID] == "" {
+			design := voice.Origin == "designed" && v.recoverable[voice.ID]
+			clone := voice.Origin == "cloned" && (v.backedClones[voice.ID] || c.clones[voice.ID] != "")
+			if !design && !clone {
 				continue
 			}
 			if busy == "" {
@@ -258,7 +265,9 @@ func (p *Plugin) storePreview(ctx context.Context, r aigc.Request, previewID, de
 func (p *Plugin) saveLocked(ctx context.Context, old string, c *catalog, previewID, description string, params map[string]any, key string, meta map[string]any, fn func(aigc.Result)) (savedVoice, error) {
 	var saved savedVoice
 	if old != "" {
-		meta["evictingVoiceId"] = old
+		// A shared slot may belong to a different canvas user. Never expose
+		// that voice ID in this job’s receipt.
+		meta["evictingSlot"] = true
 		checkpoint(fn, meta)
 		resp, err := p.request(ctx, "DELETE", "/v1/voices/"+old, key, "", nil)
 		if err != nil {
@@ -268,8 +277,8 @@ func (p *Plugin) saveLocked(ctx context.Context, old string, c *catalog, preview
 			return saved, err
 		}
 		delete(c.clones, old)
-		delete(meta, "evictingVoiceId")
-		meta["evictedVoiceId"] = old
+		delete(meta, "evictingSlot")
+		meta["evictedSlot"] = true
 		checkpoint(fn, meta)
 	}
 	body, _ := json.Marshal(map[string]any{"voice_name": params["voice_name"], "voice_description": description, "language_code": params["language_code"]})
