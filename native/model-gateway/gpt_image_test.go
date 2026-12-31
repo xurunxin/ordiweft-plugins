@@ -50,3 +50,31 @@ func TestGPTImagePinnedProjection(t *testing.T) {
 		t.Fatal("gif references")
 	}
 }
+
+func TestDefaultImageFallbacks(t *testing.T) {
+	for _, id := range []string{"gpt-image-2.6-flare", "gpt-image-2.6-sunburst"} {
+		g, a := route("gpt-image", id, "api"), route("apimart", id, "api")
+		direct := map[string]any{"n": 1, "resolution_tier": "1k", "aspect_ratio": "auto", "stream": false, "custom_resolution": false, "edit_overlay": "none", "complexity": "high", "partial_images": 0}
+		if got, err := Translate(g, a, direct, nil); err != nil || !reflect.DeepEqual(got, map[string]any{"n": 1, "complexity": "high"}) {
+			t.Fatal(id, got, err)
+		}
+		if got, err := Translate(a, g, map[string]any{"resolution": "1k", "n": 1}, nil); err != nil || !reflect.DeepEqual(got, map[string]any{"n": 1}) {
+			t.Fatal(id, got, err)
+		}
+		for field, v := range map[string]any{"stream": true, "partial_images": 1, "aspect_ratio": "360", "resolution_tier": "4k", "custom_resolution": true, "edit_overlay": "markup", "user": "test"} {
+			old, exists := direct[field]
+			direct[field] = v
+			if _, err := Translate(g, a, direct, nil); err == nil {
+				t.Fatal(id, field)
+			}
+			if exists {
+				direct[field] = old
+			} else {
+				delete(direct, field)
+			}
+		}
+		if _, err := Translate(a, g, map[string]any{"resolution": "2k"}, nil); err == nil {
+			t.Fatal("lost 2k")
+		}
+	}
+}

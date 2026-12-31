@@ -59,7 +59,13 @@ func qwen35(from, to Mapping, p parameters, m media) error {
 		if from.Provider == to.Provider {
 			return nil
 		}
-		return ErrParameters
+		// Text-only automatic sizing uses the standard 1K tier. With an
+		// input image each provider can infer a different aspect ratio.
+		if m.image != 0 {
+			return ErrParameters
+		}
+		p["size"], p["resolution"] = "auto", "1K"
+		return nil
 	}
 	for ratio, pair := range presets {
 		for i, pixel := range pair {
