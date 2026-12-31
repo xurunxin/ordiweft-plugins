@@ -29,6 +29,7 @@ export function modelPricing(entry, row, checkedAt) {
   const perInputImage = row.input_image_first_free === false
     ? component('input_image', row.input_image_paid_price, ['input_image_paid_price']) : undefined
   const imageCharges = part => perInputImage && entry.model.inputKinds.includes('image') ? [part, perInputImage] : [part]
+  if (entry.model.id === 'gemini-nano-banana-3-mask') return {...spec,rules:[]}
   if (entry.model.id === 'grok-imagine-2.0-ext-region-edit') return spec
   if (entry.endpoint === '/v1/videos/{task_id}/remix' || entry.model.id === 'grok-imagine-video-1.5-edit') {
     return spec
@@ -244,7 +245,8 @@ export function modelPricing(entry, row, checkedAt) {
     for (const [version, matrix] of Object.entries(row.version_resolution_paid_prices ?? {})) {
       for (const [resolution, rate] of Object.entries(matrix)) {
         const selection = spell('resolution', resolution)
-        if (selection && spell('version', version)) add({version, resolution: selection}, use('version_resolution_paid_prices', rate, version, resolution))
+        if (selection && entry.fixed?.version===version) add({resolution:selection},use('version_resolution_paid_prices',rate,version,resolution))
+        else if (selection && spell('version', version)) add({version, resolution: selection}, use('version_resolution_paid_prices', rate, version, resolution))
       }
     }
   } else if (row.billing_type === 'resolution_duration') {
@@ -323,6 +325,12 @@ export function modelPricing(entry, row, checkedAt) {
           else if (spell('length',type)) add({resolution:selection,skill:'ecommerce',length:type},...components)
         }
       }
+    }
+  }
+  if (entry.model.id==='nano-banana-3-ext-svg') {
+    for (const rule of rules.values())for (const item of rule.components) {
+      item.rate=String(Number((Number(item.rate)*2).toFixed(9)))
+      item.dimension+=':*2'
     }
   }
   const pricingConditions = {

@@ -399,7 +399,7 @@ add('video','muse-video-ext',{duration:seconds(4,30,10),aspect_ratio:options('au
 
 const omni = {duration:seconds(3,15,10),resolution:res('360p 720p 1080p 4k'),aspect_ratio:ratio(landscape)}
 const omniExtID = 'gemini-omni-1.1-flash-ext'
-const omniExtFields = {...omni,duration:durationChoices([4,6,8,10],6)}
+const omniExtFields = {...omni,resolution:res('720p 1080p 4k'),duration:durationChoices([4,6,8,10],6)}
 add('video','Omni-Flash-Ext',omniExtFields,[...img(3),video(1)],{
   upstream:omniExtID,name:'Gemini Omni 1.1 Flash Ext',...textAndReference(),usage:'可接入 1 或 3 张参考图及 1 段参考视频。',
 })

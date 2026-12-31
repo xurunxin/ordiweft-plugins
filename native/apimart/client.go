@@ -231,7 +231,13 @@ func (p *plugin) Execute(ctx context.Context, request aigc.Request, checkpoint f
 		if err := json.Unmarshal(request.Payload, &g); err != nil {
 			return empty, err
 		}
-		limit, err = aigc.GenerationOutputLimit(spec.Model, g.Parameters, 1)
+		// Standard Nano 3 can return several layers even on older prompt-only
+		// requests. Preserve the original bound for those saved generations.
+		fallback := 1
+		if spec.Model.ID == "gemini-nano-banana-3" {
+			fallback = limit
+		}
+		limit, err = aigc.GenerationOutputLimit(spec.Model, g.Parameters, fallback)
 		if err != nil {
 			return empty, err
 		}
