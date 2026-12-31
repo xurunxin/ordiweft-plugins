@@ -62,6 +62,16 @@ func modelPricing(model, region string) *aigc.PricingSpec {
 				}
 			}
 		}
+	case Qwen4ASR:
+		if region != "cn-beijing" && region != "ap-southeast-1" && region != "eu-central-1" {
+			return nil
+		}
+		rule(nil, component("audio_second", "1", region))
+	case Qwen4TTS:
+		if region != "cn-beijing" && region != "ap-southeast-1" {
+			return nil
+		}
+		rule(nil, component("character", "10000", region))
 	case "qwen3-tts-flash", "qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.0-tts-plus":
 		rule(nil, component("character", "10000", region))
 	case "qwen-audio-3.1-tts-flash":

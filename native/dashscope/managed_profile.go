@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"maps"
 	"slices"
 	"strings"
 
@@ -38,6 +39,18 @@ func PortableManifest(native aigc.Manifest, version string) aigc.Manifest {
 }
 
 func ModelsForVersion(models []aigc.Model, version string) []aigc.Model {
+	// The first six releases carried a hidden, two-target clone operation.
+	switch version {
+	case "1.0.0", "1.1.0", "1.2.0", "1.3.0", "1.4.0", "1.4.1":
+		models = slices.DeleteFunc(models, func(m aigc.Model) bool { return m.ID == Qwen4TTS || m.ID == Qwen4ASR })
+		for i := range models {
+			if models[i].ID == "voice-enrollment-clone" {
+				models[i].Hidden = true
+				models[i].Fields = maps.Clone(models[i].Fields)
+				models[i].Fields["target_model"] = enum("驱动 TTS 模型", "qwen-audio-3.1-tts-flash", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus")
+			}
+		}
+	}
 	switch version {
 	case "1.0.0", "1.1.0", "1.2.0":
 		return slices.DeleteFunc(models, func(model aigc.Model) bool { return IsHappyWan(model.ID) || IsKlingV4(model.ID) })
@@ -73,8 +86,15 @@ func ResolveManagedManifest(native aigc.Manifest, descriptor pluginhost.Descript
 		return aigc.Manifest{}, pluginhost.ErrContract
 	}
 	regional.Models = slices.DeleteFunc(regional.Models, func(model aigc.Model) bool {
-		return IsKlingV4(model.ID) && model.Pricing == nil
+		return (IsKlingV4(model.ID) || model.ID == Qwen4ASR || model.ID == Qwen4TTS) && model.Pricing == nil
 	})
+	if !slices.ContainsFunc(regional.Models, func(m aigc.Model) bool { return m.ID == Qwen4TTS }) {
+		for i, m := range regional.Models {
+			if m.ID == "voice-enrollment-clone" {
+				regional.Models[i].Fields["target_model"] = enum("驱动 TTS 模型", "qwen-audio-3.1-tts-flash", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus")
+			}
+		}
+	}
 	return regional, nil
 }
 
@@ -93,6 +113,16 @@ func ValidateManagedInput(manifest aigc.Manifest, r aigc.Request) error {
 	var generation aigc.Generation
 	if json.Unmarshal(r.Payload, &generation) == nil {
 		switch {
+		case generation.Model == Qwen4TTS || generation.Model == "voice-enrollment-clone":
+			for _, m := range manifest.Models {
+				if m.ID == generation.Model {
+					params, err := aigc.NormalizeParameters(m, generation.Parameters)
+					if err != nil {
+						return err
+					}
+					return validateVoice(generation, params, r)
+				}
+			}
 		case IsHappyWan(generation.Model):
 			return ValidateHappyWanInput(generation, r.Inputs)
 		case IsKlingV4(generation.Model):

@@ -47,7 +47,7 @@ foreach ($item in 'LICENSE','NOTICE') {
 @"
 # 阿里云百炼完整渠道
 
-独立的 Linux amd64 适配器通过宿主的受限任务接口使用获准的百炼账号。图片、视频、合成与音色设计保留原模型和渠道标识。安装、启用、升级和回退由插件中心管理。
+独立的 Linux amd64 适配器通过宿主的受限任务接口使用获准的百炼账号。支持图片、视频、语音合成、音色设计与复刻、语音转写。安装、启用、升级和回退由插件中心管理。
 "@ | Set-Content -LiteralPath (Join-Path $bundle 'README.md') -Encoding utf8NoBOM
 $files = foreach ($name in 'LICENSE','NOTICE','README.md','adapter') {
   $item = Get-Item -LiteralPath (Join-Path $bundle $name)

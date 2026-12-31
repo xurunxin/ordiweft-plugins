@@ -45,7 +45,7 @@ func TestMain(m *testing.M) {
 }
 func TestEveryOfficialVoiceCanBindOnlyItsModel(t *testing.T) {
 	all := voices.List("dashscope", "")
-	if len(all) == 0 || os.Getenv("ORDIWEFT_TEST_VOICE_CATALOG") == "" && len(all) != 2 {
+	if len(all) == 0 || os.Getenv("ORDIWEFT_TEST_VOICE_CATALOG") == "" && len(all) != 35 {
 		t.Fatalf("voice fixture has %d entries", len(all))
 	}
 	for _, v := range all {

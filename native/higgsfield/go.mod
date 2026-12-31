@@ -3,7 +3,7 @@ module ordiweft.dev/plugins/higgsfield
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h9e476c0264a2e7d544e23356
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h91a7f2a6f048277b7f39e7ac
 	github.com/google/jsonschema-go v0.4.3
 )
 

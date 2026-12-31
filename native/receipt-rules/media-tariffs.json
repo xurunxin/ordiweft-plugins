@@ -2677,6 +2677,46 @@
     },
     {
       "provider": "dashscope",
+      "model": "qwen-audio-4-tts",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-31",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "character",
+              "rate": "1.4",
+              "per": "10000",
+              "dimension": "cn-beijing"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
+      "model": "qwen-audio-4-asr",
+      "currency": "CNY",
+      "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",
+      "checkedAt": "2026-12-31",
+      "rules": [
+        {
+          "parts": [
+            {
+              "unit": "audio_second",
+              "rate": "0.0002",
+              "per": "1",
+              "dimension": "cn-beijing"
+            }
+          ]
+        }
+      ],
+      "tariffProvider": "dashscope"
+    },
+    {
+      "provider": "dashscope",
       "model": "qwen-audio-3.0-tts-plus",
       "currency": "CNY",
       "sourceUrl": "https://help.aliyun.com/zh/model-studio/model-pricing",

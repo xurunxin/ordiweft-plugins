@@ -3,9 +3,9 @@ module github.com/xurunxin/ordiweft-plugins/native/dashscope
 go 1.27.0
 
 require (
-	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h9e476c0264a2e7d544e23356
+	gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h91a7f2a6f048277b7f39e7ac
 	gitea.nkit.top/xurx/Ordiweft/pkg/providermodels v0.0.0-platform.heb8027186bd75a179039ea94
-	github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.h801492f614054a6c6ec6c19f
+	github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.hd3d9ccb7afe6036b6229c02f
 )
 
 require (

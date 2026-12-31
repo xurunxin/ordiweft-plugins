@@ -13,7 +13,19 @@ import (
 
 	"gitea.nkit.top/xurx/Ordiweft/pkg/aigc"
 	voices "gitea.nkit.top/xurx/Ordiweft/pkg/plugincontrol/contentpack"
+	receipts "github.com/xurunxin/ordiweft-plugins/native/receipt-rules"
 )
+
+func isQwen4SystemVoice(id string) bool {
+	for _, v := range receipts.AdditionalVoices() {
+		if v.Model == Qwen4TTS && v.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
+const Qwen4TTS = "qwen-audio-4-tts"
 
 const customizationPath = "/services/audio/tts/customization"
 
@@ -24,7 +36,7 @@ var voiceID = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,256}$`)
 func addVoiceModels(m *aigc.Manifest) {
 	m.Nodes = append(m.Nodes, aigc.Node{ID: "voice-design", Label: "百炼音色设计", Capability: "voice.design", Model: "voice-enrollment"})
 	// The returned voice is bound to exactly one target; its sample is ordinary audio.
-	for _, id := range []string{"qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus"} {
+	for _, id := range []string{"qwen3-tts-vd-2026-01-26", "qwen3-tts-vc-2026-01-22", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus", Qwen4TTS} {
 		fields := map[string]aigc.Field{"voice": {Type: "string", Label: "音色 ID（或连接音色输出）", Control: "voice", MaxLength: 256}, "language_type": enum("语言", "Auto", "Auto", "Chinese", "English", "German", "Italian", "Portuguese", "Spanish", "Japanese", "Korean", "French", "Russian")}
 		if strings.HasPrefix(id, "qwen-audio-") {
 			delete(fields, "language_type")
@@ -45,6 +57,13 @@ func addVoiceModels(m *aigc.Manifest) {
 			if id == "qwen-audio-3.0-tts-plus" {
 				f.Default = "longanhuan_v3.6"
 			}
+			if id == Qwen4TTS {
+				model.Label = "Qwen-Audio-4-TTS"
+				f.Default = "longanhuan_v4"
+				fields["instruction"] = aigc.Field{Type: "string", Label: "语气 / 风格指令", Control: "textarea", MaxLength: 500}
+				fields["duration"] = aigc.Field{Type: "number", Label: "目标时长（秒，0 为自然时长）", Minimum: ptr(0), Maximum: ptr(60)}
+				fields["speech_mode"] = enum("韵律模式（similarity 仅限复刻音色）", "prosody", "prosody", "similarity")
+			}
 			fields["voice"] = f
 		}
 		m.Models = append(m.Models, model)
@@ -64,6 +83,7 @@ func addVoiceModels(m *aigc.Manifest) {
 			fields["preview_text"] = aigc.Field{Type: "string", Label: "试听文本（15至200字符）", Control: "textarea", Required: true, Default: "你好，欢迎收听这段声音试听，希望你喜欢我的声音。", MaxLength: 200}
 			if id == "voice-enrollment-clone" {
 				label = "Qwen-Audio 音色复刻"
+				fields["target_model"] = enum("驱动 TTS 模型", "qwen-audio-3.1-tts-flash", "qwen-audio-3.1-tts-flash", "qwen-audio-3.0-tts-plus", Qwen4TTS)
 				prompt = &aigc.PromptSpec{Label: "备注（不参与复刻）", Required: false}
 				delete(fields, "preview_text")
 				delete(fields, "language")
@@ -82,7 +102,7 @@ func addVoiceModels(m *aigc.Manifest) {
 				kinds, maxInputs = []string{"audio"}, 1
 			}
 		}
-		m.Models = append(m.Models, aigc.Model{ID: id, Label: label, Capability: "voice.design", Hidden: id != "voice-enrollment", InputKinds: kinds, MaxInputs: maxInputs, Prompt: prompt, Fields: fields})
+		m.Models = append(m.Models, aigc.Model{ID: id, Label: label, Capability: "voice.design", Hidden: id != "voice-enrollment" && id != "voice-enrollment-clone", InputKinds: kinds, MaxInputs: maxInputs, Prompt: prompt, Fields: fields})
 	}
 }
 func text(v any) string { s, _ := v.(string); return s }
@@ -105,6 +125,20 @@ func checkVoice(g aigc.Generation, params map[string]any, r aigc.Request, list f
 		}
 	}
 	if g.Capability == "speech.generate" {
+		if g.Model == Qwen4TTS {
+			if r.Voice != nil && r.Voice.Kind != "clone" && r.Voice.Kind != "official" {
+				return errors.New("Qwen-Audio 4 仅支持系统音色或复刻音色")
+			}
+			if r.Voice == nil && len(r.Inputs) == 0 {
+				id := text(params["voice"])
+				if !isQwen4SystemVoice(id) && !(strings.HasPrefix(id, Qwen4TTS+"-") && voiceID.MatchString(id)) {
+					return errors.New("请使用 Qwen-Audio 4 系统音色或本模型的复刻音色 ID")
+				}
+			}
+			if params["speech_mode"] == "similarity" && len(r.Inputs) == 0 && (r.Voice != nil && r.Voice.Kind == "official" || r.Voice == nil && isQwen4SystemVoice(text(params["voice"]))) {
+				return errors.New("similarity 仅适用于复刻音色")
+			}
+		}
 		validID := r.Voice == nil || voiceID.MatchString(r.Voice.ID)
 		if r.Voice != nil && r.Voice.Kind == "official" {
 			validID = false
@@ -149,6 +183,18 @@ func checkVoice(g aigc.Generation, params map[string]any, r aigc.Request, list f
 	}
 	return nil
 }
+func qwen4CloneInput(sample []byte, prefix string) (map[string]any, error) {
+	mime, _, err := audioSample(sample)
+	if err != nil {
+		return nil, err
+	}
+	if !voicePrefix.MatchString(prefix) {
+		return nil, &Failure{kind: "input"}
+	}
+	return map[string]any{"action": "create_voice", "prefix": prefix, "target_model": Qwen4TTS,
+		"audio": "data:" + mime + ";base64," + base64.StdEncoding.EncodeToString(sample)}, nil
+}
+
 func (p *Plugin) createVoice(ctx context.Context, base string, g aigc.Generation, params map[string]any, r aigc.Request, checkpoint func(aigc.Result)) (aigc.Result, error) {
 	input := map[string]any{"action": "create", "target_model": params["target_model"]}
 	parameters := map[string]any{}
@@ -183,6 +229,14 @@ func (p *Plugin) createVoice(ctx context.Context, base string, g aigc.Generation
 	case "voice-enrollment-clone":
 		wireModel = "voice-enrollment"
 		sample = r.Inputs[0].Data
+		if params["target_model"] == Qwen4TTS {
+			var err error
+			input, err = qwen4CloneInput(sample, text(params["prefix"]))
+			if err != nil {
+				return aigc.Result{}, err
+			}
+			break
+		}
 		if _, _, err := audioSample(sample); err != nil {
 			return aigc.Result{}, err
 		}

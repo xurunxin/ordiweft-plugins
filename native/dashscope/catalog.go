@@ -78,6 +78,7 @@ func catalog() aigc.Manifest {
 		"language_type": enum("语言", "Auto", "Auto", "Chinese", "English", "German", "Italian", "Portuguese", "Spanish", "Japanese", "Korean", "French", "Russian"),
 	}})
 	addVoiceModels(&m)
+	m.Models = append(m.Models, qwen4ASRModel())
 	m.Models = append(m.Models, happyWanModel("happywan", "HappyWan"), happyWanModel("happywan-prime", "HappyWan Prime（优速版）"))
 	m.Models = append(m.Models, klingV4Model(KlingV4Omni, "Kling V4 全能参考"), klingV4Model(KlingV4Video, "Kling V4 视频生成"))
 	for i := range m.Models {

@@ -1,5 +1,11 @@
 # 阿里云百炼 · 受信原生适配器
 
+### Qwen-Audio 4
+
+完整渠道 1.5.0 增加 [语音合成](https://help.aliyun.com/zh/model-studio/qwen-audio-tts-http-api) `qwen-audio-4-tts`，支持北京、新加坡。默认音色为 `longanhuan_v4`，支持风格指令、目标时长和韵律模式。仅复刻音色支持 `similarity`。在「音色创建」选择「Qwen-Audio 音色复刻」并指定第四代目标，或在合成时接入参考音频。第四代以音频数据创建，等待原 ID 就绪，不能复用旧代 ID。[文字设计](https://help.aliyun.com/zh/model-studio/voice-design-user-guide) 保留原有目标，[音色复刻](https://help.aliyun.com/zh/model-studio/voice-cloning-user-guide) 可使用设计音色的试听音频。
+
+[同步转写](https://help.aliyun.com/zh/model-studio/qwen-audio-asr-http-api) `qwen-audio-4-asr` 支持北京、新加坡和法兰克福。管理员可在共享调度环境中选择 `plugin:dashscope/qwen-audio-4-asr`。单段最多 5 分钟，宿主传入 16 kHz 单声道 PCM WAV。按原回执读取分段、词时间和说话人。保留现有实时语音后端。
+
 ### Agent 输入约束
 
 [模型契约](../../contracts/agent/1.0.0/models.json) 为百炼 HappyWan 保留独立样例。此渠道使用 `720P` 和整数时长，编辑时省略 `duration`、`ratio`，续写时省略 `ratio`。切换渠道后请重新获取输入模式、参考角色和报价。

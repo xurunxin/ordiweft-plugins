@@ -29,28 +29,29 @@ const bailianImagePath = "/api/v1/services/aigc/multimodal-generation/generation
 const bailianVideoPath = "/api/v1/services/aigc/video-generation/video-synthesis"
 
 type ManagedExecutor struct {
-	releaseClone  func() error
-	task          contract.ManagedTask
-	generation    aigc.Generation
-	env           contract.BailianExecutionContext
-	native        *Plugin
-	secrets       map[string]string
-	inputs        []contract.TaskInput
-	original      []aigc.Input
-	model         aigc.Model
-	outputCount   int
-	queryCount    int
-	body          bytes.Buffer
-	response      []byte
-	media         map[string]aigc.Media
-	verifiedURLs  map[string]bool
-	happyWanFrame string
-	happyWanVideo string
-	videoUsage    json.RawMessage
-	referenceURLs []string
-	createdVoice  string
-	clone         *aigc.Voice
-	uploadURL     string
+	releaseClone   func() error
+	task           contract.ManagedTask
+	generation     aigc.Generation
+	env            contract.BailianExecutionContext
+	native         *Plugin
+	secrets        map[string]string
+	inputs         []contract.TaskInput
+	original       []aigc.Input
+	model          aigc.Model
+	outputCount    int
+	queryCount     int
+	body           bytes.Buffer
+	response       []byte
+	responseStatus int
+	media          map[string]aigc.Media
+	verifiedURLs   map[string]bool
+	happyWanFrame  string
+	happyWanVideo  string
+	videoUsage     json.RawMessage
+	referenceURLs  []string
+	createdVoice   string
+	clone          *aigc.Voice
+	uploadURL      string
 }
 
 func ManagedInputID(index int) string { return fmt.Sprintf("bailian-input-%d", index) }
@@ -221,6 +222,16 @@ func (s *ManagedExecutor) Complete(ctx context.Context, result contract.TaskComp
 	if err := s.task.Host.Authorize(ctx); err != nil {
 		return out, err
 	}
+	if s.model.ID == Qwen4ASR {
+		// A transcript is private, structured output. Reconstruct it from the
+		// custodian's HTTP receipt; never accept guest-supplied text or media.
+		var reply response
+		if s.task.OutputKind != "transcript" || !slices.Equal(result.Outputs, []string{TranscriptOutput}) ||
+			s.responseStatus < 200 || s.responseStatus >= 300 || json.Unmarshal(s.response, &reply) != nil {
+			return aigc.Result{}, contract.ErrUnavailable
+		}
+		return asrResult(reply, s.generation.Parameters)
+	}
 	if IsHappyWan(s.model.ID) {
 		if len(result.Outputs) != s.outputCount || !slices.Equal(result.Outputs, s.happyWanOutputIDs()) {
 			return out, contract.ErrUnavailable
@@ -248,6 +259,9 @@ func (s *ManagedExecutor) stage(ctx context.Context, item aigc.Media) (any, erro
 	data := s.body.Bytes()
 	defer s.body.Reset()
 	kind := s.task.OutputKind
+	if s.model.ID == Qwen4ASR {
+		return nil, contract.ErrUnavailable
+	}
 	var err error
 	if IsHappyWan(s.model.ID) {
 		kind, err = s.happyWanStageKind(item)
@@ -255,6 +269,15 @@ func (s *ManagedExecutor) stage(ctx context.Context, item aigc.Media) (any, erro
 	if err != nil || kind == "" || (item.Kind != "" && item.Kind != kind) || len(s.media) >= s.outputCount ||
 		(item.URL == "" && len(data) == 0) || (item.URL != "" && (!s.verifiedURLs[item.URL] || len(data) > 0)) ||
 		len(data) > contract.BailianMaxResponseBytes {
+		return nil, contract.ErrUnavailable
+	}
+	if s.model.ID == "voice-enrollment-clone" || s.model.ID == "voice-enrollment" {
+		params, err := aigc.NormalizeParameters(s.model, s.generation.Parameters)
+		if err != nil || item.Voice == nil || !slices.Equal(item.Voice.CompatibleModels, []string{text(params["target_model"])}) ||
+			(s.model.ID == "voice-enrollment-clone") != (item.Voice.Kind == "clone") {
+			return nil, contract.ErrUnavailable
+		}
+	} else if s.model.ID == Qwen4TTS && item.Voice != nil && (item.Voice.Kind != "clone" || !slices.Equal(item.Voice.CompatibleModels, []string{Qwen4TTS})) {
 		return nil, contract.ErrUnavailable
 	}
 	if item.Voice != nil {
@@ -333,6 +356,9 @@ func (s *ManagedExecutor) request(ctx context.Context, input contract.BailianReq
 	req.GetBody = nil
 	req.Header.Set("Authorization", "Bearer "+s.secrets["API_KEY"])
 	req.Header.Set("Content-Type", "application/json")
+	if s.model.ID == Qwen4ASR {
+		req.Header.Set("X-DashScope-SSE", "disable")
+	}
 	if input.Async {
 		req.Header.Set("X-DashScope-Async", "enable")
 	}
@@ -348,6 +374,7 @@ func (s *ManagedExecutor) request(ctx context.Context, input contract.BailianReq
 
 func (s *ManagedExecutor) recordResponse(status int, body []byte) (any, error) {
 	s.response = body
+	s.responseStatus = status
 	var observation struct {
 		Usage  json.RawMessage
 		Output struct {

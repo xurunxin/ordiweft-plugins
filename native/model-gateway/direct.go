@@ -17,7 +17,7 @@ func direct(from, to Mapping, p parameters, m media) error {
 			return ErrParameters
 		}
 		return p.only("preview_text voice_id aigc_watermark")
-	case "asr-1.0", "music-cover":
+	case "asr-1.0", "qwen-audio-4-asr", "music-cover":
 		if m.audio != 1 || m.total() != 1 {
 			return ErrInputs
 		}

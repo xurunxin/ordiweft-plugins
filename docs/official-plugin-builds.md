@@ -96,6 +96,8 @@ pwsh.exe -NoProfile -File scripts/build-bailian-executor.ps1 -HostSource <受审
 
 完整百炼 1.3.0 增加 HappyWan 和 HappyWan Prime。使用支持 HappyWan 参考素材、回执时长与地区费率的宿主构建，按活动版本单独启用两个模型。旧版发行仍按原清单验证。[模型说明](../native/dashscope/README.md#happywan)
 
+完整百炼 1.5.0 增加 [Qwen-Audio 4 合成、音色复刻和转写](../native/dashscope/README.md#qwen-audio-4)。需配套支持第四代音色目录、区域计费与转写回执的宿主。安装后单独配置识别后端，保留当前管理员选择。
+
 完整百炼 1.4.0 增加 Kling V4 视频生成和全能参考。宿主为已授权素材提供签名 HTTPS 地址，并从官方表读取分辨率和视频输入计费规则。[模型说明](../native/dashscope/README.md#kling-v4)
 
 准备从上述宿主提交导出的公开 Go SDK，核对 `sdk-export.json`，安装与快照一致的 Go。分别运行下列命令，构建器创建新的仓外目录，编译 Linux amd64 静态适配器，记录 SDK、源码、构建工具和制品摘要。
@@ -115,7 +117,7 @@ node scripts/build-plugin-go-example.mjs --example gpt-image --sdk <GPT-Image-SD
 
 豆包语音 `1.0.0` 的[固定配方](../plugins/ordiweft-migrations/doubao-speech/1.0.0/recipe.json)绑定外仓提交 `d926f40468b96a30c8aa22cb8858b2939726473e`、宿主 SDK 提交 `6ed4d8675eb8c071d126b3743d1acc3f7cddabcb` 和 Go 1.27.0。IndexTTS 的 [1.0.0 配方](../plugins/ordiweft-examples/indextts/1.0.0/recipe.json)继续复现原 ZIP。两个 npm 候选见[候选清单](../repository/npm-candidates.json)。
 
-Fish Audio 的三种 TTS 和百炼 Qwen-Audio 3.1 Flash / 3.0 Plus 在源码 manifest 声明 `voiceCloneInput`，供支持该字段的宿主将其他渠道的音色试听接入。Fish Audio 使用零样本 TTS，请求携带原录音和录音原文。百炼使用目标模型的音色复刻和语音合成。新发行必须使用识别 `voiceCloneInput` 的宿主 SDK 构建，现有发行包保持原内容。
+Fish Audio 的三种 TTS 和百炼 Qwen-Audio 4 / 3.1 Flash / 3.0 Plus 在源码 manifest 声明 `voiceCloneInput`，供支持该字段的宿主将其他渠道的音色试听接入。Fish Audio 使用零样本 TTS，请求携带原录音和录音原文。百炼使用目标模型的音色复刻和语音合成。新发行必须使用识别 `voiceCloneInput` 的宿主 SDK 构建，现有发行包保持原内容。
 
 Fish Audio 使用 `--example fish-audio`。宿主需支持 `connections.fish-audio-tts`、`connections.repeated-form-fields` 及 1.1.0 安装夹具的音色和回执验证。合成、零样本合成、设计候选排序及私有克隆在隔离 Linux 中分别验证。豆包语音和 Fish Audio 构建需使用包含各自上述能力的宿主 SDK。
 
