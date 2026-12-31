@@ -51,6 +51,7 @@ func addSecondBatch(add func(key, label, capability, provider, model, mode strin
 	add("MiniMax-H3-Image-Highspeed", "MiniMax H3 Image Highspeed", image, "apimart", "minimax-h3-image-highspeed", "", "api")
 	add("MiniMax-H3-Max", "MiniMax H3 Max", video, "apimart", "MiniMax-H3-Max", "", "api")
 	add("MiniMax-H3-Max", "MiniMax H3 Max", video, "apimart", "MiniMax-H3-Max-frames", "frames", "api")
+	add("qwen-audio-4-asr", "Qwen-Audio-4-ASR", "speech.transcribe", "dashscope", "qwen-audio-4-asr", "", "api")
 	add("asr-1.0", "MiniMax ASR 1.0", "speech.transcribe", "minimax", "asr-1.0", "", "api")
 	add("seed-audio-1.0-speech", "Seed Audio 1.0 · Design", "speech.generate", "minimax", "seed-audio-1.0", "", "subscription")
 	for _, item := range []struct{ key, label, cap string }{

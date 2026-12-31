@@ -35,7 +35,7 @@ func modeInputs(m Mapping) []string {
 		return result
 	}
 	switch m.Key {
-	case "asr-1.0", "music-cover":
+	case "asr-1.0", "qwen-audio-4-asr", "music-cover":
 		return []string{"audio"}
 	case "kling-avatar":
 		return []string{"image", "audio"}
