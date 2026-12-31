@@ -1,7 +1,7 @@
 {
   "version": 1,
   "repositoryId": "ordiweft-official-npm",
-  "revision": 38,
+  "revision": 39,
   "entries": [
     {
       "packageId": "ordiweft-migrations/dashscope",
@@ -434,6 +434,24 @@
       "target": "packages/ordiweft-migrations/breeze-tts-api/1.1.1/186dbd3dc499709cfe54149d7fa2c311460aa2d9965b11941d916a2c99a32aea.zip",
       "sha256": "d7525e2eca1c69eb90ffdcbbcc4b192850f6a3a178df8cc731b283d1d1d8716d",
       "bytes": 6502006
+    },
+    {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.6.0",
+      "npmPackage": "@daoxialiuren/ordiweft-apimart",
+      "releaseDigest": "5e5505164deb4726314a0d00d2c87b77b12991a776e68e759e2cf3545cf50ecc",
+      "target": "packages/ordiweft-migrations/apimart/1.6.0/5e5505164deb4726314a0d00d2c87b77b12991a776e68e759e2cf3545cf50ecc.zip",
+      "sha256": "e333ccb0d6de376277600d1140004d32cf228882a6f327679d43b4ea7de8fe7f",
+      "bytes": 6973337
+    },
+    {
+      "packageId": "ordiweft-migrations/dashscope",
+      "version": "1.6.0",
+      "npmPackage": "@daoxialiuren/ordiweft-dashscope",
+      "releaseDigest": "9a23d8779a1b9de77a9564bc7f13d3bbc1a5fa7bb83f5045fe2435200f529622",
+      "target": "packages/ordiweft-migrations/dashscope/1.6.0/9a23d8779a1b9de77a9564bc7f13d3bbc1a5fa7bb83f5045fe2435200f529622.zip",
+      "sha256": "f86e7d420e9a16a284cae44a759eb35669d4ef2cffee6c1b5269ee82ac2eb7a1",
+      "bytes": 3412387
     }
   ]
 }
