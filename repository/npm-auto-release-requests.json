@@ -124,6 +124,16 @@
       "packageId": "ordiweft-migrations/breeze-tts-api",
       "version": "1.1.1",
       "sha256": "d7525e2eca1c69eb90ffdcbbcc4b192850f6a3a178df8cc731b283d1d1d8716d"
+    },
+    {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.6.0",
+      "sha256": "e333ccb0d6de376277600d1140004d32cf228882a6f327679d43b4ea7de8fe7f"
+    },
+    {
+      "packageId": "ordiweft-migrations/dashscope",
+      "version": "1.6.0",
+      "sha256": "f86e7d420e9a16a284cae44a759eb35669d4ef2cffee6c1b5269ee82ac2eb7a1"
     }
   ]
 }
