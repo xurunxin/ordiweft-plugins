@@ -254,9 +254,9 @@ apimart	1.5.2	flowmusic-follow-up	music.generate	original-task	-	-
 apimart	1.5.2	gpt-audio-mini	speech.generate	hidden	-	-
 apimart	1.5.2	suno-lyrics	music.generate	new	suno-lyrics	api
 apimart	1.5.2	suno-tags	music.generate	new	suno-tags	api
-breeze-tts-api	1.0.0	breeze-tts-2	speech.generate	new	breeze-tts-2	api
-breeze-tts-api	1.0.0	breeze-voice-design	voice.design	new	breeze-voice-design	api
-breeze-tts-api	1.0.0	breeze-voice-clone	voice.design	new	breeze-voice-clone	api
+breeze-tts-api	1.1.1	breeze-tts-2	speech.generate	new	breeze-tts-2	api
+breeze-tts-api	1.1.1	breeze-voice-design	voice.design	new	breeze-voice-design	api
+breeze-tts-api	1.1.1	breeze-voice-clone	voice.design	new	breeze-voice-clone	api
 breeze-tts-local	1.0.0	breeze-tts-2-local	speech.generate	new	breeze-tts-2-local	local
 comfyui	1.0.0	-	-	dynamic	-	-
 dashscope	1.5.0	qwen-image-3.0-pro	image.generate	mapped	qwen-image-3.0-pro	api
