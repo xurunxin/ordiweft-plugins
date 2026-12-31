@@ -523,6 +523,15 @@
       "sha256": "615f9bb3a8a52afbb4feee9d67de79277ce8ae4c6f729fa62313be62a249c6e2",
       "bytes": 33212,
       "npmPackage": "@daoxialiuren/ordiweft-volcengine-ark"
+    },
+    {
+      "packageId": "ordiweft-migrations/apimart",
+      "version": "1.7.0",
+      "npmPackage": "@daoxialiuren/ordiweft-apimart",
+      "releaseDigest": "061ac935e701d44de8f32ee8c5a530d6cf9cfe67fde0fa9465ac4a4fa6fb906d",
+      "target": "packages/ordiweft-migrations/apimart/1.7.0/061ac935e701d44de8f32ee8c5a530d6cf9cfe67fde0fa9465ac4a4fa6fb906d.zip",
+      "sha256": "059ee6263690dea8bed2affcb602937dee8f6e93855a236a3d58a895b11b7561",
+      "bytes": 6984397
     }
   ],
   "revision": null
