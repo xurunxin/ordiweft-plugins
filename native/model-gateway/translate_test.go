@@ -219,3 +219,15 @@ func TestTranslate(t *testing.T) {
 		})
 	}
 }
+
+func TestQwen35AutomaticTextOnly(t *testing.T) {
+	d, a := route("dashscope", "qwen-image-3.5", "api"), route("apimart", "qwen-image-3.5", "api")
+	p := map[string]any{"size": "auto", "enable_thinking": true}
+	got, err := Translate(d, a, p, nil)
+	if err != nil || got["resolution"] != "1K" || got["size"] != "auto" || got["enable_thinking"] != true {
+		t.Fatal(got, err)
+	}
+	if _, err = Translate(d, a, p, []string{"image"}); err == nil {
+		t.Fatal("auto edit is provider-specific")
+	}
+}

@@ -95,7 +95,29 @@ func additional(from, to Mapping, p parameters, m media) error {
 		if n, ok := p.integer("n", 1); !ok || n < 1 || n > 4 {
 			return ErrParameters
 		}
-		if err := p.only("quality size n background output_format output_compression moderation"); err != nil {
+		fields := "quality size n background output_format output_compression moderation"
+		if to.Key == "gpt-image-2.6-flare" || to.Key == "gpt-image-2.6-sunburst" {
+			// Both editors materialize defaults before gateway selection.
+			// Strip only inactive switches and equivalent auto/1K presets.
+			// Non-default values stay in the map and fail the allowlist.
+			if from.Provider == "gpt-image" {
+				for field, value := range map[string]any{
+					"stream": false, "custom_resolution": false, "edit_overlay": "none",
+					"resolution_tier": "1k", "aspect_ratio": "auto",
+				} {
+					if p[field] == value {
+						delete(p, field)
+					}
+				}
+				if n, ok := p.integer("partial_images", 0); ok && n == 0 {
+					delete(p, "partial_images")
+				}
+			} else if p["resolution"] == "1k" {
+				delete(p, "resolution")
+			}
+			fields += " complexity"
+		}
+		if err := p.only(fields); err != nil {
 			return err
 		}
 	}
