@@ -49,7 +49,7 @@ func Translate(from, to Mapping, params map[string]any, inputs []string) (map[st
 	if from.RouteField != "" {
 		delete(p, from.RouteField)
 	}
-	for _, k := range []string{"generate_audio", "audio", "return_last_frame", "watermark", "aigc_watermark", "draft", "regeneration_draft", "web_search", "layer_decomposition", "nsfw_check", "text_recognition", "is_instrumental", "lyrics_optimizer", "prompt_optimizer", "disable_prompt_enhanced", "enable_sequential", "prompt_extend", "enable_thinking", "thinking_mode", "official_fallback", "multi_shot", "google_search", "google_image_search"} {
+	for _, k := range []string{"generate_audio", "audio", "return_last_frame", "watermark", "aigc_watermark", "draft", "regeneration_draft", "web_search", "layer_decomposition", "nsfw_check", "text_recognition", "is_instrumental", "lyrics_optimizer", "prompt_optimizer", "disable_prompt_enhanced", "enable_sequential", "prompt_extend", "enable_thinking", "thinking_mode", "official_fallback", "multi_shot", "google_search", "google_image_search", "image_search"} {
 		if v, has := p[k]; has {
 			if _, ok := v.(bool); !ok {
 				return nil, ErrParameters

@@ -44,6 +44,12 @@ func TestAPIMartVariantBoundaries(t *testing.T) {
 		{"gpt-image-2.6-sunburst", "gpt-image-2.6-ext-flare", nil, nil, false},
 		{"gpt-image-2.6-flare", "gpt-image-2.6-ext-flare", P{"n": 2}, nil, false},
 		{"gpt-image-2.6-flare", "gpt-image-2.6-ext-flare", P{"output_format": "svg"}, nil, false},
+		{"gpt-image-2.6-flare", "gpt-image-2.6-ext-flare", P{"output_format": "gif"}, []string{"image"}, false},
+		{"gpt-image-2.6-flare", "gpt-image-2.6-ext-flare", P{"output_format": "gif", "size": "1:1"}, nil, false},
+		{"gpt-image-2.6-flare", "gpt-image-2.6-ext-flare", P{"output_format": "gif"}, nil, true},
+		{"gemini-nano-banana-3", "nano-banana-3-ext", P{"background": "transparent", "output_format": "jpeg"}, nil, false},
+		{"gemini-nano-banana-3", "nano-banana-3-ext", P{"image_search": "yes"}, nil, false},
+		{"gemini-nano-banana-3", "gemini-nano-banana-3", P{"background": "transparent", "output_format": "jpeg"}, nil, false},
 		{"gpt-image-2.5-sunburst", "gpt-image-2.5-ext-sunburst", P{"n": 4, "resolution": "1k"}, nil, true},
 		{"gemini-nano-banana-3", "nano-banana-3-ext", P{"size": "16:9", "n": 1}, []string{"video"}, true},
 		{"gemini-nano-banana-3", "nano-banana-3-ext", P{"size": "16:9", "aspect_ratio": "1:1"}, nil, false},
@@ -59,12 +65,43 @@ func TestAPIMartVariantBoundaries(t *testing.T) {
 		{"gemini-omni-1.2-flash", "gemini-omni-1.2-flash-ext", P{"negative_prompt": "text"}, nil, true},
 		{"gemini-omni-1.2-flash-edit", "gemini-omni-1.2-flash-ext-extend", nil, []string{"video"}, false},
 	} {
-		got, e := Translate(route("apimart", c.src, "api"), route("apimart", c.dst, "api-extended"), c.params, c.inputs)
+		channel := "api-extended"
+		if c.src == c.dst {
+			channel = "api"
+		}
+		got, e := Translate(route("apimart", c.src, "api"), route("apimart", c.dst, channel), c.params, c.inputs)
 		if (e == nil) != c.ok {
 			t.Error(c, got, e)
 		}
 		if c.params["google_image_search"] == true && (got["google_search"] != true || got["image_search"] != true) {
 			t.Error(got)
 		}
+	}
+}
+
+func TestSharedAliasAndRetailBoundaries(t *testing.T) {
+	var aliases int
+	for _, m := range Catalog() {
+		if SharedAlias(m) {
+			aliases++
+			if !ExecutionVariant(m).SharedAlias {
+				t.Fatal(m)
+			}
+		}
+	}
+	if aliases != 13 {
+		t.Fatalf("lost historical aliases: %d", aliases)
+	}
+	standard := route("apimart", "gpt-image-2.6-sunburst", "api")
+	ext := route("apimart", "gpt-image-2.6-ext-sunburst", "api-extended")
+	if SharedAlias(ext) || !RetailSibling(standard, ext, nil) || RetailSibling(route("gpt-image", standard.Model, "api"), ext, nil) ||
+		RetailSibling(standard, route("apimart", "gpt-image-2.6-ext-flare", "api-extended"), nil) {
+		t.Fatal("retail product mismatch")
+	}
+	omni := route("apimart", "gemini-omni-1.1-flash", "api")
+	other := route("apimart", "Omni-Flash-Ext", "api-extended")
+	if !RetailSibling(omni, other, nil) || RetailSibling(omni, other, []string{"video"}) ||
+		RetailSibling(omni, route("apimart", "Omni-Flash-Ext-frames", "api-extended"), []string{"image"}) {
+		t.Fatal("unrelated inputs or modes")
 	}
 }

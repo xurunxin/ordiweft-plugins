@@ -77,6 +77,9 @@ func projectVariant(from, to Mapping, p parameters, m media) error {
 				p.dropDefault("quality", "auto")
 				p.dropDefault("output_format", "png")
 			}
+			if p["output_format"] == "gif" && (m.image != 0 || p.str("size", "auto") != "auto") {
+				return ErrParameters
+			}
 			if p["output_format"] == "svg" || p["svg"] != nil {
 				return ErrParameters
 			}
@@ -92,6 +95,9 @@ func projectVariant(from, to Mapping, p parameters, m media) error {
 		}
 		if to.Key != "gemini-nano-banana-3" {
 			return nil
+		}
+		if p["background"] == "transparent" && p.str("output_format", "png") != "png" {
+			return ErrParameters
 		}
 		docs := []string{}
 		switch list := p["document_urls"].(type) {
@@ -173,6 +179,7 @@ func projectVariant(from, to Mapping, p parameters, m media) error {
 // Variant describes a reviewed execution target to clients. Aliases map a
 // common field to a wire field. Zero limits leave the live schema in charge.
 type Variant struct {
+	SharedAlias     bool              `json:"sharedAlias,omitempty"`
 	Mode            string            `json:"mode"`
 	Aliases         map[string]string `json:"aliases,omitempty"`
 	ImageBytes      int64             `json:"imageBytes,omitempty"`
@@ -184,7 +191,7 @@ func ExecutionVariant(m Mapping) *Variant {
 	if _, ok := sharedOperation(m); !ok || !Additional(m) {
 		return nil
 	}
-	v := &Variant{Mode: m.Mode}
+	v := &Variant{Mode: m.Mode, SharedAlias: SharedAlias(m)}
 	if m.Provider != "apimart" {
 		return v
 	}
@@ -218,4 +225,42 @@ func RetailOperation(m Mapping, inputs []string) string {
 		return m.Key + "-reference"
 	}
 	return PricingMode(m)
+}
+
+// SharedAlias marks a new route for a model with a pre-existing standalone
+// product. Its cutover group and historical intent still belong to that product.
+func SharedAlias(m Mapping) bool {
+	if m.Provider != "apimart" || m.Route != "api-extended" || !Additional(m) {
+		return false
+	}
+	if _, ok := sharedOperation(m); !ok {
+		return false
+	}
+	return slices.ContainsFunc(additions, func(d additionalSpec) bool {
+		return d.Provider == m.Provider && d.Model == m.Model && d.Capability == m.Capability &&
+			d.Key != m.Key && d.Route == "api"
+	})
+}
+
+// RetailSibling allows metering dimensions to be reused across a reviewed
+// pair when an execution-only option excludes one side. It confers no right
+// to execute and never crosses providers or operations.
+func RetailSibling(a, b Mapping, inputs []string) bool {
+	if a.Provider != "apimart" || a.Provider != b.Provider || a.Key != b.Key ||
+		a.Capability != b.Capability || a.Route == b.Route || !Additional(a) || !Additional(b) {
+		return false
+	}
+	if _, ok := sharedOperation(a); !ok || RetailOperation(a, inputs) != RetailOperation(b, inputs) {
+		return false
+	}
+	for _, target := range []Mapping{a, b} {
+		if target.Key == "grok-imagine-video-1.5" && target.Route == "api-extended" &&
+			(target.Mode == "text") != (len(inputs) == 0) {
+			return false
+		}
+		if _, err := Translate(target, target, nil, inputs); err != nil {
+			return false
+		}
+	}
+	return true
 }
