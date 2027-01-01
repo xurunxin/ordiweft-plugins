@@ -196,6 +196,13 @@ func (c *Catalog) lookupModelsDev(providerID, modelID string) Quote {
 		if !ok {
 			return Quote{}, false
 		}
+		// Tencent publishes this exact API id under TokenHub. Its rolling
+		// canonical version can differ from the channel's release label.
+		if p == "tencent" && id == "hy4-flash" && providerID == "opencode-go" && modelID == id {
+			if api, exists := c.models.data["tencent-tokenhub"].Models[id]; exists && api.ID == id && api.Cost != nil {
+				return set("tencent-tokenhub", id, api), true
+			}
+		}
 		origin, ok := c.models.data[p].Models[id]
 		if !ok || origin.Cost == nil {
 			// models.dev keys current Flash releases under deepseek-flash, leaving

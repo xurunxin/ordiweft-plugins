@@ -1,5 +1,20 @@
 import type {ModelBrand} from './modelBrands'
 import officialIcons from './model-catalog-icons.json'
+import acemusic from './model-brands/acemusic.png?url'
+import apimart from './model-brands/apimart.svg?url'
+import breeze from './model-brands/breeze.png?url'
+import higgsfield from './model-brands/higgsfield.png?url'
+import ideogram from './model-brands/ideogram.svg?url'
+import lightricks from './model-brands/lightricks.svg?url'
+import microsoft from './model-brands/microsoft.svg?url'
+import muse from './model-brands/muse.svg?url'
+import openbmb from './model-brands/openbmb.svg?url'
+import remotion from './model-brands/remotion.png?url'
+import sandai from './model-brands/sandai.svg?url'
+import skyreels from './model-brands/skyreels.png?url'
+import suno from './model-brands/suno.svg?url'
+import tapnow from './model-brands/tapnow.png?url'
+import videorebirth from './model-brands/videorebirth.svg?url'
 import alibabacloud from './model-brands/alibabacloud.svg?url'
 import bfl from './model-brands/bfl.svg?url'
 import bilibili from './model-brands/bilibili.svg?url'
@@ -33,9 +48,9 @@ import vidu from './model-brands/vidu.svg?url'
 import xiaomimimo from './model-brands/xiaomimimo.svg?url'
 import zhipu from './model-brands/zhipu.svg?url'
 
-export const brandSources:Record<ModelBrand,string>={alibabacloud,bfl,bilibili,claude,deepseek,doubao,elevenlabs,fishaudio,gemini,grok,happywan,hunyuan,kimi,kling,longcat,meta,midjourney,minimax,mistral,openai,opencode,pixverse,qwen,recraft,reflection,reve,stepfun,subq,tencent,vidu,xiaomimimo,zhipu}
+export const brandSources:Record<ModelBrand,string>={acemusic,apimart,breeze,higgsfield,ideogram,lightricks,microsoft,muse,openbmb,remotion,sandai,skyreels,suno,tapnow,videorebirth,alibabacloud,bfl,bilibili,claude,deepseek,doubao,elevenlabs,fishaudio,gemini,grok,happywan,hunyuan,kimi,kling,longcat,meta,midjourney,minimax,mistral,openai,opencode,pixverse,qwen,recraft,reflection,reve,stepfun,subq,tencent,vidu,xiaomimimo,zhipu}
 const icons:Record<string,string>=officialIcons
-const colored=new Set<ModelBrand>(['subq','happywan'])
+const colored=new Set<ModelBrand>(['subq','happywan','openbmb','videorebirth','muse','sandai','skyreels','breeze','higgsfield','remotion','acemusic','tapnow'])
 export function monochromeBrand(brand?:ModelBrand){return !!brand&&!colored.has(brand)}
 export function modelIconSource(model:{brand?:ModelBrand;modelId?:string;name?:string}){
  const key=model.modelId??(model.name==='gpt'?'gpt-image-2':'')

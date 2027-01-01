@@ -25,6 +25,11 @@ func (c *Catalog) refreshAPIMart(ctx context.Context) error {
 		if model == nil || model.Provider != "apimart" || model.Currency != "USD" || strings.ContainsAny(model.Model, "/\r\n\x00") {
 			continue
 		}
+		if _, ok := goldTables()[model.Model]; ok && components[model.Model] == nil {
+			parts := map[string]string{}
+			addGoldDimensions(model.Model, parts)
+			components[model.Model] = parts
+		}
 		for _, rule := range model.Rules {
 			for _, part := range rule.Components {
 				if strings.HasPrefix(part.Dimension, apimartSourcePrefix) && part.CatalogPer != "" {
@@ -139,6 +144,13 @@ func (c *Catalog) APIMartPrice(ctx context.Context, model string) (map[string]an
 }
 
 func apimartRate(data map[string]any, dimension string) (string, bool) {
+	if dimension == inputImageHold {
+		rate, ok := apimartRate(data, "apimart:pricing:effective_rates:image_input")
+		if !ok {
+			return "", false
+		}
+		return imageHold(rate)
+	}
 	path := strings.Split(strings.TrimPrefix(dimension, apimartSourcePrefix), ":")
 	switch path[0] {
 	case "paid_price", "price_per_minute", "resolution_paid_prices", "action_paid_prices",
@@ -156,10 +168,15 @@ func apimartRate(data map[string]any, dimension string) (string, bool) {
 	factor := big.NewRat(1, 1)
 	if strings.HasPrefix(path[len(path)-1], "*") {
 		text := strings.TrimPrefix(path[len(path)-1], "*")
-		if text != "2" || data["max_mode_multiplier"] != json.Number(text) {
+		// Video batches and layered SVG use fixed output counts, not a Suno multiplier.
+		switch {
+		case data["model_name"] == "midjourney" && len(path) == 4 && path[0] == "action_paid_prices" && path[1] == "video" && (path[2] == "default" || path[2] == "720p") && (text == "2" || text == "4"):
+		case data["model_name"] == "nano-banana-3-ext" && len(path) == 3 && path[0] == "resolution_paid_prices" && text == "2":
+		case text == "2" && data["max_mode_multiplier"] == json.Number(text):
+		default:
 			return "", false
 		}
-		factor.SetInt64(2)
+		factor.SetString(text)
 		path = path[:len(path)-1]
 	}
 	var value any = data
