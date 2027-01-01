@@ -13,6 +13,17 @@ import (
 func (MediaEstimator) Coverage(provider, model, alias string, kinds []string) sdk.Coverage {
 	var out sdk.Coverage
 	switch provider {
+	case "apimart":
+		if t, ok := goldTables()[model]; ok {
+			out.Axes = []string{"resolution"}
+			if t.Sizes != nil {
+				out.Axes = append(out.Axes, "quality", "size")
+				// The 2.6 models also offer GIF and SVG with separate meters.
+				if model == "gpt-image-2.6-flare" || model == "gpt-image-2.6-sunburst" {
+					out.Axes = append(out.Axes, "output_format")
+				}
+			}
+		}
 	case "volcengine":
 		out.Axes = []string{"resolution", "size", "layer_decomposition", "web_search"}
 		if model == ArkSeedAudio15 {
