@@ -2,7 +2,7 @@ module gitea.nkit.top/xurx/Ordiweft/pkg/channels/tapnow
 
 go 1.27.0
 
-require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5d9db0267442e96bdcb8a25e
+require gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hb9d1b3549e0b179a629fe7ea
 
 require (
 	github.com/google/jsonschema-go v0.4.3 // indirect

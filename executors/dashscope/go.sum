@@ -1,13 +1,13 @@
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5d9db0267442e96bdcb8a25e h1:YNmDakw26piROGTN7PGL9LL/4qpbqfCDRb5oFgqKvHQ=
-gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.h5d9db0267442e96bdcb8a25e/go.mod h1:CGDD7R1YCc59vOex6pdRAWtAGbnafiFiRWDHUAiNglU=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hb9d1b3549e0b179a629fe7ea h1:7l1O9D2tV/fenbOIzBUUovz/zwBQPrXbz5Iim4m5Dtk=
+gitea.nkit.top/xurx/Ordiweft v0.0.0-platform.hb9d1b3549e0b179a629fe7ea/go.mod h1:CGDD7R1YCc59vOex6pdRAWtAGbnafiFiRWDHUAiNglU=
 gitea.nkit.top/xurx/Ordiweft/pkg/providermodels v0.0.0-platform.heb8027186bd75a179039ea94 h1:wqLqR1J+t5743Qi/nb1mmSAiF57CAVIZhxOwWDFb5y0=
 gitea.nkit.top/xurx/Ordiweft/pkg/providermodels v0.0.0-platform.heb8027186bd75a179039ea94/go.mod h1:+hdlpTGVfhhdd5v+QAFVjDrnhK7vN9VkF+5LnEwp0SM=
 github.com/google/go-cmp v0.7.0 h1:wk8382ETsv4JYUZwIsn6YpYiWiBsYLSJiTsyBybVuN8=
 github.com/google/go-cmp v0.7.0/go.mod h1:pXiqmnSA92OHEEa9HXL2W4E7lf9JzCmGVUdgjX3N/iU=
 github.com/google/jsonschema-go v0.4.3 h1:/DBOLZTfDow7pe2GmaJNhltueGTtDKICi8V8p+DQPd0=
 github.com/google/jsonschema-go v0.4.3/go.mod h1:r5quNTdLOYEz95Ru18zA0ydNbBuYoo9tgaYcxEYhJVE=
-github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hafe1cb2957aceaf41e559577 h1:MPKMXasClaLsMDQWt3W3XOB4msLAtqRGjdUnhYxaVr8=
-github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.hafe1cb2957aceaf41e559577/go.mod h1:Sxy6pUHuVLyQgkTRwFkL0CwtzY6v5BWK8nVLEYjaBX4=
+github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h90b00e16c2fcd24f2dbdaae1 h1:Y5vRzmrWJK4sGtGnpIo245A2OBdrBzYsM3ZwcX/2azg=
+github.com/xurunxin/ordiweft-plugins/native/dashscope v0.0.0-platform.h90b00e16c2fcd24f2dbdaae1/go.mod h1:ibbrx6c/cjYGi9BWNiV9C5wWmwoSCxzsVdMWrqEj1/0=
 github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.ha7ec5db46fb7282440bf4dc1 h1:fnRMWTksJr4zA7ryVOYI9LvhkhzeAJDlNA7ExgMOtSE=
 github.com/xurunxin/ordiweft-plugins/native/receipt-rules v0.0.0-platform.ha7ec5db46fb7282440bf4dc1/go.mod h1:P9YQJIKIfz1pZSaV9RjFHi5tOaiHXLfod3lC4Y6rSbg=
 github.com/xurunxin/ordiweft-plugins/sdk/aigc v0.0.0-20261217145639-5b9f6541e553 h1:PF8FdpohHJFPD9YT5vUd0RgO/V2vEHd8lxKziOi9i7k=
