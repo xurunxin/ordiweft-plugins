@@ -466,3 +466,5 @@ GPT Image 2.6 Flare、Sunburst 的 1K 自动尺寸在两个适配器中使用不
 ## 独立 MiniMax ASR
 
 使用 PowerShell 7 无配置启动。在插件仓库用 rtk proxy node scripts/registry.mjs check 检查目录，用 rtk proxy node --test channels/dedicated.test.mjs tests/dedicated-channels.test.mjs scripts/npm-gateway-review.test.mjs 验证分流和审批。用 rtk proxy node scripts/split-asr.mjs <空的临时输出根> 可从冻结的 minimax-api 1.0.0 复现源码，按目录构建流程核对独立 ZIP。minimax-asr 1.0.0 只进入候选清单，npm 上架仍需单独审核和发布回执。保留旧发行字节和历史账号。
+
+生成队列由已签名插件声明和[模型网关默认限额](../native/model-gateway/README.md#生成队列默认限制)共同维护。更新后重建宿主的原生模块锁并验证两端，已发布插件包保持原样。

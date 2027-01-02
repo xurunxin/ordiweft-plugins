@@ -54,3 +54,12 @@ rtk proxy node scripts/registry.mjs check
 标准和扩展渠道使用独立审核与授权。新增 GPT Image 2.5、2.6 各 Flare 与 Sunburst 四条固定版本，Nano Banana 3、Grok Imagine Image 2.0、Video 1.5 和 Omni Flash 1.1、1.2 五组映射。Nano 3 拆层 SVG、超分、蒙版有独立操作。旧 Ext 键保留原范围。运行命令加 -aliases 单独导出同一模型的第二组审核建议，不可将第二组覆盖到原清单。未明确审核的模式禁止跨路。
 
 回归组为 Nano Banana、Pro、2、2 Lite、2.1、GPT Image 2、Veo 3.1 Fast 与 Quality。供应商内部自动回退保持关闭。Omni 1.1 标准时长由模型决定，指定秒数需匹配扩展版。2.6 扩展版的 SVG 暂不自动跨路。用户计费按操作与输入条件绑定，供应商结算使用实际目标。
+
+### 生成队列默认限制
+
+仅补齐没有声明 QueueLimit 的执行型号。下列数字是整个插件实例的保守调度值，多个账号不叠加。已声明的限制优先。独立接入的聚合平台不继承原厂限制。
+
+- [阿里云百炼](https://help.aliyun.com/zh/model-studio/rate-limit) 的 Qwen Audio TTS 每分钟 180 次，Plus 并发 30，其余列出的型号并发 100，仍受宿主共享上限约束。
+- [火山方舟](https://console.volcengine.com/ark/region:cn-beijing/docs/model-list) 的 Seedance 2.0 和 2.5 按个人档每分钟 180 次、并发 3，支持 4K 的型号单独按每分钟 15 次、并发 1 调度。Seedream 5.5 按单图每分钟 50 次平滑派发。
+- [MiniMax API](https://platform.minimax.cn/docs/guides/rate-limits) 的 H3 视频共享 30 并发和每分钟 300 次，音乐共享 20 并发和每分钟 120 次。H3 图像分型号按每分钟 1000 张和批次张数留出余量。语音合成取免费档每分钟 10 次，音色设计每分钟 20 次。直连 ASR 并发 2，每次最长 500 秒，每秒最多启动一次以守住每分钟 30000 音频秒。独立订阅服务不套用直连配额。
+- [Fish Audio](https://docs.fish.audio/developer-guide/models-pricing/pricing-and-rate-limits) 按基础档为付费 API 的 TTS 与音色设计分别分配 5 并发。未将团队高级套餐、OpenAI 组织等级或第三方聚合服务的额度假设为已开通。
