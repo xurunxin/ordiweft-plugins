@@ -63,6 +63,8 @@ python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:2
 
 ### 独立 GPU 容器
 
+插件用 `-worker-host` 指定的固定服务名连接。容器名带版本号或重建网络时，在应用共用的 Docker 网络上保留 `--network-alias ordiweft-video-depth-worker`，Compose 用该网络的 `aliases`。从实际运行的后端容器访问 `http://ordiweft-video-depth-worker:28743/healthz` 应返回 204。只在 GPU 容器内访问 localhost 无法验证宿主解析。检查时无需提交转换任务。
+
 为 Linux 宿主插件打包时传入 `-WorkerHost ordiweft-video-depth-worker`。先按上文准备部署时下载的权重和固定版本的两个上游源码目录。包内 Dockerfile 默认使用 CUDA 12.6 的 PyTorch wheel，目标 GPU 架构须受所选 wheel 支持。CUDA 算力低于 7.0 时使用 FP32 推理。
 
 ```powershell

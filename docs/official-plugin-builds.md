@@ -1,5 +1,7 @@
 # 官方业务插件构建
 
+MiniMax 按量付费钱包的只读适配器位于 `native/model-pricing`。宿主单独提供空间 Admin Key，适配器只允许访问[官方余额查询接口](https://platform.minimaxi.com/docs/api-reference/admin/account/balance.md)，不接受自定义地址或重定向。按人民币可用余额和供应商快照时间展示，过期和错误响应不作为零余额。推理密钥、Design 订阅积分和 M Plan 均独立。视频转深度部署时按[GPU 服务说明](../examples/plugin-video-depth/README.md#独立-gpu-容器)从宿主核对固定网络别名。
+
 即梦渠道服务的本地依赖拒绝回执和验证步骤见 [渠道说明](../channels/ark-jimeng-channel/README.md)。渠道服务更新独立于已发布的 npm 包，保留原任务日志。
 
 ## 管理界面与渠道控制器
